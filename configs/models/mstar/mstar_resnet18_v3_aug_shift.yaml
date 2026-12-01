@@ -1,0 +1,5 @@
+extends: mstar_resnet18_v3_aug_control.yaml
+training:
+  augmentation:
+    max_shift_pixels: 6
+    shift_probability: 0.75

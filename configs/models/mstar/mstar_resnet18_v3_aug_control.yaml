@@ -1,0 +1,7 @@
+extends: mstar_resnet18.yaml
+training:
+  num_workers: 0
+  mixed_precision: true
+  shuffle_seed: 20261103
+  evaluate_test: false
+  validation_loss_tiebreak: true

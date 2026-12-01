@@ -1,0 +1,31 @@
+dataset:
+  name: mstar_soc
+  raw_root: data/mstar_raw
+  converted_root: data/mstar_soc_sqrt_v3
+  format_version: 2
+  dataset_version: mstar_soc_sqrt_v3_20261109
+  decoder_layout: native_C_rows_cols_then_transpose
+  image_size: 128
+  validation_fraction: 0.15
+  split_seed: 20261103
+  gray_mapping:
+    representation: sqrt_amplitude
+    lower_percentile: 0.0
+    upper_percentile: 99.5
+    sample_pixels_per_training_chip: 8192
+model:
+  architecture: torchvision_resnet18
+  input_channels: 1
+  num_classes: 10
+  small_input_stem: false
+  normalization: train_set_mean_std
+training:
+  seed: 20261103
+  epochs: 60
+  batch_size: 32
+  num_workers: 4
+  optimizer: AdamW
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  scheduler: cosine
+  device: auto

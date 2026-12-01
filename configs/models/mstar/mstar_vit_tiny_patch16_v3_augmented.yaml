@@ -1,0 +1,6 @@
+extends: mstar_resnet18_v3_augmented.yaml
+model:
+  architecture: vit_tiny_patch16
+training:
+  learning_rate: 0.0003
+  evaluate_test: true

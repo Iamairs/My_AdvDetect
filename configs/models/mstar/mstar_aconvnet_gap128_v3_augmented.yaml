@@ -1,0 +1,5 @@
+extends: mstar_resnet18_v3_augmented.yaml
+model:
+  architecture: aconvnet_gap128
+training:
+  evaluate_test: true

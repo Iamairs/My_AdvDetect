@@ -1,0 +1,6 @@
+extends: mstar_resnet18_v3_aug_shift.yaml
+training:
+  augmentation:
+    brightness: 0.12
+    contrast: 0.12
+    jitter_probability: 0.4
