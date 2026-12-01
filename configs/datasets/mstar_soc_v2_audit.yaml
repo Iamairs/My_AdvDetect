@@ -1,0 +1,12 @@
+dataset_root: data/mstar_soc_gray_v2
+legacy_root: data/mstar_soc_gray_verified
+reference_mat_root: data/mstar_reference_mat
+output_root: outputs/mstar_data_audit/20261109_v2
+reference_class_aliases:
+  BRDM2: BRDM_2
+  BTR60: BTR_60
+  ZSU234: ZSU_23_4
+zero_fraction_warning: 0.1
+examples:
+  - test/BTR60/HB03352.003
+  - test/BTR60/HB03353.003

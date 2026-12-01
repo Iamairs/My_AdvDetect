@@ -1,0 +1,14 @@
+extends: cifar100_resnet50_shared_reference.yaml
+batch_size: 4
+attack:
+  name: autoattack
+  norm: Linf
+  epsilon: 0.03137254901960784
+  version: standard
+  n_classes: 100
+  seed: 42
+  verbose: false
+autoattack_study:
+  source_run: outputs/mechanisms/20261104_011436_mechanisms-run_720ef7
+  detector_checkpoint: checkpoints/mechanisms/20261104_011436_mechanisms-run_720ef7/shared.pt
+  qp_steps: 2000

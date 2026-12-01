@@ -1,0 +1,11 @@
+saliency_evidence:
+  stages: [2, 3, 4]
+  num_classes: 10
+  epsilon: 0.000001
+  std_floor: 0.01
+  covariance_beta: 0.1
+  covariance_ridge: 0.001
+  hidden_dim: 32
+  epochs: 60
+  learning_rate: 0.001
+  train_batch_size: 128

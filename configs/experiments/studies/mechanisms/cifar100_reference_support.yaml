@@ -1,0 +1,17 @@
+extends: cifar100_resnet50_shared_reference.yaml
+reference_support:
+  source_run: outputs/mechanisms/20261104_030847_mechanisms-cifar100-dynamic-adaptive_b9d3c6
+  shrinkage: 0.1
+  batch_size: 4
+  attack_batch_size: 4
+  target_fpr: 0.05
+  seed: 20261104
+  joint_attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 40
+    restarts: 1
+    lambdas: [1.0, 0.1, 10.0]
+    kappa: 0.1
+    acceptance_slack: 0.1
+    seed: 20261104

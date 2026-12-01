@@ -1,0 +1,21 @@
+extends:
+  - ../../../base.yaml
+  - ../../../datasets/cifar10.yaml
+  - ../../../models/cifar10/cifar10_resnet18.yaml
+seed: 20261102
+batch_size: 16
+output_root: outputs/single_model_directions
+limits:
+  selection: 128
+probe:
+  split: selection
+  purpose: necessary_condition_only_not_detector_evaluation
+  restarts: 2
+  candidate_interior_scale: 0.9999  # Leave room for float32 projection rounding.
+  attack:
+    name: pgd
+    norm: Linf
+    epsilon: 0.01568627450980392  # 4/255: half of the target 8/255 budget
+    step_size: 0.00392156862745098
+    steps: 40
+    random_start: true

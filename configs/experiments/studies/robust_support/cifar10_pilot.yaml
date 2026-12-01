@@ -1,0 +1,27 @@
+extends: ../robust_anchor/cifar10_pilot.yaml
+output_root: outputs/robust_support
+robust_support_study:
+  # Known Gaussian/RMD tools in a robust space; no claim of original RMD.
+  normal_fit: 8000
+  shrinkage: 0.1
+  feature_module: linear
+  primary_mode: fusion_relative
+  source_anchor_run: outputs/robust_anchor/20261030_181456_robust-anchor_e70eb5
+  source_guard_run: outputs/robust_anchor/20261030_182701_budget-guard-probe_93e0a7
+  joint_apgd:
+    epsilon: 0.03137254901960784
+    steps: 100
+    restarts: 2
+    targets: 9
+    classifier_scales: [1.0, 4.0]
+    seed: 20261034
+  joint_attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 120
+    targets: 9
+    target_order: anchor
+    restarts: 2
+    lambdas: [1.0, 0.1, 10.0]
+    kappa: 0.1
+    seed: 20261033

@@ -1,0 +1,19 @@
+extends: ../robust_support/cifar10_pilot.yaml
+output_root: outputs/conditional_innovation
+conditional_innovation:
+  source_support_run: outputs/robust_support/20261030_185737_robust-support-ordinary_d94787
+  feature_module: linear
+  ridge: 0.01
+  covariance_shrinkage: 0.1
+  primary_mode: directional
+  scope: cache_based_development_first_not_final
+  probe_attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 40
+    targets: 3
+    target_order: anchor
+    restarts: 1
+    lambdas: [1.0, 0.1, 10.0]
+    kappa: 0.1
+    seed: 20261036

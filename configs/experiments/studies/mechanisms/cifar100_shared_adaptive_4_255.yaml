@@ -1,0 +1,4 @@
+extends: cifar100_detector_specific_adaptive_4_255.yaml
+detector_specific_adaptive:
+  methods: [shared]
+  batch_size: 4

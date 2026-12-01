@@ -1,0 +1,5 @@
+fit_run: outputs/aspect_reference/20261130_135635_mstar-aspect-reference_ee9e2d
+matched_run: outputs/aspect_reference/20261130_142219_mstar-aspect-matched64_d4a1e3
+baseline_run: outputs/aspect_reference/20261201_113306_mstar-two-stage_dd938d
+output_root: outputs/aspect_reference
+reference_cap: 256

@@ -1,0 +1,11 @@
+output_root: outputs/verified_code_evidence
+code:
+  hadamard_order: 16
+  num_classes: 10
+  remove_constant_column: true
+  allowed_failures: 2
+  acceptance_margin: 0.2
+check:
+  enumerate_all_classes: true
+  unsafe_interval_magnitude: 4.0
+  example_target_magnitude: 2.0

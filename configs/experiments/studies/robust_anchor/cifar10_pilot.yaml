@@ -1,0 +1,27 @@
+extends:
+  - ../saliency_evidence/cifar10_pilot.yaml
+  - ../../../models/anchors/sehwag2021_proxy_r18.yaml
+output_root: outputs/robust_anchor
+robust_anchor_study:
+  source_saliency_run: outputs/saliency_evidence/20261030_175502_saliency-evidence_08e0cb
+  expected_anchor_sha256: cc35dcef82a738dc40e814a52c84fe98b65c7f54a6dcacad1469cc58eb9d0de8
+  normal_scale_fit: 512
+  # Independent normal calibration, never used to fit either network/detector.
+  normal_calibration_test_range: [1000, 2000]
+  calibration_on_correct_only: false
+  # Existing first1000 is development; remaining8000 never read by this pilot.
+  development_range: [0, 1000]
+  primary_mode: fusion_max
+  joint_samples: 16
+  attack_batch_size: 4
+  pool_batch_size: 16
+  seed: 20261031
+  joint_attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 60
+    targets: 3
+    restarts: 1
+    lambdas: [1.0, 0.1, 10.0]
+    kappa: 0.1
+    seed: 20261031

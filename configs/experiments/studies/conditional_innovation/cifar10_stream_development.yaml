@@ -1,0 +1,39 @@
+extends: cifar10_pilot.yaml
+output_root: outputs/conditional_innovation
+stream_confirmation:
+  phase: development16
+  source_probe_run: outputs/conditional_innovation/20261030_195459_innovation-image-probe_b4d4e7
+  reference_probe_run: outputs/conditional_innovation/20261030_201657_innovation-image-probe_de6446
+  primary_mode: simple_confidence_max
+  modes: [lr, anchor_margin, predicted_margin, simple_confidence_max]
+  # Engineering reference candidate; originality and thesis route are not established.
+  scope: current_best_engineering_candidate_not_claimed_original_method
+  batch_size: 4
+  scoring_batch_size: 16
+  include_previous_trajectories: true
+  seed: 20261040
+  pgd:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 120
+    targets: 9
+    restarts: 2
+    lambdas: [1.0, 0.1, 10.0]
+    kappa: 0.1
+    acceptance_slack: 0.001
+    seed: 20261040
+  apgd:
+    epsilon: 0.03137254901960784
+    steps: 100
+    targets: 9
+    restarts: 2
+    classifier_scales: [1.0, 4.0]
+    acceptance_slack: 0.001
+    seed: 20261041
+  square:
+    epsilon: 0.03137254901960784
+    queries: 2000
+    restarts: 1
+    classifier_scale: 1.0
+    acceptance_slack: 0.001
+    seed: 20261042

@@ -1,0 +1,32 @@
+extends:
+  - ../../baselines/lr/cifar10_lr_full.yaml
+  - ../../../detectors/proposed/saliency_evidence/cifar10_resnet18.yaml
+output_root: outputs/saliency_evidence
+limits:
+  test: 1000
+saliency_study:
+  lr_checkpoint: checkpoints/detectors/20261024_173613_fit-detector_e3f316/detector.pt
+  lr_historical_evaluation: outputs/20261024_175729_evaluate_fc123b
+  legacy_code_bindings:
+    classifier_code_sha256: f1cd233037b3fa26c161d5199e5d8fee094282d76a3cc7e9a6f16442c8eff3aa
+    detector_code_sha256: 7f1ca32839263d3be3ffecbb4862ecb32a524c247dbf39329e96463249314a92
+  normal_fit: 8000
+  attack_fit: 1024
+  selection: 1024
+  batch_size: 32
+  attack_batch_size: 4
+  split_seed: 20261030
+  bootstrap_repetitions: 5000
+  primary_mode: full
+  # Official test first1000 is explicitly development here; remaining9000 stay untouched.
+  scope: development_pilot_not_final_test
+  joint_samples: 16
+  joint_attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 60
+    targets: 3
+    restarts: 1
+    lambdas: [1.0, 0.1, 10.0]
+    kappa: 0.1
+    seed: 20261030

@@ -1,0 +1,16 @@
+extends: cifar10_pilot.yaml
+guard_probe:
+  source_anchor_run: outputs/robust_anchor/20261030_181456_robust-anchor_e70eb5
+  anchor_alpha: 0.045
+  saliency_alpha: 0.005
+  attack_order: [guard_max, anchor_strict, anchor_margin, fusion_max]
+  joint_attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 120
+    targets: 9
+    target_order: anchor
+    restarts: 2
+    lambdas: [1.0, 0.1, 10.0]
+    kappa: 0.1
+    seed: 20261032

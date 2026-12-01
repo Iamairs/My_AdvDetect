@@ -1,0 +1,9 @@
+extends: cifar10_pilot.yaml
+robust_support_study:
+  joint_square:
+    epsilon: 0.03137254901960784
+    queries: 2000
+    restarts: 1
+    classifier_scale: 1.0
+    p_init: 0.8
+    seed: 20261037

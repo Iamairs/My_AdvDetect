@@ -1,0 +1,15 @@
+extends:
+  - cifar100_resnet50_shared_reference.yaml
+  - ../../../models/anchors/rice2020_cifar100_r18.yaml
+robust_anchor_conflict:
+  source_run: outputs/mechanisms/20261104_030847_mechanisms-cifar100-dynamic-adaptive_b9d3c6
+  score_batch_size: 16
+  attack_batch_size: 4
+  target_fpr: 0.05
+  joint_attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00392156862745098
+    steps: 40
+    lambda_score: 5.0
+    kappa: 0.1
+    acceptance_slack: 0.02

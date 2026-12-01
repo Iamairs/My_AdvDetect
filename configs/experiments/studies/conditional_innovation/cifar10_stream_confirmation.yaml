@@ -1,0 +1,10 @@
+extends: cifar10_stream_development.yaml
+stream_confirmation:
+  phase: independent_confirmation64
+  # Set to a completed development run before any new calibration/evaluation is read.
+  development_run: outputs/conditional_innovation/20261030_204748_stream-confirmation_1be929
+  normal_calibration_range: [2000, 3000]
+  normal_evaluation_range: [3000, 4000]
+  joint_samples: 64
+  ordinary_autoattack: true
+  include_previous_trajectories: false

@@ -1,0 +1,30 @@
+extends:
+  - ../../../base.yaml
+  - ../../../datasets/cifar10.yaml
+  - ../../../models/cifar10/cifar10_resnet18.yaml
+seed: 20261103
+batch_size: 64
+output_root: outputs/sar_layer_fusion
+method:
+  name: probe_response_consistency
+  purpose: normal_response_predictability_iteration_v2
+  feature_source: post_residual_stage_maps
+  source_stages: [1, 2]
+  target_stages: [3, 4]
+  spatial_bins: 2
+  probes:
+    - sigma_fraction: 0.015
+      blend: 0.025
+    - sigma_fraction: 0.030
+      blend: 0.05
+  hidden_dims: [256, 128]
+  epochs: 80
+  patience: 10
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  calibration_fpr: 0.05
+limits:
+  fit: null
+  selection: null
+  calibration: null
+  test: null

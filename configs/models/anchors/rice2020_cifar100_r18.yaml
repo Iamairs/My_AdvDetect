@@ -1,0 +1,8 @@
+anchor:
+  name: Rice2020Overfitting
+  dataset: cifar100
+  threat_model: Linf
+  gdrive_id: 1XXNZn3fZBOkD1aqNL1cvcD8zZDccyAZ6
+  checkpoint: checkpoints/anchors/Rice2020Overfitting_CIFAR100.pt
+  registry_source: https://github.com/RobustBench/robustbench/blob/master/robustbench/model_zoo/cifar100.py
+  timeout_seconds: 30

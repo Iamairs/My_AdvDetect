@@ -1,0 +1,17 @@
+extends: cifar100_resnet50_shared_reference.yaml
+batch_size: 4
+adaptive_refinement:
+  source_run: outputs/mechanisms/20261104_011436_mechanisms-run_720ef7
+  detector_checkpoint: checkpoints/mechanisms/20261104_011436_mechanisms-run_720ef7/shared.pt
+  pgd_warm_start: outputs/mechanisms/20261104_011436_mechanisms-run_720ef7/common_pgd.pt
+  epsilon: 0.03137254901960784
+  step_size: 0.00392156862745098
+  steps: 40
+  restarts: 1
+  lambda_score: 5.0
+  kappa: 0.1
+  acceptance_slack: 0.1
+  qp_steps: 1000
+  batch_size: 4
+  score_batch_size: 16
+  seed: 20261105

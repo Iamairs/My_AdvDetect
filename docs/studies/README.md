@@ -1,10 +1,22 @@
 # 研究实验索引
 
+> **2026-11-09：**MSTAR v1矩形切片存在解码错误，旧MSTAR性能结论暂停使用，CIFAR实验不受影响。当前启用平方根幅度v3，见[新版数据与分类器](mstar_data_integrity/平方根幅度数据与分类器.md)；几何修复及旧结果处理见[数据修复说明](mstar_data_integrity/修复说明.md)。
+
 | 研究问题 | 报告 | 实验记录 |
 |---|---|---|
 | 两方法P0/P1 | [实现与结果](mechanisms/两个方案_P0_P1实现与结果.md) | [记录](mechanisms/实验记录.md) |
+| 中期答辩：方案一跨层共同参照 | [答辩README](mechanisms/中期答辩_README_方案一.md) | [迁移实验记录](mechanisms/方案一_CIFAR100_ResNet50迁移实验_20261104.md) |
 | 16例联合绕过 | [诊断与验证](bypass_diagnosis/16组联合绕过_诊断与实验验证.md) | [记录](bypass_diagnosis/实验记录.md) |
 | 中间层、共享约束、空间位置 | [消融结果](layer_contribution/中间层贡献_消融实验与结论.md) | [记录](layer_contribution/实验记录.md) |
 | 成功见证的特征位移/错误类重构 | [解读](witness_geometry/成功见证_特征位移与错误类重构.md) | [记录](witness_geometry/实验记录.md) |
+| 无参照网络的简洁检测路线 | [调研与选型](single_model_directions/无参照网络_简洁路线调研.md) | 仅文献调研，尚未实验 |
+| 自适应评价证据与候选机制 | [方法对比与机制筛选](single_model_directions/自适应评价_方法对比与机制筛选.md) | 13种方法/框架的文献核查，尚未复现 |
+| 拒绝出口推荐的依据与必要条件 | [依据复核](single_model_directions/拒绝出口推荐_依据复核.md) | [局部一致性检查](single_model_directions/实验记录.md) |
+| SAR灰度图跨层组合候选 | [LR解释与方案审核](sar_layer_fusion/方案审核.md) | [文献与设计记录](sar_layer_fusion/实验记录.md) |
+| 温和探针跨阶段响应原型 | [实现说明](sar_layer_fusion/README.md) | V1/V2/V3正常性、标准攻击及自适应诊断；未通过有效性门槛 |
+| MSTAR统一攻击与检测比较 | [实施方案](sar_benchmark/实施方案.md) | [实现、复现边界与实验记录](sar_benchmark/实验记录.md) |
+| SAR攻击作者代码核验与论文对照 | [入口与边界](sar_attacks/README.md) | [2026-11-16对照报告](sar_attacks/复现与论文对照_20261116.md)、[参数敏感性探索](sar_attacks/参数敏感性与改进探索_20261116.md) |
+| MSTAR平方根幅度与分类器 | [新版结果](mstar_data_integrity/平方根幅度数据与分类器.md) | 全量数据审计与分类器公共接口复核 |
+| MSTAR数据完整性与版本更正 | [修复说明](mstar_data_integrity/修复说明.md) | 全5172张原始幅度/MAT/PNG精确核对，旧MSTAR结果停用 |
 
 对应脚本在 `scripts/studies/<研究问题>/`，配置在 `configs/experiments/studies/<研究问题>/`，测试在 `tests/studies/<研究问题>/`。完整数值、图和候选保留在各自被忽略的 `outputs/<研究问题>/`，不提交运行产物。

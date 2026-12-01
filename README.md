@@ -2,6 +2,8 @@
 
 这是用于毕业论文对抗检测研究的可迁移实验工程。公共代码位于 `src/advdetect/`，未定型方法放在 `research/`，实验参数通过 `configs/` 中的 YAML 管理。
 
+> **MSTAR当前版本（2026-11-09）：**已按平方根幅度重建为`data/mstar_soc_sqrt_v3/`并重新训练ResNet18；默认训练配置已更新。已清理三版旧MSTAR转换数据和三个旧分类器，转换清单与实验记录保留。旧v1矩形切片解码错误，原MSTAR检测指标仍需重做。新数据与分类器见[平方根版本结果](docs/studies/mstar_data_integrity/平方根幅度数据与分类器.md)，几何修复历史见[修复说明](docs/studies/mstar_data_integrity/修复说明.md)。
+
 ## 环境
 
 推荐使用已经配置好的 `cv_env` 环境。研究实验使用 Python 3.11、PyTorch 2.5.1+cu121、torchvision 0.20.1+cu121、torchattacks 3.5.1，GPU 为 NVIDIA RTX 3050。基础依赖由 `pyproject.toml` 管理；研究数值检查和绘图可安装 `requirements/research.txt`。
@@ -37,11 +39,17 @@ python run.py summarize --output-root outputs
 python scripts/training/lr/train_cifar100_resnet50.py
 python run.py run --config configs/experiments/baselines/lr/cifar100_lr_pgd.yaml
 python run.py run --config configs/experiments/baselines/lr/cifar100_lr_autoattack.yaml
+
+# MSTAR SOC：将 Phoenix 标定幅度平面转为灰度 PNG，再训练单通道 ResNet18
+python scripts/training/mstar/convert_mstar_raw.py --config configs/models/mstar/mstar_resnet18.yaml
+python scripts/training/mstar/train_mstar_resnet18.py --config configs/models/mstar/mstar_resnet18.yaml
 ```
 
 运行目录会保存实际配置、资源绑定、逐样本分数和指标。数据、权重、缓存和运行输出不应提交到版本库。冒烟配置只用于检查流程和接口，不能作为论文最终结果。
 
 LR 的论文、官方实现和本项目适配边界见 `docs/methods/lr/lr_reproduction.md`。
+
+SAR攻击的SRAW与SMGAA实现、作者代码核验、MSTAR v3运行结果及防御测试缓存约定见[SAR攻击说明](docs/studies/sar_attacks/README.md)和[论文对照报告](docs/studies/sar_attacks/复现与论文对照_20261116.md)。
 
 ## 按方法与研究问题找文件
 

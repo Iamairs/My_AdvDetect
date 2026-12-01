@@ -1,0 +1,17 @@
+{
+  "upstream": "https://github.com/RobustBench/robustbench",
+  "commit": "3611879e5c12b4cafdfa40e2df248e2ac9fa9407",
+  "source": "https://raw.githubusercontent.com/RobustBench/robustbench/3611879e5c12b4cafdfa40e2df248e2ac9fa9407/robustbench/model_zoo/architectures/resnet.py",
+  "source_sha256": "e29291f5c1c97a823c14c23f67008ed9cedb7eb0a5bad931be9720371bfa2112",
+  "license": "https://raw.githubusercontent.com/RobustBench/robustbench/3611879e5c12b4cafdfa40e2df248e2ac9fa9407/LICENSE",
+  "license_sha256": "6d1647ecc5839cad354a8fcba81b0c5c25edd8c1052db973d99e919af06e7fbd",
+  "local_scope": "unmodified architecture source only; no weights, registry package, benchmark data, or robustness claim",
+  "verified_model_profile": {
+    "dataset": "cifar10",
+    "threat_model": "Linf",
+    "name": "Sehwag2021Proxy_R18",
+    "constructor": "ResNet18",
+    "gdrive_id": "1-ZgoSlD_AMhtXdnUElilxVXnzK2DcHuu"
+  },
+  "equivalence": "Upstream bytes equal the original cv_env architecture used in frozen attacks; source hash checked before loading."
+}

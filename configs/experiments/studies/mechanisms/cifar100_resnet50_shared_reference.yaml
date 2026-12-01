@@ -1,0 +1,44 @@
+extends: cifar10_mechanisms_p1.yaml
+seed: 42
+device: auto
+batch_size: 16
+output_root: outputs/mechanisms
+dataset:
+  name: cifar100
+  root: data
+  download: false
+  resize: 224
+model:
+  arch: timm_resnet50
+  checkpoint: checkpoints/classifiers/cifar100_timm_resnet50.pt
+  num_classes: 100
+  normalize_input: true
+  input_mean: [0.485, 0.456, 0.406]
+  input_std: [0.229, 0.224, 0.225]
+mechanism_split:
+  source: classifier_heldout
+  classifier_split_manifest: outputs/20261024_193951_fit-detector_d8ab72/splits.json
+  reference: 6400
+  dev_threshold: 1000
+  dev_evaluate: 1000
+shared:
+  stages: [2, 3, 4]
+  spatial_grid: 1
+  pca_dim: 32
+  references_per_class: 64
+  eta: 0.001
+  layer_weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+  solver_steps: 1000
+  diagnostic_steps: [1000, 2000]
+  relative_gap_tolerance: 1.0e-5
+adaptive_probe:
+  enabled: true
+  samples: 16
+  epsilon: 0.03137254901960784
+  step_size: 0.00392156862745098
+  steps: 20
+  restarts: 1
+  targets: 2
+  lambdas: [1.0]
+  kappa: 0.1
+  seed: 4242

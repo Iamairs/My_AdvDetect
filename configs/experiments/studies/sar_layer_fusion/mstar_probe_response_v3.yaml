@@ -1,0 +1,35 @@
+seed: 20261103
+device: auto
+cpu_threads: 4
+batch_size: 32
+num_workers: 4
+output_root: outputs/sar_layer_fusion
+dataset:
+  name: mstar_soc
+  root: data/mstar_soc_gray_verified
+  fit_split: train
+  development_split: val
+  evaluation_split: test
+  calibration_size: 160
+  split_seed: 20261103
+model:
+  checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261103_011219_best.pt
+method:
+  name: probe_response_conditional_innovation
+  purpose: conditional_variance_iteration_v3
+  feature_source: clean_stage1_to_stage3_gaps_and_probe_source_rms
+  source_stages: [1, 2]
+  target_stages: [3, 4]
+  spatial_bins: 2
+  probes:
+    - sigma_fraction: 0.015
+      blend: 0.025
+    - sigma_fraction: 0.030
+      blend: 0.05
+  hidden_dims: [128, 64]
+  conditional_variance: true
+  epochs: 80
+  patience: 10
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  calibration_fpr: 0.05

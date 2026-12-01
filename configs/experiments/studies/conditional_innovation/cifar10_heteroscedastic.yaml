@@ -1,0 +1,14 @@
+extends: cifar10_pilot.yaml
+conditional_noise:
+  source_innovation_run: outputs/conditional_innovation/20261030_192925_innovation-cache-screen_3fc5b7
+  source_probe_run: outputs/conditional_innovation/20261030_195459_innovation-image-probe_b4d4e7
+  hidden: 64
+  log_variance_bound: 3.0
+  crossfit_folds: 4
+  training_fraction: 0.8
+  epochs: 100
+  learning_rate: 0.001
+  weight_decay: 0.001
+  batch_size: 256
+  seed: 20261038
+  primary_mode: conditional_directional

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import math
+import json
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +30,57 @@ def development_data(config):
     cls = {'cifar10': CIFAR10, 'cifar100': CIFAR100}[cfg['name']]
     source = cls(str(resolve_path(cfg['root'])), train=True, download=False, transform=transform)
     seed = int(config['seed'])
+    if plan.get('source') == 'classifier_heldout':
+        # Use the original classifier split manifest so reference fitting and
+        # development threshold/evaluation stay outside classifier fit data.
+        split_path = resolve_path(plan['classifier_split_manifest'])
+        saved_manifest = json.loads(split_path.read_text(encoding='utf-8'))
+        if saved_manifest.get('data_sha256', {}).get('train') is None:
+            raise ValueError('Classifier split manifest lacks CIFAR training data fingerprint')
+        digest = hashlib.sha256(source.data.tobytes())
+        digest.update(np.asarray(source.targets, dtype='<i8').tobytes())
+        if digest.hexdigest() != saved_manifest['data_sha256']['train']:
+            raise ValueError('Classifier split manifest belongs to different CIFAR training data')
+        fit_ids = [int(i) for i in saved_manifest['splits']['fit']['indices']]
+        selection_ids = [int(i) for i in saved_manifest['splits']['selection']['indices']]
+        calibration_ids = [int(i) for i in saved_manifest['splits']['calibration']['indices']]
+        if not fit_ids or not selection_ids or not calibration_ids:
+            raise ValueError('Classifier split manifest has empty fit/selection/calibration indices')
+        if len(set(fit_ids + selection_ids + calibration_ids)) != len(fit_ids) + len(selection_ids) + len(calibration_ids):
+            raise ValueError('Classifier training split indices overlap')
+        if set(fit_ids + selection_ids + calibration_ids) != set(range(len(source))):
+            raise ValueError('Classifier split indices do not partition the CIFAR training set')
+        if len(selection_ids) < int(plan['reference']) or len(calibration_ids) != int(plan['dev_threshold']) + int(plan['dev_evaluate']):
+            raise ValueError('Requested reference/dev sizes do not match classifier-held-out splits')
+        reference, unused_selection = nested_split(selection_ids, source.targets,
+                                                   int(plan['reference']), seed + 30)
+        threshold, evaluate = nested_split(calibration_ids, source.targets,
+                                           int(plan['dev_threshold']), seed + 31)
+        ids = {
+            'model': fit_ids,
+            'reference': reference,
+            'unused_classifier_selection': unused_selection,
+            'dev_threshold': threshold,
+            'dev_evaluate': evaluate,
+            'final_calibration_reserved': [],
+        }
+        used = ['model', 'reference', 'dev_threshold', 'dev_evaluate']
+        for index, left in enumerate(used):
+            for right in used[index + 1:]:
+                if set(ids[left]) & set(ids[right]):
+                    raise AssertionError(f'Classifier-heldout split overlap: {left} / {right}')
+        manifest = {
+            'source': 'official_training_only; classifier fit/selection/calibration split manifest',
+            'classifier_training_indices': 'reconstructed_from_training_code_and_verified_against_original_fit_manifest',
+            'classifier_split_manifest': str(split_path),
+            'scope': 'exploratory_P0_P1', 'final_calibration_used': False,
+            'official_test_used': False,
+            'splits': {k: {'size': len(v), 'indices': v, 'sha256': stable_hash(v)}
+                       for k, v in ids.items()},
+        }
+        return {k: IndexedSubset(source, v, k) for k, v in ids.items()
+                if k not in ('model', 'final_calibration_reserved')}, manifest
+
     model, rest = stratified_partition(source.targets, plan['model'], seed)
     dev, calibration = nested_split(rest, source.targets, plan['dev'], seed + 1)
     gate, profile = nested_split(model, source.targets, plan['gate'], seed + 2)

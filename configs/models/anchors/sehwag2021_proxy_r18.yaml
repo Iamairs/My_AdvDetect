@@ -1,0 +1,9 @@
+# 外部已经对抗训练的辅助分类器；属于明确的额外资源，不归为原创机制。
+anchor:
+  name: Sehwag2021Proxy_R18
+  dataset: cifar10
+  threat_model: Linf
+  gdrive_id: 1-ZgoSlD_AMhtXdnUElilxVXnzK2DcHuu
+  checkpoint: checkpoints/anchors/Sehwag2021Proxy_R18.pt
+  registry_source: https://github.com/RobustBench/robustbench/blob/master/robustbench/model_zoo/cifar10.py
+  timeout_seconds: 40

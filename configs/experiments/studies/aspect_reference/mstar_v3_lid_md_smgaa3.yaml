@@ -1,0 +1,14 @@
+fit_run: outputs/aspect_reference/20261130_135635_mstar-aspect-reference_ee9e2d
+matched_run: outputs/aspect_reference/20261130_142219_mstar-aspect-matched64_d4a1e3
+two_stage_run: outputs/aspect_reference/20261201_113306_mstar-two-stage_dd938d
+lid_fit_cache: outputs/sar_attack_reproduction/20261116_180757_sar-attacks_690073
+output_root: outputs/aspect_reference
+md:
+  stages: [1, 2, 3, 4]
+  shrinkage: 0.1
+lid:
+  stages: [2, 3, 4]
+  neighbors: 20
+  reference_count: 1024
+  noise_std: 0.01568627450980392
+  fit_cases: [PGD8, SMGAA3]

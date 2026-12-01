@@ -1,0 +1,31 @@
+seed: 20261130
+device: auto
+cpu_threads: 4
+batch_size: 64
+output_root: outputs/aspect_reference
+dataset_root: data/mstar_soc_sqrt_v3
+checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261109_130403_best.pt
+stages: [2, 3, 4]
+pca_dim: 32
+eta: 0.001
+baseline_k: 64
+matched_k: 16
+angle_null_repeats: 19
+identity_null_repeats: 5
+angle_error_std_degrees: [10, 20]
+target_fpr: 0.05
+validation_calibration_scene_fraction: 0.5
+test_calibration_scene_fraction: 0.25
+bootstrap_repeats: 2000
+solver:
+  eps: 1.0e-9
+  max_iter: 20000
+  max_gap: 1.0e-6
+caches:
+  - root: outputs/sar_attack_reproduction/20261116_181217_sar-attacks_55d5e4
+    perturbations: [PGD8, SMGAA1, SMGAA3, SRAW10, SRAW400]
+    normal_controls: [SRAW0]
+  - root: outputs/sar_attack_sensitivity/20261116_212425_sar-sensitivity_703fa2
+    perturbations: [sraw_aligned]
+    normal_controls: [zero_aligned]
+primary_cases: [PGD8, SMGAA3, sraw_aligned]

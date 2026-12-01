@@ -1,0 +1,14 @@
+extends: cifar10_mechanisms_p1.yaml
+batch_size: 16
+attack:
+  name: autoattack
+  norm: Linf
+  epsilon: 0.03137254901960784
+  version: standard
+  n_classes: 10
+  seed: 42
+  verbose: false
+autoattack_study:
+  source_run: outputs/mechanisms/20261029_120109_mechanisms-p1_36b164
+  detector_checkpoint: checkpoints/mechanisms/20261029_120008_mechanisms-fit_45a3be/shared.pt
+  qp_steps: 2000

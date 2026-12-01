@@ -1,0 +1,56 @@
+seed: 42
+device: auto
+cpu_threads: 4
+batch_size: 16
+num_workers: 0
+dataset:
+  name: cifar10
+  root: data
+  download: false
+model:
+  arch: cifar_resnet18
+  checkpoint: checkpoints/classifiers/cifar10_resnet18.pt
+  normalize_input: true
+  input_mean:
+  - 0.4914
+  - 0.4822
+  - 0.4465
+  input_std:
+  - 0.2023
+  - 0.1994
+  - 0.201
+split:
+  seed: 42
+  fit_size: 40000
+  selection_size: 8000
+  calibration_size: 2000
+anchor:
+  name: Sehwag2021Proxy_R18
+  dataset: cifar10
+  threat_model: Linf
+  gdrive_id: 1-ZgoSlD_AMhtXdnUElilxVXnzK2DcHuu
+  checkpoint: checkpoints/anchors/Sehwag2021Proxy_R18.pt
+  registry_source: https://github.com/RobustBench/robustbench/blob/master/robustbench/model_zoo/cifar10.py
+  timeout_seconds: 40
+output_root: outputs/reference_confidence
+reference_confidence_fit:
+  normal_fit_size: 8000
+  normal_fit_seed: 20261030
+  ridge: 0.01
+  dimension: 512
+  classes: 10
+  feature_module: linear
+  normal_calibration_range:
+  - 2000
+  - 3000
+  target_fpr: 0.05
+  checkpoint: checkpoints/detectors/reference_confidence/cifar10_refit.pt
+  expected_classifier_sha256: d97590198806b22a668232f459da453e52c601ea7bf914fe9d51debbd1c9820b
+  expected_anchor_sha256: cc35dcef82a738dc40e814a52c84fe98b65c7f54a6dcacad1469cc58eb9d0de8
+  expected_external_architecture_sha256: e29291f5c1c97a823c14c23f67008ed9cedb7eb0a5bad931be9720371bfa2112
+  expected_data_sha256:
+    train: 67e12c2a5906880a4fe5595fe6d768185ad7ca587f35d3a7ece3c3b8b85035d2
+    test: e54a434ec35094516eacbaac0f2f9550358d985e9d1f71b47d41d333c15ba304
+  expected_fit_ids_sha256: 57d14b65d6aacceed0a66899304a0f536674ba4ae6dc481d2d9377cbf27fcdbc
+  scope: normal-only independent reconstruction; new asset must be evaluated, original
+    results remain bound to original export

@@ -1,0 +1,16 @@
+extends: cifar100_detector_specific_adaptive.yaml
+# Keep the fitted detectors and frozen clean threshold split unchanged.
+detector_specific_adaptive:
+  methods: [lr, jad, shared]
+  include_prior_shared: false
+  batch_size: 2
+  warm_start:
+    name: pgd
+    norm: Linf
+    epsilon: 0.01568627450980392
+    step_size: 0.00392156862745098
+    steps: 20
+    random_start: true
+  attack:
+    epsilon: 0.01568627450980392
+    step_size: 0.00392156862745098

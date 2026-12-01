@@ -1,0 +1,3 @@
+reference_confidence:
+  confirmation_run: outputs/conditional_innovation/20261030_212929_stream-confirmation_b0349c
+  checkpoint: checkpoints/detectors/reference_confidence/cifar10.pt

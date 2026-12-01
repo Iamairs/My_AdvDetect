@@ -32,7 +32,7 @@ def context(config, directory):
     torch.set_num_threads(int(config.get('cpu_threads', 4)))
     device = choose_device(config['device'])
     data, manifest = development_data(config)
-    source = data['gate'].source
+    source = next(iter(data.values())).source
     digest = hashlib.sha256(source.data.tobytes())
     digest.update(np.asarray(source.targets, dtype='<i8').tobytes())
     manifest['data_sha256'] = digest.hexdigest()

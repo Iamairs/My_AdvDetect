@@ -1,0 +1,51 @@
+extends:
+  - ../../../base.yaml
+  - ../../../datasets/cifar10.yaml
+  - ../../../models/cifar10/cifar10_resnet18.yaml
+seed: 20261103
+batch_size: 64
+num_workers: 0
+output_root: outputs/lr_resnet18
+study:
+  cache_root: F:/My_AdvDetect_lr_cache/cifar10_resnet18
+  target_partition: outputs/sar_layer_fusion/20261103_013615_probe-response-cifar10_550e82/target_domain_calibration.json
+  evaluation_caches:
+    pgd: outputs/sar_layer_fusion/20261103_013615_probe-response-cifar10_550e82/attacks/test_pgd_8000_8px/pgd.pt
+    autoattack: outputs/sar_layer_fusion/20261103_013615_probe-response-cifar10_550e82/attacks/test_autoattack_8000_8px/autoattack.pt
+  feature_layers:
+    - backbone.layer1.1.conv2
+    - backbone.layer2.1.conv2
+    - backbone.layer3.1.conv2
+    - backbone.layer4.1.conv2
+  candidates:
+    - name: l123
+      layers: [backbone.layer1.1.conv2, backbone.layer2.1.conv2, backbone.layer3.1.conv2]
+    - name: l124
+      layers: [backbone.layer1.1.conv2, backbone.layer2.1.conv2, backbone.layer4.1.conv2]
+    - name: l134
+      layers: [backbone.layer1.1.conv2, backbone.layer3.1.conv2, backbone.layer4.1.conv2]
+    - name: l234
+      layers: [backbone.layer2.1.conv2, backbone.layer3.1.conv2, backbone.layer4.1.conv2]
+  development_attack_limit: 128
+  target_fpr: 0.05
+  fit:
+    hidden_dim: 2048
+    batch_size: 16
+    shuffle_block_size: 1024
+    epochs: 5
+    patience: 2
+    learning_rate: 0.0003
+  attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    pgd_steps: 20
+  adaptive:
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    steps: 20
+    targets: 3
+    lambdas: [0.1, 1.0, 10.0]
+    restarts: 1
+    kappa: 0.0
+    acceptance_slack: 0.0
+    batch_size: 16

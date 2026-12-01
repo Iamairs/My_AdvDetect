@@ -1,4 +1,9 @@
 -r ../requirements.txt
 # 在现有项目和 cv_env 之外的研究检查/绘图依赖。
 scipy>=1.10
+scikit-image>=0.21
 matplotlib>=3.7
+psutil>=5.9
+# SAR统一评价：DoFA多目标搜索、可复用分解的精确单纯形QP。
+pymoo==0.6.1.6
+osqp>=1.0,<2

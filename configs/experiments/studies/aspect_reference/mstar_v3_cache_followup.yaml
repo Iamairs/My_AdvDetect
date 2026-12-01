@@ -1,0 +1,10 @@
+parent_run: outputs/aspect_reference/20261130_142219_mstar-aspect-matched64_d4a1e3
+fit_run: outputs/aspect_reference/20261130_135635_mstar-aspect-reference_ee9e2d
+output_root: outputs/aspect_reference
+validation_caches:
+  - label: validation_smgaa3
+    root: outputs/sar_attack_reproduction/20261116_180757_sar-attacks_690073
+    case: SMGAA3
+  - label: validation_screening_baseline
+    root: outputs/sar_attack_sensitivity/20261116_211139_sar-sensitivity_016345
+    case: smgaa_base
