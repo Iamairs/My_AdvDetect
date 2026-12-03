@@ -1,0 +1,73 @@
+seed: 20261203
+device: auto
+batch_size: 32
+dataset_root: ../../datasets/mstar_soc_sqrt_v3
+output_root: outputs/eps_ad_mstar_v3
+evaluation_cache: outputs/mstar_standard_attacks/20261201_213617_mstar-standard-attacks_560392
+checkpoints:
+  resnet18: ../../models/mstar/mstar_resnet18_20261201_173015_best.pt
+  mobilenet_v1: ../../models/mstar/mstar_mobilenet_v1_20261201_195113_best.pt
+  vit_tiny_patch16: ../../models/mstar/mstar_vit_tiny_patch16_20261201_203107_best.pt
+probe_candidates: [10, 20, 40]
+target_fpr: 0.05
+calibration:
+  protocol: null
+  target_scene_fraction: 0.25
+score_model:
+  data:
+    image_size: 128
+    num_channels: 1
+    centered: true
+  model:
+    sigma_min: 0.01
+    sigma_max: 50.0
+    num_scales: 1000
+    beta_min: 0.1
+    beta_max: 20.0
+    dropout: 0.1
+    name: ncsnpp
+    scale_by_sigma: false
+    normalization: GroupNorm
+    nonlinearity: swish
+    nf: 64
+    ch_mult: [1, 2, 2, 2, 2]
+    num_res_blocks: 2
+    attn_resolutions: [16]
+    resamp_with_conv: true
+    conditional: true
+    fir: false
+    fir_kernel: [1, 3, 3, 1]
+    skip_rescale: true
+    resblock_type: biggan
+    progressive: none
+    progressive_input: none
+    progressive_combine: sum
+    attention_type: ddpm
+    init_scale: 0.0
+    embedding_type: positional
+    fourier_scale: 16
+    conv_size: 3
+score_training:
+  batch_size: 16
+  selection_scene_fraction: 0.15
+  selection_steps: [40000, 80000, 120000]
+  checkpoint_every: 1000
+  learning_rate: 0.0002
+  beta1: 0.9
+  adam_epsilon: 0.00000001
+  warmup_steps: 5000
+  grad_clip: 1.0
+  ema_decay: 0.9999
+  time_epsilon: 0.00001
+kernel_training:
+  attack_epsilon: 0.00392156862745098
+  selection_scene_fraction: 0.15
+  reference_scene_fraction: 0.20
+  reference_count: 256
+  feature_dim: 128
+  mixture: 0.5
+  batch_size: 32
+  epochs: 200
+  selection_every: 20
+  learning_rate: 0.0002
+  variance_floor: 0.00000001

@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/ZSHsh98/EPS-AD",
+  "commit": "cceb45db9c97ccec255b8ec18750c6e36acbf6f1",
+  "omitted": ["net_D/"],
+  "local_changes": {
+    "score_sde/models/up_or_down_sampling.py": "Defer importing the CUDA extensions until an FIR operation is called."
+  }
+}

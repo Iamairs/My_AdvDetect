@@ -15,5 +15,6 @@
 | 鲁棒参照＋输出幅度工程组合 | [设计与使用](reference_confidence/研究设计.md)、[实验记录](reference_confidence/实验记录.md) | `configs/detectors/proposed/reference_confidence/`、`configs/experiments/methods/reference_confidence/` | `src/advdetect/detectors/proposed/reference_confidence.py` |
 | 类条件局部证据匹配 | [详细研究设计](local_evidence_matching/研究设计.md)、[设计与实验记录](local_evidence_matching/实验记录.md) | 设计阶段，尚无可执行配置 | 尚未实现；建议独立研究目录，见设计文档 |
 | 部分可靠编码证据（候选） | [研究设计与成立条件](verified_code_evidence/研究设计.md)、[组合检查记录](verified_code_evidence/实验记录.md) | `configs/experiments/methods/verified_code_evidence/` | `research/r012_verified_code_evidence/`；仅组合条件核对，无图像模型 |
+| EPS-AD MSTAR 适配 | [研究设计](eps_ad/研究设计.md) | `configs/experiments/methods/eps_ad/` | `research/r019_eps_ad/` |
 
 两方法联合P0/P1、后续消融和诊断见[研究实验索引](../studies/README.md)。方法文档不与跨方法研究报告混放。
