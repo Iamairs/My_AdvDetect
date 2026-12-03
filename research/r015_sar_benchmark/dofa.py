@@ -38,23 +38,24 @@ class DoFADetector(nn.Module):
         if len(regions) < 4:
             raise ValueError('DoFA IQR requires at least four occlusion subsamples')
         size = int(self.config.get('scan_batch_size', 24))
+        masks = images.new_ones(len(regions), 1, *images.shape[-2:])
+        for row, (y0, y1, x0, x1) in enumerate(regions):
+            masks[row, :, y0:y1, x0:x1] = 0
+        image_batch_size = int(self.config.get('image_batch_size', 1)) if not torch.is_grad_enabled() else 1
         outputs = []
-        # Per-image streaming keeps the full exact graph in attacks without
-        # materializing B * patches * channels * H * W for a large minibatch.
-        for image in images:
+        for batch in images.split(image_batch_size):
             chunks = []
-            for start in range(0, len(regions), size):
-                subset = regions[start:start + size]
-                masks = image.new_ones(len(subset), 1, *image.shape[-2:])
-                for row, (y0, y1, x0, x1) in enumerate(subset):
-                    masks[row, :, y0:y1, x0:x1] = 0
-                _, maps = self.model.forward_with_stages(image[None] * masks)
-                chunks.append(torch.cat([maps[s - 1].flatten(1) for s in selected], 1))
-            response = torch.cat(chunks)
+            for subset in masks.split(size):
+                occluded = (batch[:, None] * subset[None]).flatten(0, 1)
+                _, maps = self.model.forward_with_stages(occluded)
+                values = torch.cat([maps[s - 1].flatten(1) for s in selected], 1)
+                chunks.append(values.reshape(len(batch), len(subset), -1))
+            response = torch.cat(chunks, 1)
             # LOO = original_feature - masked_feature. Its IQR equals the
             # masked-response IQR by translation/sign invariance, exactly.
-            outputs.append(torch.quantile(response, .75, dim=0) - torch.quantile(response, .25, dim=0))
-        return torch.stack(outputs)
+            quartiles = torch.quantile(response, response.new_tensor([.25, .75]), dim=1)
+            outputs.append(quartiles[1] - quartiles[0])
+        return torch.cat(outputs)
 
     def forward(self, images):
         logits = self.model(images)

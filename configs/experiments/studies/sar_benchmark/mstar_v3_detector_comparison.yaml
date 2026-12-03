@@ -1,0 +1,55 @@
+extends: mstar_v3_standard_attacks.yaml
+output_root: outputs/mstar_detector_comparison
+evaluation_cache: outputs/mstar_standard_attacks/20261201_213617_mstar-standard-attacks_560392
+calibration_size: 200
+target_fpr: 0.05
+supervised_fit_size: 256
+supervised_selection_size: 128
+supervised_fit_attack: configs/attacks/pgd/pgd_linf.yaml
+methods: [MSP, ED, FS, LR, MD, LID, DoFA, CSRD]
+features:
+  resnet18:
+    stages: [layer1, layer2, layer3, layer4]
+    lr_layers: [layer1.1.conv2, layer2.1.conv2, layer4.1.conv2]
+    head: fc
+  mobilenet_v1:
+    stages: ['8', '20', '56', '80']
+    lr_layers: ['20', '56', '80']
+    head: '83'
+  vit_tiny_patch16:
+    stages: [blocks.2, blocks.5, blocks.8, blocks.11]
+    lr_layers: [blocks.2, blocks.5, blocks.11]
+    head: head
+lr:
+  hidden_dim: 2048
+  epochs: 5
+  fit_batch_size: 64
+  learning_rate: 0.0003
+md:
+  stages: [1, 2, 3, 4]
+  shrinkage: 0.1
+lid:
+  stages: [2, 3, 4]
+  neighbors: 20
+  reference_count: 1024
+fs:
+  bits: 5
+  median_kernel: 2
+dofa:
+  stages: [3, 4]
+  block_range: [32, 64]
+  stride_range: [24, 48]
+  max_subsamples: 16
+  scan_batch_size: 16
+  image_batch_size: 8
+  population: 8
+  generations: 3
+  logistic_max_iter: 500
+csrd:
+  stages: [2, 3, 4]
+  pca_dim: 32
+  references_per_class: 64
+  eta: 0.001
+  final_solver_steps: 5000
+  adaptive_solver_steps: 500
+  gap_tolerance: 0.00001
