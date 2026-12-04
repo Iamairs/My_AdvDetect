@@ -1,0 +1,6 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_csrd_selection_validation.yaml
+few_label:
+  width: 96
+  budgets: [16, 32, 64, 128]
+  repeats: 50
+  seed: 8191

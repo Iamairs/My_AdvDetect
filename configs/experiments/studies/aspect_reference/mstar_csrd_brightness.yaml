@@ -1,0 +1,11 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_layer_evidence.yaml
+configuration_run: outputs/mstar_csrd_configuration/20261203_235053_mstar-csrd-configuration_8a5b4f
+output_root: outputs/mstar_csrd_brightness
+stages: [2, 3, 4]
+reference_count: 64
+projection_factors: [0.90, 1.10]
+gain_factors: [0.84, 0.88, 0.94, 0.97, 1.03, 1.06, 1.12]
+control_gain: 0.88
+projection_ranks: [1, 3]
+random_projection_seeds: [17, 29, 43]
+bootstrap_repeats: 2000

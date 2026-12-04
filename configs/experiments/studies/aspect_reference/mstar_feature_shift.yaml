@@ -1,0 +1,10 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_layer_evidence.yaml
+prior_run: outputs/mstar_layer_evidence/20261203_211924_mstar-layer-evidence_6e0b02
+output_root: outputs/mstar_feature_shift
+batch_size: 16
+seed: 20261203
+bootstrap_repeats: 2000
+stems:
+  resnet18: relu
+  mobilenet_v1: '2'
+  vit_tiny_patch16: patch_embed

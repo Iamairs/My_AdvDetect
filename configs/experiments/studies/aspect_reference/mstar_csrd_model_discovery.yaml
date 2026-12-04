@@ -1,0 +1,8 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_csrd_automatic_layers.yaml
+output_root: outputs/mstar_csrd_model_discovery
+candidate_widths: [64, 96]
+beam_width: 3
+max_selected_blocks: 3
+normal_folds: 3
+random_baseline_seeds: [17, 29, 43]
+architecture_probe_checkpoint: mstar_aconvnet_gap128_20261201_204116_best.pt

@@ -1,0 +1,11 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_csrd_geometry_selection.yaml
+geometry:
+  candidate_count: 4
+  depth_control_seeds: [17, 43, 101]
+  anchor_dimensions:
+    2: [64, 32]
+    3: [48, 24, 24]
+  identity:
+    matching_width: 16
+    pools: [global, uniform]
+    mixture_weight: 0.5

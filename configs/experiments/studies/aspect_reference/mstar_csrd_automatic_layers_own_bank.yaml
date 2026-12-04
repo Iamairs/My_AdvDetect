@@ -1,0 +1,4 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_csrd_automatic_layers.yaml
+output_root: outputs/mstar_csrd_automatic_layers
+candidate_widths: [96]
+reference_bank_mode: per_combination

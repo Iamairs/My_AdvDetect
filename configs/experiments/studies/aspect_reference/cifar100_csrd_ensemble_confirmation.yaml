@@ -1,0 +1,18 @@
+base_config: configs/experiments/studies/aspect_reference/csrd_selection_ensemble.yaml
+confirmation:
+  autoattack_run: outputs/mechanisms/20261104_014115_mechanisms-cifar100-shared-autoattack_e23489
+  pgd_run: outputs/mechanisms/20261104_011436_mechanisms-run_720ef7
+  selection_count: 400
+  official_test_count: 10000
+  batch_size: 16
+  baseline_paths: [layer2.3, layer3.5, layer4.2]
+  branches: [global_balanced, uniform_anchor]
+  geometry:
+    candidate_count: 4
+    depth_control_seeds: []
+    active_pools: [global, uniform]
+    anchor_dimensions:
+      2: [64, 32]
+      3: [48, 24, 24]
+  width: 96
+  subset_sizes: [1, 2, 3]

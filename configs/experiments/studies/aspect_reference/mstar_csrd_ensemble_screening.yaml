@@ -1,0 +1,2 @@
+base_config: configs/experiments/studies/aspect_reference/csrd_selection_ensemble.yaml
+timing_repetitions: 3

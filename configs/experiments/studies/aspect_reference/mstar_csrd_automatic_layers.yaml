@@ -1,0 +1,14 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_layer_evidence.yaml
+configuration_run: outputs/mstar_csrd_configuration/20261203_235053_mstar-csrd-configuration_8a5b4f
+output_root: outputs/mstar_csrd_automatic_layers
+reference_count: 64
+candidate_widths: [64, 96]
+checkpoints:
+  resnet18: mstar_resnet18_20261201_173015_best.pt
+  mobilenet_v1: mstar_mobilenet_v1_20261201_195113_best.pt
+  vit_tiny_patch16: mstar_vit_tiny_patch16_20261201_203107_best.pt
+probe_c: 1.0
+entropy_bins: [8, 16, 32]
+subset_fractions: [0.25, 0.5, 0.75]
+subset_seeds: [7, 17, 29, 43, 101]
+bootstrap_repeats: 2000

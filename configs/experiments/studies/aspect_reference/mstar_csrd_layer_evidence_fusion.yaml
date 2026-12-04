@@ -1,0 +1,6 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_csrd_automatic_layers.yaml
+source_run: outputs/mstar_csrd_automatic_layers/20261204_010555_mstar-csrd-automatic-layers_061942
+output_root: outputs/mstar_csrd_layer_evidence_fusion
+total_dims: 96
+normal_folds: 4
+normal_quantile: 0.9

@@ -1,0 +1,4 @@
+discovery_run: outputs/mstar_csrd_model_discovery/20261204_110839_mstar-csrd-model-discovery_4ce27b
+output_root: outputs/mstar_csrd_selection_validation
+target_fpr: 0.05
+fpr_sensitivity: [0.025, 0.05, 0.10]

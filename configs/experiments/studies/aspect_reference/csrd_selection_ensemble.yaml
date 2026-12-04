@@ -1,0 +1,10 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_csrd_selection_validation.yaml
+mstar_geometry_run: outputs/mstar_csrd_selection_validation/20261204_113145_csrd-geometry-selection_84e566
+cifar_geometry_run: outputs/mstar_csrd_selection_validation/20261204_113735_csrd-cifar10-transfer_b63694
+ensemble:
+  alternatives:
+    balanced_two: [global_balanced, uniform_balanced]
+    anchored_two: [global_balanced, uniform_anchor]
+    balanced_three: [global_balanced, uniform_balanced, within_class_balanced]
+  recipes: [mean, max]
+  seed: 12861

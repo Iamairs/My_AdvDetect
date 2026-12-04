@@ -1,0 +1,14 @@
+base_config: configs/experiments/studies/aspect_reference/mstar_layer_evidence.yaml
+prior_run: outputs/mstar_layer_evidence/20261203_211924_mstar-layer-evidence_6e0b02
+split_run: outputs/mstar_directional_reference/20261203_232310_mstar-directional-reference_256457
+output_root: outputs/mstar_csrd_configuration
+reference_count: 64
+reference_requests: [16, 32, 64, 128, 256]
+widths: [64, 96]
+weight_ratios: [0.0, 0.5, 1.0, 2.0, 4.0]
+random_seeds: [17, 29, 43]
+batch_size: 64
+brightness_factors: [0.88, 1.12]
+contrast_factors: [0.88, 1.12]
+translation_pixels: [-4, 4]
+bootstrap_repeats: 2000

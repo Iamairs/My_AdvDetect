@@ -1,0 +1,4 @@
+base_config: configs/experiments/studies/aspect_reference/csrd_selection_ensemble.yaml
+calibration_repetitions:
+  repeats: 50
+  first_seed: 174271
