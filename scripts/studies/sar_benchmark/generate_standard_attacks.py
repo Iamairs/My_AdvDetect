@@ -58,7 +58,7 @@ def write_progress(path, completed_batches):
 
 def write_group(directory, model, images, labels, clean, binding, batch_size, seed):
     attack_config = binding['attack']
-    epsilon = attack_config['epsilon']
+    epsilon = attack_config.get('epsilon')
     final = directory / 'adv_images.npy'
     manifest = directory / 'manifest.json'
     scores = directory / 'scores.npz'
@@ -82,7 +82,7 @@ def write_group(directory, model, images, labels, clean, binding, batch_size, se
         stream = np.lib.format.open_memmap(partial, mode='w+', dtype=np.float32, shape=tuple(images.shape))
         completed_batches = 0
         write_progress(status, 0)
-    predictions, distances = [], []
+    predictions, linf_distances, l2_distances = [], [], []
     for batch_index, start in enumerate(range(0, len(images), batch_size)):
         stop = min(len(images), start + batch_size)
         original = images[start:stop]
@@ -95,13 +95,15 @@ def write_group(directory, model, images, labels, clean, binding, batch_size, se
                 adversarial = attack(original, labels[start:stop]).detach()
         if adversarial.shape != original.shape or adversarial.dtype != original.dtype:
             raise ValueError('Unexpected adversarial batch shape or dtype')
-        distance = (adversarial - original).abs().flatten(1).amax(1)
         if not torch.isfinite(adversarial).all() or adversarial.min() < 0 or adversarial.max() > 1:
             raise ValueError('Adversarial pixels must be finite and in [0, 1]')
-        if distance.max() > epsilon + 1e-6:
+        difference = (adversarial - original).flatten(1)
+        linf = difference.abs().amax(1)
+        if epsilon is not None and linf.max() > epsilon + 1e-6:
             raise ValueError(f'Adversarial batch exceeds the Linf budget at sample {start}')
         predictions.append(evaluate(model, adversarial, batch_size).cpu().numpy())
-        distances.append(distance.cpu().numpy())
+        linf_distances.append(linf.cpu().numpy())
+        l2_distances.append(difference.norm(dim=1).cpu().numpy())
         if not cached:
             stream[start:stop] = adversarial.cpu().numpy()
             stream.flush()
@@ -110,21 +112,41 @@ def write_group(directory, model, images, labels, clean, binding, batch_size, se
     del stream
     if partial.is_file():
         partial.replace(final)
-    predicted, linf = np.concatenate(predictions), np.concatenate(distances)
+    predicted, linf, l2 = map(np.concatenate, (predictions, linf_distances, l2_distances))
     label_array, clean_array = labels.cpu().numpy(), clean.cpu().numpy()
     correct = clean_array == label_array
     success = correct & (predicted != label_array)
     np.savez_compressed(scores, sample_ids=np.arange(len(images)), labels=label_array,
-                        clean_predictions=clean_array, adv_predictions=predicted, linf=linf,
+                        clean_predictions=clean_array, adv_predictions=predicted, linf=linf, l2=l2,
                         attack_success=success)
     result = {**binding, 'shape': list(images.shape), 'dtype': 'float32', 'clean_correct': int(correct.sum()),
               'adv_correct': int((predicted == label_array).sum()), 'successful_attacks': int(success.sum()),
-              'max_linf': float(linf.max()), 'adv_sha256': sha256_file(final), 'scores_sha256': sha256_file(scores)}
+              'max_linf': float(linf.max()), 'max_l2': float(l2.max()),
+              'adv_sha256': sha256_file(final), 'scores_sha256': sha256_file(scores)}
     temporary = manifest.with_suffix('.tmp')
     save_json(temporary, result)
     temporary.replace(manifest)
     status.unlink(missing_ok=True)
     return result
+
+
+def attack_variants(config, num_classes):
+    attacks = config.get('attacks')
+    if attacks is None:
+        attacks = [load_config(path)['attack'] for path in config['attack_configs']]
+    for attack in attacks:
+        name = attack['name']
+        if attack.get('norm', 'Linf') == 'L2':
+            yield name, None, attack
+            continue
+        for pixels in config['epsilon_pixels']:
+            epsilon = int(pixels) / 255
+            settings = {**attack, 'epsilon': epsilon}
+            if name in {'pgd', 'bim'}:
+                settings['step_size'] *= epsilon / attack['epsilon']
+            elif name == 'autoattack':
+                settings.update(n_classes=num_classes, verbose=False)
+            yield f'{name}_{pixels}_255', pixels, settings
 
 
 def run(config, output):
@@ -134,12 +156,15 @@ def run(config, output):
     root, classes, images, labels, inputs = read_data(config)
     images, labels = images.to(device), labels.to(device)
     manifest_sha = sha256_file(root / 'conversion_manifest.json')
-    attacks = [load_config(path)['attack'] for path in config['attack_configs']]
+    variants = list(attack_variants(config, len(classes)))
+    if len({token for token, _, _ in variants}) != len(variants):
+        raise ValueError('Attack variants must have unique directory names')
     checkpoints = {name: resolve_path(path) for name, path in config['checkpoints'].items()}
     weight_hashes = {name: sha256_file(path) for name, path in checkpoints.items()}
     run_binding = {'dataset_root': str(root), 'split': config['split'], 'conversion_manifest_sha256': manifest_sha,
                    'class_names': classes, 'samples': inputs, 'checkpoint_sha256': weight_hashes,
-                   'attacks': attacks, 'script_sha256': sha256_file(Path(__file__)),
+                   'attacks': [attack for _, _, attack in variants], 'script_sha256': sha256_file(Path(__file__)),
+                   'factory_sha256': sha256_file(ROOT / 'src/advdetect/attacks/standard/library.py'),
                    'torchattacks_version': torchattacks.__version__, 'torch_version': str(torch.__version__),
                    'device': str(device)}
     input_path = output / 'inputs.json'
@@ -157,21 +182,14 @@ def run(config, output):
                          'checkpoint_sha256': weight_hashes[name]}
         clean = evaluate(model, images, batch_size)
         print(f'{name}: clean correct {int(clean.eq(labels).sum())}/{len(labels)}', flush=True)
-        for base_attack in attacks:
-            for pixels in config['epsilon_pixels']:
-                epsilon = int(pixels) / 255
-                attack = {**base_attack, 'epsilon': epsilon}
-                if attack['name'] == 'pgd':
-                    attack['step_size'] *= epsilon / base_attack['epsilon']
-                else:
-                    attack.update(n_classes=len(classes), verbose=False)
-                group = output / name / f"{attack['name']}_{pixels}_255"
-                group.mkdir(parents=True, exist_ok=True)
-                binding = {**model_binding, 'attack': attack, 'epsilon_pixels': pixels, 'directory': str(group)}
-                result = write_group(group, model, images, labels, clean, binding, batch_size, int(config['seed']))
-                results.append(result)
-                save_json(output / 'summary.json', results)
-                print(f"{name}/{group.name}: {result['successful_attacks']}/{result['clean_correct']} successful", flush=True)
+        for token, pixels, attack in variants:
+            group = output / name / token
+            group.mkdir(parents=True, exist_ok=True)
+            binding = {**model_binding, 'attack': attack, 'epsilon_pixels': pixels, 'directory': str(group)}
+            result = write_group(group, model, images, labels, clean, binding, batch_size, int(config['seed']))
+            results.append(result)
+            save_json(output / 'summary.json', results)
+            print(f"{name}/{group.name}: {result['successful_attacks']}/{result['clean_correct']} successful", flush=True)
 
 
 def main():

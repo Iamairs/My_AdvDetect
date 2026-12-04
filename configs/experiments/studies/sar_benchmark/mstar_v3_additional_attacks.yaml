@@ -1,0 +1,24 @@
+extends: mstar_v3_standard_attacks.yaml
+dataset_root: ../../datasets/mstar_soc_sqrt_v3
+checkpoints:
+  resnet18: ../../models/mstar/mstar_resnet18_20261201_173015_best.pt
+  mobilenet_v1: ../../models/mstar/mstar_mobilenet_v1_20261201_195113_best.pt
+  vit_tiny_patch16: ../../models/mstar/mstar_vit_tiny_patch16_20261201_203107_best.pt
+attacks:
+  - name: fgsm
+    norm: Linf
+  - name: bim
+    norm: Linf
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    steps: 10
+  - name: deepfool
+    norm: L2
+    steps: 50
+    overshoot: 0.02
+  - name: cw
+    norm: L2
+    steps: 1000
+    c: 1.0
+    lr: 0.01
+    kappa: 0.0
