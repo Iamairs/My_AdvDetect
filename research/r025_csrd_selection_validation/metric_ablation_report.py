@@ -37,9 +37,11 @@ def auc(normal, changed):
 def recount(model, run, seed):
     variants = read_json(run / f'{model}_variants.json')
     descriptions = {r['key']: r for r in variants['variants']}
+    unavailable = {(r['layout'], r['layers'], r['width']) for r in variants.get('unavailable', [])}
     assert len(descriptions) == len(variants['variants'])
     assert all(f'diverse_{count}_{width}_{measure}' in descriptions
-               for count in (2, 3, 4, 6) for width in ({96, 192, 384, 32 * count}) for measure in MEASURES)
+               for count in (2, 3, 4, 6) for width in ({96, 192, 384, 32 * count})
+               for measure in MEASURES if ('diverse', count, width) not in unavailable)
     with np.load(run / f'{model}_scores.npz', allow_pickle=False) as data:
         y = data['labels']
         predictions = data['predictions']
@@ -116,11 +118,12 @@ def main():
     if metadata['status'] != 'complete' or set(models) != set(MODELS):
         raise ValueError('Expected a complete five-backbone run')
     config = load_config(run / 'config.yaml')
-    rows, comparisons, macros, replay, historic = [], [], {}, {}, {}
+    rows, comparisons, macros, replay, historic, unavailable = [], [], {}, {}, {}, {}
     for model in MODELS:
         metrics, macros[model], paired, replay[model] = recount(model, run, config['paired_bootstrap_seed'])
         rows.extend(metrics)
         comparisons.extend(paired)
+        unavailable[model] = read_json(run / f'{model}_variants.json').get('unavailable', [])
         previous = read_json(resolve_path(config['baseline_runs'][model]) / 'metrics.json')
         fixed = [r for r in previous if r['model'] == model and r['method'] == 'CSRD']
         assert {r['attack'] for r in fixed} == set(CONDITIONS) and len(fixed) == len(CONDITIONS)
@@ -131,7 +134,8 @@ def main():
     write_csv(run / 'summary.csv', [dict(model=model, key=key, **scores) for model, variants in macros.items()
                                     for key, scores in variants.items()])
     save_json(run / 'verification.json', dict(models=list(macros), metrics=len(rows), paired=len(comparisons),
-                                             replay_mismatches=replay, fixed_baseline_vs_archive=historic))
+                                             replay_mismatches=replay, fixed_baseline_vs_archive=historic,
+                                             unavailable=unavailable))
     render_figure(run, MODELS, macros)
     header = '| 对照 | ' + ' | '.join(MODELS.values()) + ' | 平均变化 | 提升的模型数 |'
     divider = '|---|' + '---:|' * (len(MODELS) + 2)
@@ -161,6 +165,10 @@ def main():
             cells.append(f'{sum(v > 0 for v in gaps)}/{len(gaps)}（{100 * np.mean(gaps):+.2f}）')
         report.append('| ' + ' | '.join([measure, *cells]) + ' |')
     report += ['', '每格为改用该距离后检出率上升的层数与维数组合数，括号内为这些组合全部纳入后的平均变化，单位为百分点。']
+    for model, cells in unavailable.items():
+        for cell in cells:
+            limits = '、'.join(f'{path} 最多 {count} 维' for path, count in cell['limits'].items())
+            report.append(f'{MODELS[model]} 的 {cell["layers"]} 层 {cell["width"]} 维组合要求每层 {cell["dimension"]} 维，{limits}，该组合不计入。')
     report += ['', '样本级配对区间按父场景抽样，条件于已确定的 ROC 工作点。历史缓存已经用于开发比较，结果为多骨干探索性复评。不同骨干共享测试图，五骨干均值仅作描述。', '',
                '[逐条件指标](metrics.csv) · [全部配置均值](summary.csv) · [配对区间](paired_contrasts.csv) · [层数和维数趋势图](layers_and_dimensions.png) · [复核记录](verification.json)', '']
     (run / 'report.md').write_text('\n'.join(report), encoding='utf-8')

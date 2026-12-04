@@ -161,7 +161,7 @@ def sweep(model_id, previous, config, output):
     targets = np.concatenate(classes)
     results = dict(labels=labels, scenes=np.asarray(scenes), predictions=np.stack(classes[1:]),
                    calibration_predictions=classes[0])
-    manifest = []
+    manifest, unavailable = [], []
     per_layer = config['fixed_dimensions_per_layer']
     for layout, order in orders.items():
         counts = config['layer_counts'] if layout == 'diverse' else config['layer_layout_sensitivity']
@@ -171,9 +171,15 @@ def sweep(model_id, previous, config, output):
                        else sorted({config['total_dimensions'][0], count * per_layer}))
             for width in budgets:
                 dimension, rest = divmod(width, count)
-                if rest or any(train[i].shape[1] < dimension for i in chosen):
-                    raise ValueError(f'Cannot assign {width} coordinates to {count} selected layers')
                 name = f'{layout}_{count}_{width}'
+                if rest:
+                    raise ValueError(f'Width {width} cannot be divided equally across {count} layers')
+                width_limits = {points[i].path: train[i].shape[1] for i in chosen if train[i].shape[1] < dimension}
+                if width_limits:
+                    unavailable.append(dict(layout=layout, layers=count, width=width, dimension=dimension,
+                                            limits=width_limits))
+                    print(f'{model_id}: skip {name}, available dimensions {width_limits}', flush=True)
+                    continue
                 print(f'{model_id}: {name}', flush=True)
                 references = [train[i][ids, :dimension] for i in chosen]
                 all_points = [query[i][:, :dimension] for i in chosen]
@@ -197,7 +203,8 @@ def sweep(model_id, previous, config, output):
                                              paths=[points[i].path for i in chosen]))
     results['split_offsets'] = cuts
     np.savez_compressed(output / f'{model_id}_scores.npz', **results)
-    save_json(output / f'{model_id}_variants.json', dict(variants=manifest, replay_mismatches=mismatch))
+    save_json(output / f'{model_id}_variants.json', dict(variants=manifest, unavailable=unavailable,
+                                                         replay_mismatches=mismatch))
     print(f'{model_id}: saved {len(manifest)} variants; replay differences {mismatch}', flush=True)
 
 
@@ -205,15 +212,30 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', default=DEFAULT)
     parser.add_argument('--model', action='append')
+    parser.add_argument('--resume')
     args = parser.parse_args()
     config = load_config(args.config)
     models = config['baseline_runs'] if args.model is None else args.model
-    output = create_run(config, 'mstar-csrd-factorial')
+    if args.resume:
+        output = resolve_path(args.resume)
+        meta_file = output / 'metadata.json'
+        metadata = read_json(meta_file)
+        if (metadata['command'] != 'mstar-csrd-factorial' or metadata['status'] != 'failed'
+                or load_config(output / 'config.yaml') != config):
+            raise ValueError('Expected a failed run with the same experiment configuration')
+        metadata['previous_failure'] = metadata.pop('error', None)
+        metadata['status'] = 'running'
+        save_json(meta_file, metadata)
+    else:
+        output = create_run(config, 'mstar-csrd-factorial')
     print(f'RUN_DIR={output}', flush=True)
     torch.set_num_threads(2)
     try:
         with threadpool_limits(limits=2):
             for model in models:
+                if args.resume and all((output / f'{model}_{suffix}').is_file() for suffix in ('variants.json', 'scores.npz')):
+                    print(f'{model}: retaining completed results', flush=True)
+                    continue
                 sweep(model, resolve_path(config['baseline_runs'][model]), config, output)
     except BaseException as error:
         finish_run(output, 'failed', error=str(error))
