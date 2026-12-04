@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 from torch import nn
+from torchvision.models.swin_transformer import SwinTransformer, SwinTransformerBlock
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,9 @@ def discover(model, example, nclasses):
         children = [(f'{parent}.{child}' if parent else child,unit) for child,unit in container.named_children()]
         types = Counter(type(unit) for path,unit in children if path in executed and list(unit.children()))
         repeated.update(path for path,unit in children if path in executed and types[type(unit)]>=2)
-    if repeated:
+    if isinstance(backbone, SwinTransformer):
+        picked = [Point(path, 'swin_block') for path in order if isinstance(modules[path], SwinTransformerBlock)]
+    elif repeated:
         picked = [Point(path,'repeated_block') for path in order if path in repeated and
                   not any(_descends(path,other) for other in repeated)]
     else:
@@ -89,11 +92,13 @@ def discover(model, example, nclasses):
     return picked
 
 
-def pool(tensor, prefix):
+def pool(tensor, prefix, *, channels_last=False):
     if tensor.ndim==2:
         return tensor
     if tensor.ndim==3:
         return tensor[:,prefix:].mean(1)
+    if channels_last and tensor.ndim == 4:
+        return tensor.mean((1, 2))
     return tensor.flatten(2).mean(2)
 
 
@@ -102,12 +107,13 @@ def capture(model,points,batch_iter,device):
     backbone = getattr(model,'backbone',model)
     modules = dict(backbone.named_modules())
     prefix = int(getattr(backbone,'num_prefix_tokens',0))
+    channels_last = isinstance(backbone, SwinTransformer)
     values,handles = {},[]
     for point in points:
         def pre(_unit,inputs,key=point.path):
-            values[key] = pool(inputs[0],prefix)
+            values[key] = pool(inputs[0], prefix, channels_last=channels_last)
         def post(_unit,_inputs,output,key=point.path):
-            values[key] = pool(output,prefix)
+            values[key] = pool(output, prefix, channels_last=channels_last)
         register = modules[point.path].register_forward_pre_hook if point.pre else modules[point.path].register_forward_hook
         handles.append(register(pre if point.pre else post))
     logits, representations = [],[]

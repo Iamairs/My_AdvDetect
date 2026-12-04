@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 import torch
+from torchvision.models.swin_transformer import SwinTransformer
 import yaml
 
 from confirm_cifar100 import DEFAULT
@@ -18,10 +19,11 @@ from equal_budget import prior_run
 def feature_grids(model, names, images):
     values, handles = {}, []
     body = getattr(model, 'backbone', model)
+    spatial = slice(1, 3) if isinstance(body, SwinTransformer) else slice(-2, None)
     modules = dict(body.named_modules())
     for name in names:
         def save_grid(_, __, output, key=name):
-            values[key] = tuple(output.shape[-2:]) if torch.is_tensor(output) and output.ndim == 4 else None
+            values[key] = tuple(output.shape[spatial]) if torch.is_tensor(output) and output.ndim == 4 else None
         handles.append(modules[name].register_forward_hook(save_grid))
     try:
         model(images)

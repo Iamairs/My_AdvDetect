@@ -85,7 +85,8 @@ class SelectedDetector:
 
 
 def fit_guarded(model, example, nclasses, reference, reference_labels, selection, selection_labels, selection_groups,
-                calibration, calibration_groups, configuration, device, *, apply_scale_guard=True):
+                calibration, calibration_groups, configuration, device, *, apply_scale_guard=True,
+                reference_ids=None):
     """Fit a detector from disjoint normal splits. Iterators are in the provided label order."""
     from research.r002_shared_reference.detector import choose_medoids, fit_transform, transform
 
@@ -107,11 +108,17 @@ def fit_guarded(model, example, nclasses, reference, reference_labels, selection
         fitted = [fit_transform(x, width) for x in raw_train]
         train, dev = [[transform(x, p).numpy() for x, p in zip(data, fitted, strict=True)]
                       for data in (raw_train, raw_select)]
-        refs = prior_run.normal_references(train, reference_labels, cfg, choose_medoids)
-        roles, _, _, _ = select(raw_train, reference_labels, train, dev, refs, logits, np.asarray(selection_labels),
-                                np.asarray(selection_groups), cfg, study, geom,
-                                prior_run.qp_score, prior_run.CertifiedSimplexQP)
-        layouts = [roles[name] for name in ('global_balanced', 'uniform_anchor')]
+        refs = (prior_run.normal_references(train, reference_labels, cfg, choose_medoids)
+                if reference_ids is None else np.asarray(reference_ids, dtype=np.int64))
+        if (refs.shape != (nclasses, cfg['reference_count']) or (refs < 0).any()
+                or (refs >= len(reference_labels)).any()
+                or not np.all(reference_labels[refs] == np.arange(nclasses)[:, None])):
+            raise ValueError('Reference identities do not match the classes and configured count')
+        roles, trials, pools, _ = select(raw_train, reference_labels, train, dev, refs, logits,
+                                        np.asarray(selection_labels), np.asarray(selection_groups), cfg, study, geom,
+                                        prior_run.qp_score, prior_run.CertifiedSimplexQP)
+        branch_names = ('global_balanced', 'uniform_anchor')
+        layouts = [roles[name] for name in branch_names]
         sizes = feature_grids(model, [p.path for p in points], example)
         proposed = guarded_blocks(sizes, layouts) if apply_scale_guard else None
         if proposed:
@@ -128,6 +135,9 @@ def fit_guarded(model, example, nclasses, reference, reference_labels, selection
     node = SelectedDetector(model, [points[i] for i in used], used, [fitted[i] for i in used], layouts, slots, transform, device)
     node.calibrate(calibration, calibration_groups, cfg['target_fpr'], configuration['calibration_seed'])
     proof = dict(layouts=[[[points[i].path for i in combo], list(dims)] for combo, dims in layouts],
+                 branches={name: [[points[i].path for i in roles[name][0]], roles[name][1]] for name in branch_names},
+                 candidate_pools=[dict(pool, paths=[points[i - 1].path for i in pool['candidates']]) for pool in pools],
+                 normal_trials=trials,
                  traced_grids=dict(zip((p.path for p in points), sizes, strict=True)),
                  duplicates=duplicates, scale_guard_triggered=bool(proposed))
     return node, proof

@@ -1,0 +1,22 @@
+output_root: outputs/mstar_csrd_selection_validation
+baseline_runs:
+  swin_t: outputs/mstar_detector_comparison/20261204_222637_mstar-detectors_9099c0
+  vgg19: outputs/mstar_detector_comparison/20261204_230224_mstar-detectors_6d59c3
+calibration_seed: 12861
+detector:
+  reference_count: 64
+  eta: 0.001
+  gap_limit: 0.00001
+  target_fpr: 0.05
+  normal_folds: 3
+  seed: 42
+study:
+  width: 96
+  subset_sizes: [1, 2, 3]
+geometry:
+  candidate_count: 4
+  active_pools: [global, uniform]
+  depth_control_seeds: []
+  anchor_dimensions:
+    2: [64, 32]
+    3: [48, 24, 24]
