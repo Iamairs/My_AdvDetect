@@ -1,0 +1,15 @@
+extends: mstar_csrd_swin_vgg19_auto.yaml
+dataset_root: data/mstar_soc_sqrt_v3
+baseline_runs:
+  resnet18: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a
+  mobilenet_v1: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a
+  vit_tiny_patch16: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a
+device: cuda
+feature_batch_size: 32
+solver_batch_size: 256
+layer_counts: [2, 3, 4, 6]
+total_dimensions: [96, 192, 384]
+fixed_dimensions_per_layer: 32
+layer_layout_sensitivity: [4, 6]
+variance_shrinkage: 0.25
+paired_bootstrap_seed: 4205
