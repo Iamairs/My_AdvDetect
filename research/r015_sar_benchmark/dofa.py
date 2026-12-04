@@ -1,7 +1,7 @@
 """DoFA paper reconstruction for MSTAR, with explicitly bounded NSGA-II search.
 
 Preserves block LOO, per-neuron IQR, logistic regression, and two-objective
-NSGA-II. Last ResNet stage tensors replace the source paper's model interface.
+NSGA-II. The configured backbone stages supply the spatial feature maps.
 """
 from __future__ import annotations
 
@@ -127,4 +127,4 @@ class DoFADetector(nn.Module):
                        'subsamples': len(scan_regions(*fit_images.shape[-2:], *row[:3]))} for row in front.astype(int).tolist()]
         return {'selected_scan': self.scan, 'pareto_front': self.front, 'evaluations': self.history,
                 'selection_rule': 'paper_two_members_max_AUROC_otherwise_Eq16; exactly_three_assumed_Eq16; no_test_data',
-                'adaptation': 'MSTAR128_ResNet18_flattened_post_stage_features_reduced_search_budget'}
+                'adaptation': 'MSTAR128_flattened_post_stage_features_reduced_search_budget'}
