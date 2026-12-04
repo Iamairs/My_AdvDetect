@@ -72,7 +72,7 @@ def fit_scores(bank, query, classes, dimension, batch_size, *, rescore):
     return {key: np.concatenate(values) for key, values in scores.items()}, perf_counter() - start
 
 
-def model_inputs(model_id, previous, config, output):
+def model_inputs(model_id, previous, config, output, *, locked_layout=None):
     baseline = load_config(previous / 'config.yaml')
     baseline['dataset_root'] = config['dataset_root']
     baseline['checkpoints'] = {key: f'checkpoints/classifiers/mstar/{resolve_path(path).name}'
@@ -95,17 +95,25 @@ def model_inputs(model_id, previous, config, output):
     discovered = prior_run.discover(model, train[:2].to(device), len(classes))
     known = {p.path for p in discovered}
     points = [*discovered, *(Point(name, 'fixed_baseline') for name in fixed_names if name not in known)]
-    fixed = [{p.path: i for i, p in enumerate(points)}[name] for name in fixed_names]
+    path_ids = {p.path: i for i, p in enumerate(points)}
     batch = config['feature_batch_size']
-    print(f'{model_id}: extracting {len(points)} normal feature positions', flush=True)
-    _, raw = prior_run.capture(model, points, train.split(batch), device)
-    orders = layouts(raw, fixed, max(config['layer_counts']))
-    used = sorted({i for order in orders.values() for i in order})
+    if locked_layout is None:
+        print(f'{model_id}: extracting {len(points)} normal feature positions', flush=True)
+        _, raw = prior_run.capture(model, points, train.split(batch), device)
+        orders = layouts(raw, [path_ids[name] for name in fixed_names], max(config['layer_counts']))
+        used = sorted({i for order in orders.values() for i in order})
+        width = max(config['total_dimensions']) // min(config['layer_counts'])
+        fits = {i: fit_transform(raw[i], width) for i in used}
+        train_banks = {i: transform(raw[i], fits[i]).numpy() for i in used}
+        del raw
+    else:
+        orders = {key: [path_ids[name] for name in names] for key, names in locked_layout.items()}
+        used = sorted({i for order in orders.values() for i in order})
+        print(f'{model_id}: extracting {len(used)} locked feature positions at full width', flush=True)
+        _, raw = prior_run.capture(model, [points[i] for i in used], train.split(batch), device)
+        train_banks = {i: v.numpy() for i, v in zip(used, raw, strict=True)}
+        fits = {}
     points_used = [points[i] for i in used]
-    width = max(config['total_dimensions']) // min(config['layer_counts'])
-    fits = {i: fit_transform(raw[i], width) for i in used}
-    train_banks = {i: transform(raw[i], fits[i]).numpy() for i in used}
-    del raw
     state = previous / model_id / 'detectors.pt'
     ids = torch.load(state, map_location='cpu', weights_only=True, mmap=True)['CSRD']['reference_ids'].numpy()
     if (ids.shape != (len(classes), config['detector']['reference_count']) or
@@ -118,7 +126,8 @@ def model_inputs(model_id, previous, config, output):
 
     def collect(batches):
         logits, data = prior_run.capture(model, points_used, batches, device)
-        return logits.argmax(1), {i: transform(v, fits[i]).numpy() for i, v in zip(used, data, strict=True)}
+        return logits.argmax(1), {i: (transform(v, fits[i]) if i in fits else v).numpy()
+                                  for i, v in zip(used, data, strict=True)}
 
     _, _, test, labels, test_rows = read_data({**baseline, 'split': 'test'})
     if test_rows != manifest['test']:
@@ -148,7 +157,7 @@ def model_inputs(model_id, previous, config, output):
         all_classes[0] = frozen_calibration['calibration_predictions']
     mismatches['calibration'] = int((calibration_pred != all_classes[0]).sum())
     joined = {i: np.concatenate([view[i] for view in views]) for i in used}
-    variances = {i: fits[i]['std'].numpy() ** 2 for i in used}
+    variances = {i: fit['std'].numpy() ** 2 for i, fit in fits.items()}
     data_index = {r['output']: r['parent_scene'] for r in read_json(root / 'conversion_manifest.json')['records']}
     scenes = [data_index[r['path']] for r in test_rows]
     return orders, points, train_banks, ids, joined, variances, all_classes, labels.numpy(), scenes, mismatches

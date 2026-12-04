@@ -1,0 +1,5 @@
+extends: mstar_csrd_layers_dimensions_distances.yaml
+previous_sweep: outputs/mstar_csrd_selection_validation/20261205_003434_mstar-csrd-factorial_be34b5
+layer_counts: [3, 6]
+solver_batch_size: 96
+standard_deviation_floor: 0.00001
