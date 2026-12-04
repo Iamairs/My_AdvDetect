@@ -1,0 +1,64 @@
+seed: 20261116
+device: cuda:0
+cpu_threads: 4
+output_root: outputs/sar_attack_reproduction
+scope: exploratory_implementation_validation_not_original_paper_table_reproduction
+dataset:
+  root: data/mstar_soc_sqrt_v3
+  split: test
+  limit: 100
+  partition: outputs/sar_layer_fusion/20261103_013448_probe-response-mstar_soc_49170c/target_domain_calibration.json
+model:
+  checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261109_130403_best.pt
+methods:
+- name: SRAW0
+  kind: resample_control
+- name: PGD8
+  kind: pgd
+  epsilon: 0.03137254901960784
+  step_size: 0.00392156862745098
+  steps: 40
+- name: SRAW10
+  kind: sraw
+  num_warping: 20
+  steps: 10
+  rho: 0.01
+  decay: 1.0
+  mesh_height: 3
+  mesh_width: 3
+  center_noise_scale: 0.3
+  edge_noise_scale: 0.5
+  initial_std_scale: 0.05
+  profile: author_class_defaults_background_scale_divided_by_10
+- name: SRAW400
+  kind: sraw
+  num_warping: 20
+  steps: 400
+  rho: 0.01
+  decay: 1.0
+  mesh_height: 3
+  mesh_width: 3
+  center_noise_scale: 0.15
+  edge_noise_scale: 0.03
+  initial_std_scale: 0.05
+  profile: author_mstar_attack_example_background_scale_divided_by_10
+- name: SMGAA1
+  kind: smgaa
+  scatterers: 1
+  population: 100
+  microbatch: 100
+  steps: 90
+  suppression: 1.0
+  stop_true_probability: 0.1
+  render_crop_size: 128
+  initialization: uniform_88x88_no_SARBake_mask_in_this_protocol
+- name: SMGAA3
+  kind: smgaa
+  scatterers: 3
+  population: 100
+  microbatch: 100
+  steps: 90
+  suppression: 1.0
+  stop_true_probability: 0.1
+  render_crop_size: 128
+  initialization: uniform_88x88_no_SARBake_mask_in_this_protocol

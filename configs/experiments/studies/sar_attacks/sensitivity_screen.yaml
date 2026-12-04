@@ -1,0 +1,63 @@
+seed: 20261116
+device: cuda:0
+cpu_threads: 2
+output_root: outputs/sar_attack_sensitivity
+scope: validation_screen_exploratory_not_paper_reproduction
+dataset:
+  root: data/mstar_soc_sqrt_v3
+  split: val
+  limit: 20
+  partition: null
+model:
+  checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261109_130403_best.pt
+methods:
+  - {name: zero_author, kind: control, query_mode: author}
+  - {name: zero_aligned, kind: control, query_mode: pixel_centers}
+  - name: author_default
+    kind: sraw_original
+    steps: 10
+    rho: 0.01
+    decay: 1.0
+    mesh_height: 3
+    mesh_width: 3
+    center_noise_scale: 0.3
+    edge_noise_scale: 0.5
+    initial_std_scale: 0.05
+    num_warping: 20
+  - &sraw
+    name: sraw_author_grid
+    kind: sraw_variant
+    query_mode: author
+    steps: 40
+    rho: 0.002
+    decay: 1.0
+    center_noise_scale: 0.01
+    edge_noise_scale: 0.1
+    initial_std_scale: 0.05
+  - {<<: *sraw, name: sraw_aligned, query_mode: pixel_centers}
+  - {<<: *sraw, name: sraw_steps10, query_mode: pixel_centers, steps: 10}
+  - {<<: *sraw, name: sraw_steps100, query_mode: pixel_centers, steps: 100}
+  - {<<: *sraw, name: sraw_step_large, query_mode: pixel_centers, rho: 0.01}
+  - {<<: *sraw, name: sraw_budget_small, query_mode: pixel_centers, center_noise_scale: 0.005, edge_noise_scale: 0.05}
+  - {<<: *sraw, name: sraw_budget_large, query_mode: pixel_centers, center_noise_scale: 0.03, edge_noise_scale: 0.3}
+  - {<<: *sraw, name: sraw_background_large, query_mode: pixel_centers, edge_noise_scale: 0.3}
+  - {<<: *sraw, name: sraw_center_large, query_mode: pixel_centers, center_noise_scale: 0.03}
+  - &smgaa
+    name: smgaa_base
+    kind: smgaa
+    scatterers: 3
+    population: 32
+    microbatch: 32
+    steps: 45
+    suppression: 1.0
+    stop_true_probability: 0.1
+    render_crop_size: 128
+    gain: 1.0
+    pool: uniform
+    pool_fraction: 0.3
+  - {<<: *smgaa, name: smgaa_energy, pool: energy}
+  - {<<: *smgaa, name: smgaa_gain_half, gain: 0.5}
+  - {<<: *smgaa, name: smgaa_gain_quarter, gain: 0.25}
+  - {<<: *smgaa, name: smgaa_population100, population: 100, microbatch: 100}
+  - {<<: *smgaa, name: smgaa_steps90, steps: 90}
+  - {<<: *smgaa, name: smgaa_scatterer1, scatterers: 1}

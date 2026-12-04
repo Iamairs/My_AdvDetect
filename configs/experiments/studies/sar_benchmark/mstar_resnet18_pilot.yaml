@@ -1,0 +1,18 @@
+extends: mstar_resnet18.yaml
+evaluation:
+  limit: 40
+  timing_samples: 8
+  timing_repeats: 2
+  bootstrap_repeats: 0
+  seeds: [20261106]
+  scope: pilot_pipeline_and_mechanism_checks_not_final_experiment
+supervised_fit_size: 48
+selection_size: 32
+detectors:
+  dofa:
+    population: 4
+    generations: 2
+adaptive:
+  limit: 20
+  steps: 20
+  score_only_steps: 10

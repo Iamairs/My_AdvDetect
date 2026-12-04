@@ -1,0 +1,8 @@
+extends: mstar_resnet18_shared_reference.yaml
+autoattack_completion:
+  source_run: outputs/mechanisms/20261104_114923_mechanisms-mstar-resnet18-shared-reference_d2ff4c
+  source_cache_run: outputs/sar_layer_fusion/20261103_013448_probe-response-mstar_soc_49170c
+  source_attack: attacks/test_autoattack_1939_8px/autoattack.pt
+  source_metrics: attacks/test_autoattack_1939_8px/metrics.json
+  source_target_calibration: target_domain_calibration.json
+  batch_size: 8

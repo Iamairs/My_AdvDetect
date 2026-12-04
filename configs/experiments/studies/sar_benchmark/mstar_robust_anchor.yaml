@@ -1,0 +1,19 @@
+extends: mstar_resnet18.yaml
+evaluation:
+  scope: exploratory_robust_anchor_optimization_same_primary_classifier_not_blind_confirmation
+robust_anchor:
+  source_run: outputs/sar_benchmark/20261106_160152_mstar-unified-full_944b3e
+  epochs: 15
+  batch_size: 32
+  learning_rate: 0.01
+  momentum: 0.9
+  weight_decay: 0.0001
+  adversarial_fraction: 0.5
+  epsilon: 0.03137254901960784
+  attack_steps: 5
+  attack_step_size: 0.00784313725490196
+  development_attack_steps: 20
+  minimum_development_clean_accuracy: 0.95
+  seed: 20262106
+adaptive:
+  methods: [CSRD, RA_Confidence, CSRD_RA]

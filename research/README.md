@@ -18,6 +18,7 @@
 | r011_single_model_directions | 单网络候选条件与依据复核 | 128张开发图局部一致性诊断及CPU重放；尚无新检测器 | `docs/studies/single_model_directions/` |
 | r012_verified_code_evidence | 对错误类别的部分可靠判断覆盖 | 候选设计及有限输出空间核对；未训练图像模型 | `docs/methods/verified_code_evidence/` |
 | r015_sar_benchmark | MSTAR攻击、基线、CSRD与自适应统一评价 | [入口与复现边界](r015_sar_benchmark/README.md) | `docs/studies/sar_benchmark/` |
+| r016_sar_attack_reproduction | SAR攻击作者代码核验与新版MSTAR复评 | [入口与边界](r016_sar_attack_reproduction/README.md) | `docs/studies/sar_attacks/` |
 | r019_eps_ad | EPS-AD 的 MSTAR score、EPS 与深核适配 | 代码已完成，尚未运行实验 | `docs/methods/eps_ad/` |
 
 

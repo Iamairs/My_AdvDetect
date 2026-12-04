@@ -1,0 +1,11 @@
+extends: mstar_resnet18.yaml
+evaluation:
+  scope: exploratory_quantile_fusion_independent_normal_scale_fit_and_threshold_holdout
+fusion:
+  source_robust_run: outputs/sar_benchmark/20261106_190637_mstar-robust-reference_707d92
+  normalization_size: 243
+  split_seed: 20261804
+  solver_max_iter: 100000
+  operation: maximum_of_two_piecewise_linear_normal_ranks_with_linear_tails
+adaptive:
+  methods: [CSRD, RA_Confidence, CSRD_QF]

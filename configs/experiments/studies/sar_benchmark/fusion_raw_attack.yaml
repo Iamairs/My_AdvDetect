@@ -1,0 +1,14 @@
+# Additional white-box audit of canonical CSRD_QF witnesses; not detector tuning.
+batch_size: 4
+seed_offset: 50000
+interior_margin: 0.00001
+epsilon: 0.03137254901960784
+step_size: 0.00392156862745098
+steps: 40
+targets: 9
+lambdas: [0.1, 1.0, 10.0]
+restarts: 2
+kappa: 0.0
+acceptance_slack: 0.0
+score_only_steps: 20
+score_only_restarts: 2

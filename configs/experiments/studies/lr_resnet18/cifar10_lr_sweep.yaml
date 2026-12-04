@@ -7,7 +7,7 @@ batch_size: 64
 num_workers: 0
 output_root: outputs/lr_resnet18
 study:
-  cache_root: F:/My_AdvDetect_lr_cache/cifar10_resnet18
+  cache_root: cache/lr_resnet18/cifar10
   target_partition: outputs/sar_layer_fusion/20261103_013615_probe-response-cifar10_550e82/target_domain_calibration.json
   evaluation_caches:
     pgd: outputs/sar_layer_fusion/20261103_013615_probe-response-cifar10_550e82/attacks/test_pgd_8000_8px/pgd.pt

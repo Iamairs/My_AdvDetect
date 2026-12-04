@@ -1,0 +1,2 @@
+# Numerical recovery only: objective, eps_abs, eps_rel and FW-gap remain frozen.
+osqp_max_iter: [100000, 1000000]

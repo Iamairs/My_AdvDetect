@@ -38,18 +38,19 @@ class DoFADetector(nn.Module):
         if len(regions) < 4:
             raise ValueError('DoFA IQR requires at least four occlusion subsamples')
         size = int(self.config.get('scan_batch_size', 24))
-        masks = images.new_ones(len(regions), 1, *images.shape[-2:])
-        for row, (y0, y1, x0, x1) in enumerate(regions):
-            masks[row, :, y0:y1, x0:x1] = 0
         image_batch_size = int(self.config.get('image_batch_size', 1)) if not torch.is_grad_enabled() else 1
         outputs = []
         for batch in images.split(image_batch_size):
             chunks = []
-            for subset in masks.split(size):
-                occluded = (batch[:, None] * subset[None]).flatten(0, 1)
+            for start in range(0, len(regions), size):
+                regions_chunk = regions[start:start + size]
+                masks = images.new_ones(len(regions_chunk), 1, *images.shape[-2:])
+                for row, (y0, y1, x0, x1) in enumerate(regions_chunk):
+                    masks[row, :, y0:y1, x0:x1] = 0
+                occluded = (batch[:, None] * masks[None]).flatten(0, 1)
                 _, maps = self.model.forward_with_stages(occluded)
                 values = torch.cat([maps[s - 1].flatten(1) for s in selected], 1)
-                chunks.append(values.reshape(len(batch), len(subset), -1))
+                chunks.append(values.reshape(len(batch), len(regions_chunk), -1))
             response = torch.cat(chunks, 1)
             # LOO = original_feature - masked_feature. Its IQR equals the
             # masked-response IQR by translation/sign invariance, exactly.

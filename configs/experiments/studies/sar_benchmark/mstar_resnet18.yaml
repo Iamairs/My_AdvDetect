@@ -1,0 +1,114 @@
+seed: 20261106
+device: auto
+cpu_threads: 4
+batch_size: 24
+num_workers: 0
+output_root: outputs/sar_benchmark
+dataset:
+  root: data/mstar_soc_gray_verified
+  raw_root: data/mstar_raw
+  split_seed: 20261103
+  calibration_size: 160
+  fit_split: train
+  development_split: val
+  evaluation_split: test
+  target_partition: outputs/sar_layer_fusion/20261103_013448_probe-response-mstar_soc_49170c/target_domain_calibration.json
+model:
+  checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261103_011219_best.pt
+  num_classes: 10
+evaluation:
+  target_fpr: 0.05
+  scope: exploratory_full_scale_unified_comparison_not_blind_confirmation
+  limit: 0
+  timing_samples: 24
+  timing_repeats: 3
+  bootstrap_repeats: 300
+  seeds: [20261106, 20261107, 20261108]
+supervised_fit_size: 192
+selection_size: 96
+attack:
+  batch_size: 8
+  budgets: [0.01568627450980392, 0.03137254901960784]
+  pgd_steps: 40
+  pgd_step_size: 0.00392156862745098
+  pgd_restarts: 2
+  autoattack: standard
+  # New AA batches explicitly seed components with seed + sum(ord(name)) + start.
+  # Existing bound caches remain immutable. Importing older legacy data requires
+  # explicit attack.reuse_legacy_autoattack=true plus classifier/data/budget audits.
+  legacy_autoattack: outputs/sar_layer_fusion/20261103_013448_probe-response-mstar_soc_49170c/attacks/test_autoattack_1939_8px/autoattack.pt
+  sraw:
+    steps: 10
+    rho: 0.01
+    decay: 1.0
+    mesh_height: 3
+    mesh_width: 3
+    center_noise_scale: 0.3
+    edge_noise_scale: 0.5
+    initial_std_scale: 0.05
+    upstream_commit: 2bb1d62b4cea2ecc5f825f74d1b7161eb2ceba5e
+detectors:
+  fs:
+    bits: 5
+    median_kernel: 2
+  md:
+    stages: [1, 2, 3, 4]
+    shrinkage: 0.1
+  lid:
+    stages: [2, 3, 4]
+    neighbors: 20
+    reference_size: 1024
+    noise_std: 0.01568627450980392
+  lr:
+    checkpoint: outputs/lr_resnet18/20261103_104624_lr-layer-sweep-mstar_soc_46959e/l124.pt
+    classifier_sha256: 77d5fe19217e7867d5f420348834bc8121255fe9363941a7fce45b5c9f030e9f
+    checkpoint_sha256: 797efcf1d728aec267ac4d21e676a52cb2f4ae206f5ad25c2059411696a51c32
+  energy:
+    temperature: 1.0
+  dofa:
+    # Explicit MSTAR/ResNet18 adaptation: flattened post-stage activations.
+    stages: [2, 3, 4]
+    block_range: [8, 32]
+    stride_range: [24, 64]
+    population: 6
+    generations: 3
+    logistic_max_iter: 500
+    scan_batch_size: 24
+    max_subsamples: 36
+shared:
+  solver_backend: osqp
+  stages: [2, 3, 4]
+  spatial_grid: 1
+  pca_dim: 32
+  references_per_class: 64
+  eta: 0.001
+  layer_weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+  solver_steps: 500
+  final_solver_steps: 2000
+  adaptive_solver_steps: 500
+  gap_tolerance: 0.0001
+optimization:
+  layer_combinations: [[1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]]
+  spatial_grids: [1, 2]
+  selection_rule: development_PGD_AUROC_then_TPR_at_frozen_development_threshold
+adaptive:
+  methods: [CSRD, CSRD_selected, FS, LID, MD, LR, ED, DoFA]
+  batch_size: 4
+  steps: 40
+  targets: 3
+  lambdas: [0.1, 1.0, 10.0]
+  restarts: 2
+  epsilon: 0.03137254901960784
+  step_size: 0.00392156862745098
+  kappa: 0.0
+  acceptance_slack: 0.0
+  score_only_steps: 20
+  score_only_restarts: 2
+  # Same predeclared stratified IDs for every detector/seed. Standard attacks
+  # still cover all 1939 evaluation images; adaptive n is explicitly reported.
+  limit: 256
+natural_changes:
+  gaussian_stds: [0.00784313725490196, 0.01568627450980392]
+  speckle_looks: [4, 16]
+  translations_pixels: [1, 2]
+  gain_factors: [0.9, 1.1]

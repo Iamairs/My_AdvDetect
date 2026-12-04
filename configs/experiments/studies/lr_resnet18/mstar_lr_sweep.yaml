@@ -1,0 +1,59 @@
+seed: 20261103
+device: auto
+cpu_threads: 4
+batch_size: 32
+num_workers: 4
+output_root: outputs/lr_resnet18
+dataset:
+  name: mstar_soc
+  root: data/mstar_soc_gray_verified
+  fit_split: train
+  development_split: val
+  evaluation_split: test
+  calibration_size: 160
+  split_seed: 20261103
+model:
+  checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261103_011219_best.pt
+study:
+  cache_root: cache/lr_resnet18/mstar
+  target_partition: outputs/sar_layer_fusion/20261103_013448_probe-response-mstar_soc_49170c/target_domain_calibration.json
+  evaluation_caches:
+    pgd: outputs/sar_layer_fusion/20261103_013448_probe-response-mstar_soc_49170c/attacks/test_pgd_1939_8px/pgd.pt
+    autoattack: outputs/sar_layer_fusion/20261103_013448_probe-response-mstar_soc_49170c/attacks/test_autoattack_1939_8px/autoattack.pt
+  feature_layers:
+    - backbone.layer1.1.conv2
+    - backbone.layer2.1.conv2
+    - backbone.layer3.1.conv2
+    - backbone.layer4.1.conv2
+  candidates:
+    - name: l123
+      layers: [backbone.layer1.1.conv2, backbone.layer2.1.conv2, backbone.layer3.1.conv2]
+    - name: l124
+      layers: [backbone.layer1.1.conv2, backbone.layer2.1.conv2, backbone.layer4.1.conv2]
+    - name: l134
+      layers: [backbone.layer1.1.conv2, backbone.layer3.1.conv2, backbone.layer4.1.conv2]
+    - name: l234
+      layers: [backbone.layer2.1.conv2, backbone.layer3.1.conv2, backbone.layer4.1.conv2]
+  development_attack_limit: 128
+  target_fpr: 0.05
+  fit:
+    hidden_dim: 2048
+    batch_size: 16
+    shuffle_block_size: 256
+    epochs: 5
+    patience: 2
+    learning_rate: 0.0003
+  attack:
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    pgd_steps: 20
+  adaptive:
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    steps: 20
+    targets: 3
+    lambdas: [0.1, 1.0, 10.0]
+    restarts: 1
+    kappa: 0.0
+    acceptance_slack: 0.0
+    batch_size: 16

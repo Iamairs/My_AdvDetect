@@ -8,3 +8,5 @@
 *.json text eol=lf
 *.toml text eol=lf
 *.txt text eol=lf
+# This vendored source is verified against its original byte-for-byte SHA-256.
+third_party/robustbench_reference/resnet.py -text -whitespace

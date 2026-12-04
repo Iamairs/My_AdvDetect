@@ -1,0 +1,134 @@
+seed: 20261116
+device: cuda:0
+cpu_threads: 2
+output_root: outputs/sar_attack_sensitivity
+scope: fixed_test_followup_after_validation_screen_not_new_blind_test
+dataset:
+  root: data/mstar_soc_sqrt_v3
+  split: test
+  limit: 100
+  partition: null
+model:
+  checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261109_130403_best.pt
+methods:
+- name: zero_author
+  kind: control
+  query_mode: author
+- name: zero_aligned
+  kind: control
+  query_mode: pixel_centers
+- name: author_default
+  kind: sraw_original
+  steps: 10
+  rho: 0.01
+  decay: 1.0
+  mesh_height: 3
+  mesh_width: 3
+  center_noise_scale: 0.3
+  edge_noise_scale: 0.5
+  initial_std_scale: 0.05
+  num_warping: 20
+- name: sraw_author_grid
+  kind: sraw_variant
+  query_mode: author
+  steps: 40
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.01
+  edge_noise_scale: 0.1
+  initial_std_scale: 0.05
+- name: sraw_aligned
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 40
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.01
+  edge_noise_scale: 0.1
+  initial_std_scale: 0.05
+- name: sraw_steps10
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 10
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.01
+  edge_noise_scale: 0.1
+  initial_std_scale: 0.05
+- name: sraw_steps100
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 100
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.01
+  edge_noise_scale: 0.1
+  initial_std_scale: 0.05
+- name: sraw_step_large
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 40
+  rho: 0.01
+  decay: 1.0
+  center_noise_scale: 0.01
+  edge_noise_scale: 0.1
+  initial_std_scale: 0.05
+- name: sraw_budget_small
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 40
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.005
+  edge_noise_scale: 0.05
+  initial_std_scale: 0.05
+- name: sraw_budget_large
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 40
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.03
+  edge_noise_scale: 0.3
+  initial_std_scale: 0.05
+- name: sraw_background_large
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 40
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.01
+  edge_noise_scale: 0.3
+  initial_std_scale: 0.05
+- name: sraw_center_large
+  kind: sraw_variant
+  query_mode: pixel_centers
+  steps: 40
+  rho: 0.002
+  decay: 1.0
+  center_noise_scale: 0.03
+  edge_noise_scale: 0.1
+  initial_std_scale: 0.05
+- name: smgaa_energy
+  kind: smgaa
+  scatterers: 3
+  population: 100
+  microbatch: 100
+  steps: 90
+  suppression: 1.0
+  stop_true_probability: 0.1
+  render_crop_size: 128
+  gain: 1.0
+  pool: energy
+  pool_fraction: 0.3
+  seed_offset: 412
+cohort_run: outputs/sar_attack_reproduction/20261116_181217_sar-attacks_55d5e4
+screen_run: outputs/sar_attack_sensitivity/20261116_211139_sar-sensitivity_016345
+selection_plan:
+  sraw: Repeat all predeclared SRAW factors on the fixed 100-image cohort; no test-based
+    configuration search.
+  smgaa: Energy initialization 9/20 vs uniform 5/20 in validation, gain0.5 and0.25
+    both0/20; test initialization at original P100/T90 budget and original per-image
+    seeds.
+  limitations: Energy proxy is not SARBake; validation20 and reused test100; no repeated
+    seeds; no detector-adaptive or physical experiment.

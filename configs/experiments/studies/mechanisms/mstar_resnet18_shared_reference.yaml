@@ -1,0 +1,42 @@
+seed: 20261104
+device: auto
+cpu_threads: 4
+batch_size: 32
+attack_batch_size: 8
+score_batch_size: 32
+num_workers: 4
+output_root: outputs/mechanisms
+dataset:
+  name: mstar_soc
+  root: data/mstar_soc_gray_verified
+  fit_split: train
+  development_split: val
+  evaluation_split: test
+  calibration_size: 160
+  split_seed: 20261103
+model:
+  checkpoint: checkpoints/classifiers/mstar/mstar_resnet18_20261103_011219_best.pt
+  num_classes: 10
+shared:
+  stages: [2, 3, 4]
+  spatial_grid: 1
+  pca_dim: 32
+  references_per_class: 64
+  eta: 0.001
+  layer_weights: [0.3333333333333333, 0.3333333333333333, 0.3333333333333333]
+  solver_steps: 1000
+  adaptive_solver_steps: 300
+  final_solver_steps: 2000
+  relative_gap_tolerance: 1.0e-5
+evaluation:
+  target_fpr: 0.05
+attack:
+  epsilon: 0.03137254901960784
+  pgd_step_size: 0.00784313725490196
+  pgd_steps: 20
+  adaptive_step_size: 0.00392156862745098
+  adaptive_steps: 20
+  adaptive_lambda_score: 5.0
+  adaptive_kappa: 0.1
+  adaptive_acceptance_slack: 0.05
+  adaptive_limit: 0
