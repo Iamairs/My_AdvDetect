@@ -28,6 +28,12 @@ CONTRASTS = {
     '6层96维：相似→互补候选': ('nearby_6_96_l2', 'diverse_6_96_l2'),
     '6层192维：相似→互补候选': ('nearby_6_192_l2', 'diverse_6_192_l2'),
 }
+POST_HOC = {
+    '6层384维标准L2': (BASE, 'diverse_6_384_l2'),
+    '6层384维L1重评分': (BASE, 'diverse_6_384_l1_rescore'),
+    '4层192维标准L2': (BASE, 'diverse_4_192_l2'),
+    '384维：3→6层': ('diverse_3_384_l2', 'diverse_6_384_l2'),
+}
 
 
 def auc(normal, changed):
@@ -75,11 +81,12 @@ def recount(model, run, seed):
                        for field in ('auroc', 'auroc_success', 'tpr1', 'tpr5', 'tpr10', 'fixed_fpr', 'fixed_tpr')}
                  for key in descriptions}
         comparisons = []
-        for label, (reference, changed) in CONTRASTS.items():
+        for label, (reference, changed) in {**CONTRASTS, **POST_HOC}.items():
             a, b = macro[reference], macro[changed]
             gap = hits[changed].astype(float) - hits[reference]
             interval = paired_macro(gap, success, data['scenes'], seed)
             comparisons.append(dict(model=model, contrast=label, reference=reference, changed=changed,
+                                    scope='planned' if label in CONTRASTS else 'post_hoc',
                                     auc_delta=b['auroc'] - a['auroc'], tpr5_delta=b['tpr5'] - a['tpr5'],
                                     tpr5_low=float(interval[0]), tpr5_high=float(interval[1]),
                                     tpr1_delta=b['tpr1'] - a['tpr1'], tpr10_delta=b['tpr10'] - a['tpr10'],
@@ -169,6 +176,21 @@ def main():
         for cell in cells:
             limits = '、'.join(f'{path} 最多 {count} 维' for path, count in cell['limits'].items())
             report.append(f'{MODELS[model]} 的 {cell["layers"]} 层 {cell["width"]} 维组合要求每层 {cell["dimension"]} 维，{limits}，该组合不计入。')
+    common = set.intersection(*(set(variants) for variants in macros.values())) - {BASE}
+    report += ['', '## 跨骨干一致性检查', '',
+               f'扫描五种骨干共同可运行的 {len(common)} 个非基线配置。每个配置与同一骨干的基线配对比较。', '',
+               '| 评价指标 | 五种骨干均改善的配置数 |', '|---|---:|']
+    for field, title in [('tpr1', '1%误报点的检出率'), ('tpr5', '5%误报点的检出率'),
+                         ('tpr10', '10%误报点的检出率'), ('auroc', '全部输出 AUROC')]:
+        total = sum(all(rows[key][field] > rows[BASE][field] for rows in macros.values()) for key in common)
+        report.append(f'| {title} | {total} |')
+    report += ['', '结果出炉后检查的一致性候选，格内为检出率变化和按父场景配对的 95% 区间，单位为百分点。', '', header, divider]
+    for label in POST_HOC:
+        entries = [r for r in comparisons if r['contrast'] == label]
+        values = [r['tpr5_delta'] for r in entries]
+        detail = [f"{100 * r['tpr5_delta']:+.2f} [{100 * r['tpr5_low']:+.2f}, {100 * r['tpr5_high']:+.2f}]" for r in entries]
+        report.append('| ' + ' | '.join([label, *detail, f'{100 * np.mean(values):+.2f}',
+                                          str(sum(v > 0 for v in values))]) + ' |')
     report += ['', '样本级配对区间按父场景抽样，条件于已确定的 ROC 工作点。历史缓存已经用于开发比较，结果为多骨干探索性复评。不同骨干共享测试图，五骨干均值仅作描述。', '',
                '[逐条件指标](metrics.csv) · [全部配置均值](summary.csv) · [配对区间](paired_contrasts.csv) · [层数和维数趋势图](layers_and_dimensions.png) · [复核记录](verification.json)', '']
     (run / 'report.md').write_text('\n'.join(report), encoding='utf-8')
