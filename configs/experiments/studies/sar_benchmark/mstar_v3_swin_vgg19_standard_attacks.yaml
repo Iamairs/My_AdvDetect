@@ -1,0 +1,5 @@
+extends: mstar_v3_standard_attacks.yaml
+dataset_root: data/mstar_soc_sqrt_v3
+# Supply the checkpoint binding from the completed training run.
+checkpoints: null
+batch_size: 16

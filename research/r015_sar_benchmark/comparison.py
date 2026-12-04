@@ -20,6 +20,9 @@ class FeatureView(nn.Module):
         self.stages = config['stages']
         self.lr_layers = config['lr_layers']
         self.head = config['head']
+        self.stage_layout = config.get('stage_layout', 'nchw')
+        if self.stage_layout not in {'nchw', 'nhwc'}:
+            raise ValueError(f'Unsupported stage layout: {self.stage_layout}')
 
     def forward(self, images):
         return self.model(images)
@@ -46,6 +49,8 @@ class FeatureView(nn.Module):
 
     def stage_map(self, value):
         if value.ndim == 4:
+            if self.stage_layout == 'nhwc':
+                return value.permute(0, 3, 1, 2).contiguous()
             return value
         model = self.model.backbone
         height, width = model.patch_embed.grid_size

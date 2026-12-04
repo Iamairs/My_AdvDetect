@@ -1,0 +1,7 @@
+extends: mstar_resnet18_v3_augmented.yaml
+model:
+  architecture: torchvision_swin_t
+training:
+  learning_rate: 0.0003
+  batch_size: 16
+  evaluate_test: true

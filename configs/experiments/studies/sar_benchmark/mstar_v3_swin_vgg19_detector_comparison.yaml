@@ -1,0 +1,19 @@
+extends: mstar_v3_detector_comparison.yaml
+dataset_root: data/mstar_soc_sqrt_v3
+# Supply checkpoint and cache bindings for each finished training run.
+checkpoints: null
+evaluation_cache: null
+batch_size: 16
+dofa:
+  scan_batch_size: 4
+  image_batch_size: 4
+features:
+  swin_t:
+    stage_layout: nhwc
+    stages: [features.1, features.3, features.5, features.7]
+    lr_layers: [features.3, features.5, features.7]
+    head: head
+  vgg19:
+    stages: [features.9, features.18, features.27, features.36]
+    lr_layers: [features.18, features.27, features.36]
+    head: classifier.6

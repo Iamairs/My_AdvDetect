@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import torch
 from torch import nn
-from torchvision.models import resnet18
+from torchvision.models import resnet18, swin_t
+from torchvision.models.vgg import cfgs, make_layers
 from torchvision.transforms.functional import center_crop
 
 
@@ -54,6 +55,31 @@ def mobilenet_v1(num_classes):
     return model
 
 
+class Vgg19Mstar(nn.Module):
+    """VGG19 with grayscale input and a classifier for the native 128px chips."""
+
+    def __init__(self, num_classes):
+        super().__init__()
+        self.features = make_layers(cfgs['E'])
+        self.features[0] = nn.Conv2d(1, 64, kernel_size=3, padding=1)
+        self.avgpool = nn.AdaptiveAvgPool2d((4, 4))
+        self.classifier = nn.Sequential(
+            nn.Linear(512 * 4 * 4, 4096), nn.ReLU(True), nn.Dropout(),
+            nn.Linear(4096, 4096), nn.ReLU(True), nn.Dropout(),
+            nn.Linear(4096, num_classes),
+        )
+        for layer in self.modules():
+            if isinstance(layer, nn.Conv2d):
+                nn.init.kaiming_normal_(layer.weight, mode='fan_out', nonlinearity='relu')
+                nn.init.zeros_(layer.bias)
+            elif isinstance(layer, nn.Linear):
+                nn.init.normal_(layer.weight, 0, 0.01)
+                nn.init.zeros_(layer.bias)
+
+    def forward(self, images):
+        return self.classifier(self.avgpool(self.features(images)).flatten(1))
+
+
 def build_mstar_classifier(architecture, num_classes, image_size):
     if architecture == 'torchvision_resnet18_gray_mstar':
         backbone = resnet18(weights=None, num_classes=num_classes)
@@ -65,6 +91,15 @@ def build_mstar_classifier(architecture, num_classes, image_size):
         return AConvNet(num_classes)
     if architecture == 'mobilenet_v1_gray_mstar':
         return mobilenet_v1(num_classes)
+    if architecture == 'torchvision_vgg19_gray_mstar':
+        return Vgg19Mstar(num_classes)
+    if architecture == 'torchvision_swin_t_gray_mstar':
+        backbone = swin_t(weights=None, num_classes=num_classes)
+        patch_projection = backbone.features[0][0]
+        backbone.features[0][0] = nn.Conv2d(1, patch_projection.out_channels,
+                                           kernel_size=patch_projection.kernel_size,
+                                           stride=patch_projection.stride)
+        return backbone
     if architecture == 'vit_tiny_patch16_gray_mstar':
         import timm
 
