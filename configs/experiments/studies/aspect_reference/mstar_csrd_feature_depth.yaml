@@ -1,0 +1,7 @@
+extends: mstar_csrd_layers_dimensions_distances.yaml
+feature_batch_size: 32
+solver_batch_size: 256
+depth_study:
+  width_per_layer: 32
+  controlled_total_width: 96
+  cpu_threads: 2

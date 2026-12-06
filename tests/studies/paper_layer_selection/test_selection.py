@@ -8,9 +8,21 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'research/r027_paper_layer_selection'))
 
 from compare import channel_first, layer_ranking, paired_channels
+from depth_study import layouts
 
 
 class PaperLayerSelectionTests(unittest.TestCase):
+    def test_depth_control_matches_feature_budget(self):
+        candidates = list(range(8))
+        design = layouts(candidates, [3, 5, 7], dict(width_per_layer=32, controlled_total_width=96))
+        self.assertEqual(design['early_three'], ([0, 1, 2], 32))
+        self.assertEqual(design['middle_three'], ([2, 3, 4], 32))
+        self.assertEqual(design['late_three'], ([5, 6, 7], 32))
+        self.assertEqual(design['late_skip_last'], ([4, 5, 6], 32))
+        for key, (layers, width) in design.items():
+            if not key.endswith('equal_per_layer'):
+                self.assertEqual(len(layers) * width, 96)
+
     def test_channel_criteria_capture_different_changes(self):
         clean = torch.tensor([[[0., 3.], [1., 1.]]])
         changed = torch.tensor([[[3., 0.], [0., 4.]]])
