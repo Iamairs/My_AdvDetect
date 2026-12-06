@@ -1,0 +1,7 @@
+extends: mstar_csrd_global_benchmark.yaml
+output_root: outputs/mstar_csrd_reference_geometry
+reference_geometry:
+  score_run: outputs/mstar_csrd_global_benchmark/20261206_214357_mstar-csrd-global-benchmark_d2c833
+  budget: 96
+  variance_floor: 1.0e-8
+  eigen_relative_floor: 1.0e-10
