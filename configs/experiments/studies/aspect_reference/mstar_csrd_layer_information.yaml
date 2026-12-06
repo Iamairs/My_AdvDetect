@@ -1,0 +1,17 @@
+extends: mstar_csrd_layers_dimensions_distances.yaml
+output_root: outputs/mstar_csrd_layer_information
+checkpoint_dir: checkpoints/classifiers/mstar
+raw_root: F:/Dataset/MSTAR/MSTAR_binary/dataset/soc/raw
+feature_batch_size: 32
+information:
+  probe_width: 32
+  ridge_alpha: 10.0
+  projection_channels: 24
+  spatial_grid: 4
+  pixel_grid: 16
+  pixel_center_halfwidth: 48
+  seed: 7849
+  within_test_folds: 3
+  controlled_budget: 60
+  reference_budget: 96
+  bootstrap_repeats: 1000
