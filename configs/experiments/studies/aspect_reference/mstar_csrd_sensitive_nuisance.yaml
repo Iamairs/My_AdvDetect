@@ -1,0 +1,6 @@
+extends: mstar_csrd_sensitive_layers.yaml
+sensitive_run: outputs/mstar_csrd_selection_validation/20261206_150357_mstar-csrd-sensitive-layers_bda28e
+training_scales: [0.94, 1.06]
+projection_rank: 3
+random_projection_seed: 5917
+held_out_gamma: 1.18

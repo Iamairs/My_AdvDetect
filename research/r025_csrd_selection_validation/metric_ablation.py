@@ -72,7 +72,8 @@ def fit_scores(bank, query, classes, dimension, batch_size, *, rescore):
     return {key: np.concatenate(values) for key, values in scores.items()}, perf_counter() - start
 
 
-def model_inputs(model_id, previous, config, output, *, locked_layout=None):
+def model_inputs(model_id, previous, config, output, *, locked_layout=None, all_candidates=False,
+                 benign_views=None, training_feature_hook=None):
     baseline = load_config(previous / 'config.yaml')
     baseline['dataset_root'] = config['dataset_root']
     baseline['checkpoints'] = {key: f'checkpoints/classifiers/mstar/{resolve_path(path).name}'
@@ -97,7 +98,19 @@ def model_inputs(model_id, previous, config, output, *, locked_layout=None):
     points = [*discovered, *(Point(name, 'fixed_baseline') for name in fixed_names if name not in known)]
     path_ids = {p.path: i for i, p in enumerate(points)}
     batch = config['feature_batch_size']
-    if locked_layout is None:
+    if all_candidates:
+        preferred = [points[path_ids[name]] for name in fixed_names]
+        points = [*preferred, *(point for point in points if point.path not in fixed_names)]
+        _, raw = prior_run.capture(model, points, train.split(batch), device)
+        retained, _ = prior_run.unique_representations(points, raw)
+        retained = sorted(set(retained) | set(range(len(preferred))))
+        points, raw = [points[i] for i in retained], [raw[i] for i in retained]
+        used = list(range(len(points)))
+        orders = {'fixed': list(range(len(preferred))), 'all': used}
+        fits = {i: fit_transform(raw[i], config['fixed_dimensions_per_layer']) for i in used}
+        train_banks = {i: transform(raw[i], fits[i]).numpy() for i in used}
+        del raw
+    elif locked_layout is None:
         print(f'{model_id}: extracting {len(points)} normal feature positions', flush=True)
         _, raw = prior_run.capture(model, points, train.split(batch), device)
         orders = layouts(raw, [path_ids[name] for name in fixed_names], max(config['layer_counts']))
@@ -129,6 +142,8 @@ def model_inputs(model_id, previous, config, output, *, locked_layout=None):
         return logits.argmax(1), {i: (transform(v, fits[i]) if i in fits else v).numpy()
                                   for i, v in zip(used, data, strict=True)}
 
+    if training_feature_hook is not None:
+        training_feature_hook(train, train_banks, collect, batch)
     _, _, test, labels, test_rows = read_data({**baseline, 'split': 'test'})
     if test_rows != manifest['test']:
         raise ValueError('Official test split changed')
@@ -156,6 +171,11 @@ def model_inputs(model_id, previous, config, output, *, locked_layout=None):
     with np.load(previous / model_id / 'clean_scores.npz', allow_pickle=False) as frozen_calibration:
         all_classes[0] = frozen_calibration['calibration_predictions']
     mismatches['calibration'] = int((calibration_pred != all_classes[0]).sum())
+    for condition, change in (benign_views or {}).items():
+        print(f'{model_id}: extracting benign {condition}', flush=True)
+        predicted, features = collect(change(images) for images in test.split(batch))
+        views.append(features)
+        all_classes.append(predicted)
     joined = {i: np.concatenate([view[i] for view in views]) for i in used}
     variances = {i: fit['std'].numpy() ** 2 for i, fit in fits.items()}
     data_index = {r['output']: r['parent_scene'] for r in read_json(root / 'conversion_manifest.json')['records']}

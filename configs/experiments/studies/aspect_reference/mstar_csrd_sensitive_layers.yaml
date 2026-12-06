@@ -1,0 +1,11 @@
+extends: mstar_csrd_layers_dimensions_distances.yaml
+folds: 3
+development_seed: 6553
+bootstrap_repeats: 1000
+anchor_weight: 0.60
+anchor_min_class_agreement: 0.90
+benign:
+  dark: 0.88
+  bright: 1.12
+  low_contrast: 0.88
+  shift_pixels: 2
