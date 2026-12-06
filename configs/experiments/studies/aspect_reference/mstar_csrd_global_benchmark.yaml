@@ -1,0 +1,9 @@
+extends: mstar_csrd_selection_rules.yaml
+output_root: outputs/mstar_csrd_global_benchmark
+global_benchmark:
+  source_run: outputs/mstar_csrd_selection_rules/20261206_210835_mstar-csrd-selection-rules_e1fd97
+  additional_cache: outputs/mstar_standard_attacks/20261204_224944_mstar-standard-attacks_e26454
+  additional_conditions: [fgsm_4_255, fgsm_8_255, bim_4_255, bim_8_255, cw, deepfool]
+  random_layouts_per_size: 32
+  random_search_repeats: 24
+  random_seed: 20261206
