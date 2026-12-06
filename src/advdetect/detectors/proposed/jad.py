@@ -17,8 +17,8 @@ from torchvision.io import decode_jpeg, encode_jpeg
 
 def jpeg_batch(images: torch.Tensor, quality: int) -> torch.Tensor:
     """Encode/decode a BCHW float tensor on CPU and return BCHW float tensor."""
-    if images.ndim != 4 or images.shape[1] != 3:
-        raise ValueError("JAD expects images in BCHW RGB format")
+    if images.ndim != 4 or images.shape[1] not in (1, 3):
+        raise ValueError("JAD expects BCHW grayscale or RGB images")
     if not 1 <= int(quality) <= 100:
         raise ValueError("JPEG quality must be in [1, 100]")
     cpu = images.detach().clamp(0, 1).mul(255).round().to(torch.uint8).cpu()

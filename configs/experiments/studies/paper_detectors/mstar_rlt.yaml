@@ -1,0 +1,20 @@
+output_root: outputs/mstar_paper_detectors
+dataset_root: data/mstar_soc_sqrt_v3
+checkpoint_dir: checkpoints/classifiers/mstar
+device: cuda
+batch_size: 32
+cpu_threads: 4
+target_fpr: 0.05
+seed: 42
+baseline_runs:
+  resnet18: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a
+rlt:
+  upstream_root: tmp/afls_aed_upstream
+  upstream_commit: 66cae5921de8884b3f10fa50aa8826b990b0fe4a
+  epochs: 50
+  learning_rate: 0.0001
+  mask_learning_rate: 0.000001
+  weight_decay: 0.01
+  share_identical_masks: true
+  hooks: [relu, 'layer1[0]', 'layer1[1]', 'layer2[0]', 'layer2[1]', 'layer3[0]', 'layer3[1]', 'layer4[0]', 'layer4[1]', avgpool]
+  dimensions: [64, 64, 64, 128, 128, 256, 256, 512, 512, 512]

@@ -1,0 +1,34 @@
+output_root: outputs/mstar_paper_detectors
+dataset_root: data/mstar_soc_sqrt_v3
+checkpoint_dir: checkpoints/classifiers/mstar
+device: cuda
+batch_size: 32
+cpu_threads: 4
+target_fpr: 0.05
+baseline_runs:
+  resnet18: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a
+  mobilenet_v1: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a
+  vit_tiny_patch16: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a
+  swin_t: outputs/mstar_detector_comparison/20261204_222637_mstar-detectors_9099c0
+  vgg19: outputs/mstar_detector_comparison/20261204_230224_mstar-detectors_6d59c3
+jad:
+  jpeg_quality: 75
+  layers:
+    resnet18: [conv1, layer4]
+    mobilenet_v1: ['0', '80']
+    vit_tiny_patch16: [patch_embed.proj, norm]
+    swin_t: [features.0.0, norm]
+    vgg19: [features.0, features.35]
+avcd:
+  seed: 42
+  noise_std: 0.01
+  components: 10
+  covariance: diag
+  covariance_floor: 0.000001
+  max_iterations: 200
+  layers:
+    resnet18: [layer1, channels_first]
+    mobilenet_v1: ['8', channels_first]
+    vit_tiny_patch16: [blocks.0, patch_tokens]
+    swin_t: [features.1, channels_last]
+    vgg19: [features.4, channels_first]
