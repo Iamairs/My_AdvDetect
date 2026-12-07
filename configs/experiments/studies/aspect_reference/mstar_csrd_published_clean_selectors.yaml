@@ -1,0 +1,9 @@
+extends: mstar_csrd_reference_geometry.yaml
+output_root: outputs/mstar_csrd_published_clean_selectors
+published_clean_selectors:
+  pair_run: outputs/mstar_csrd_reference_geometry/20261207_004926_mstar-csrd-reference-geometry_008a14
+  probe_folds: 3
+  probe_seed: 2157
+  regularizers: [0.00001, 0.0001, 0.001]
+  maximum_steps: 4000
+  gradient_tolerance: 0.00005
