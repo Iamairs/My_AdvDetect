@@ -1,0 +1,12 @@
+extends: mstar_csrd_spaced_blocks.yaml
+output_root: outputs/mstar_csrd_anchor_improvements
+anchor_improvements:
+  similarity_width: 32
+  small_grid: 2
+  spatial_width: 8
+  shuffle_seeds: [812, 1829, 6577]
+  layouts:
+    balanced32: [32, 32, 32]
+    balanced64: [64, 64, 64]
+    shallow_wide: [48, 32, 16]
+    deep_wide: [16, 32, 48]
