@@ -18,6 +18,19 @@ from score import normalized_cka
 DEFAULT = 'configs/experiments/studies/aspect_reference/mstar_csrd_anchor_improvements.yaml'
 
 
+def spatial_plan(settings):
+    plan = {'balanced32': settings['spatial_width'], **settings.get('equal_width_spatial', {})}
+    for layout, width in plan.items():
+        if not 0 < width < settings['layouts'][layout][0]:
+            raise ValueError('Spatial coordinates must use part of the shallow block width')
+    return plan
+
+
+def spatial_methods(layout):
+    suffix = '' if layout == 'balanced32' else f'_{layout}'
+    return f'shallow_grid{suffix}', f'shuffled_grid{suffix}'
+
+
 def representation_midpoint(representations):
     changes = np.array([1 - normalized_cka(a, b) for a, b in zip(representations[:-1], representations[1:], strict=True)])
     traveled = np.r_[0., np.cumsum(changes)]
@@ -55,7 +68,7 @@ def evaluate_model(output, config, model, old, scenes, original_grid):
     roles = ('cal17', 'normal', *conditions)
     dim_sets = settings['layouts']
     shallow = blocks[0]
-    base_width = dim_sets['balanced32'][0]
+    spatial_by_layout = spatial_plan(settings)
     similarity_width = settings['similarity_width']
     max_width = max(similarity_width, max(max(v) for v in dim_sets.values()), max(config['selection_rules']['budgets']))
     with np.load(prior / f'{model}_features.npz', allow_pickle=False) as pooled, np.load(
@@ -87,7 +100,7 @@ def evaluate_model(output, config, model, old, scenes, original_grid):
             raise ValueError('Index selection changed the existing anchor baseline')
         save_json(output / f'{model}_choices.json', dict(blocks=blocks, picks=picks, adjacent_changes=changes.tolist(),
                                                         random_center_pool=blocks[1:-1], dimensions=dim_sets,
-                                                        spatial_seeds=settings['shuffle_seeds']))
+                                                        spatial_dims=spatial_by_layout, spatial_seeds=settings['shuffle_seeds']))
 
         @lru_cache(maxsize=None)
         def gap(layer):
@@ -95,8 +108,7 @@ def evaluate_model(output, config, model, old, scenes, original_grid):
             return projected[layer][refs], np.concatenate(query)
 
         @lru_cache(maxsize=None)
-        def mixed(seed=None):
-            spatial = settings['spatial_width']
+        def mixed(width, spatial, seed=None):
             grid = settings['small_grid']
             # Normal and all paired cache outputs for the same image use the same permutation.
             def raw_grid(role):
@@ -108,16 +120,16 @@ def evaluate_model(output, config, model, old, scenes, original_grid):
             coordinates = transform(original, fit).numpy()[refs]
             values = [transform(raw_grid(role), fit).numpy() for role in old_roles]
             ref_gap, query_gap = gap(shallow)
-            return (np.concatenate([ref_gap[:, :, :base_width - spatial], coordinates], axis=2),
-                    np.concatenate([query_gap[:, :base_width - spatial], np.concatenate(values)], axis=1))
+            return (np.concatenate([ref_gap[:, :, :width - spatial], coordinates], axis=2),
+                    np.concatenate([query_gap[:, :width - spatial], np.concatenate(values)], axis=1))
 
         @lru_cache(maxsize=None)
-        def scores(layers, dims, spatial_form, seed):
-            if list(layers) == picks['index'] and dims == (32, 32, 32) and spatial_form == 'gap':
+        def scores(layers, dims, spatial, seed):
+            if list(layers) == picks['index'] and dims == (32, 32, 32) and not spatial:
                 return np.concatenate([previous['joint_96_calibration'], *previous['joint_96_scores']])
             blocks_data = [gap(key) for key in layers]
-            if spatial_form == 'grid':
-                blocks_data[0] = mixed(seed)
+            if spatial:
+                blocks_data[0] = mixed(dims[0], spatial, seed)
             if min(b.shape[-1] - d for (b, _), d in zip(blocks_data, dims, strict=True)) < 0:
                 raise ValueError('A layer has fewer channels than the requested width')
             factors = np.sqrt(sum(dims) / (len(dims) * np.array(dims)))
@@ -133,15 +145,18 @@ def evaluate_model(output, config, model, old, scenes, original_grid):
         variants = {}
         for suite, layers in picks.items():
             for method, dims in dim_sets.items():
-                variants[suite, method] = [(tuple(dims), scores(tuple(layers), tuple(dims), 'gap', None))]
+                variants[suite, method] = [(tuple(dims), scores(tuple(layers), tuple(dims), 0, None))]
+            for layout, spatial in spatial_by_layout.items():
+                dims = tuple(dim_sets[layout])
+                ordered, shuffled = spatial_methods(layout)
+                variants[suite, ordered] = [(dims, scores(tuple(layers), dims, spatial, None))]
+                variants[suite, shuffled] = [(dims, scores(tuple(layers), dims, spatial, seed))
+                                             for seed in settings['shuffle_seeds']]
+        if settings.get('include_random_midpoint', True):
             dims = tuple(dim_sets['balanced32'])
-            variants[suite, 'shallow_grid'] = [(dims, scores(tuple(layers), dims, 'grid', None))]
-            variants[suite, 'shuffled_grid'] = [(dims, scores(tuple(layers), dims, 'grid', seed))
-                                                for seed in settings['shuffle_seeds']]
-        dims = tuple(dim_sets['balanced32'])
-        variants['control', 'random_midpoint'] = [
-            (dims, scores((blocks[0], center, blocks[-1]), dims, 'gap', None)) for center in blocks[1:-1]
-        ]
+            variants['control', 'random_midpoint'] = [
+                (dims, scores((blocks[0], center, blocks[-1]), dims, 0, None)) for center in blocks[1:-1]
+            ]
         stored = dict(labels=labels, scenes=scenes, success=eligible)
         staged = {}
         for key, items in variants.items():
@@ -179,9 +194,15 @@ def compare(config, model, scenes, conditions, labels, eligible, variants, stage
     for suite in ('index', 'cka_mid'):
         contrasts.extend(((suite, variant), (suite, base)) for variant, base in (
             ('balanced64', 'balanced32'), ('shallow_wide', 'balanced32'), ('deep_wide', 'balanced32'),
-            ('shallow_wide', 'deep_wide'), ('shallow_grid', 'balanced32'), ('shallow_grid', 'shuffled_grid'),
+            ('shallow_wide', 'deep_wide'),
         ))
-        contrasts.append(((suite, 'balanced32'), ('control', 'random_midpoint')))
+        for layout in spatial_plan(config['anchor_improvements']):
+            ordered, shuffled = spatial_methods(layout)
+            contrasts.extend(((suite, ordered), (suite, base)) for base in (layout, shuffled))
+            if layout != 'balanced32':
+                contrasts.append(((suite, ordered), (suite, 'shallow_grid')))
+        if ('control', 'random_midpoint') in hits:
+            contrasts.append(((suite, 'balanced32'), ('control', 'random_midpoint')))
     for winner, control in contrasts:
         delta = hits[winner] - hits[control]
         lo, hi = intervals(delta, eligible, scenes, opts['bootstrap_repeats'], opts['split_seed'])

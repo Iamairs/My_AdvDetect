@@ -1,0 +1,6 @@
+extends: mstar_csrd_anchor_improvements.yaml
+output_root: outputs/mstar_csrd_anchor_spatial64
+anchor_improvements:
+  equal_width_spatial:
+    balanced64: 16
+  include_random_midpoint: false
