@@ -1,0 +1,6 @@
+extends: mstar_csrd_anchor_spatial64.yaml
+output_root: outputs/mstar_csrd_all_spatial
+all_spatial:
+  baseline_run: outputs/mstar_csrd_anchor_spatial64/20261207_150718_mstar-csrd-anchor-improvements_345e76
+  width: 64
+  spatial_width: 32
