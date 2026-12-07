@@ -1,0 +1,8 @@
+extends: mstar_csrd_selection_rules.yaml
+output_root: outputs/mstar_csrd_spaced_blocks
+spaced_blocks:
+  feature_run: outputs/mstar_csrd_selection_rules/20261206_210835_mstar-csrd-selection-rules_e1fd97
+  three_block_run: outputs/mstar_csrd_layer_information/20261206_165634_mstar-csrd-layer-information_1e323f
+  budgets: [60, 96]
+  per_block_width: 32
+  counts: [3, 4, 5]
