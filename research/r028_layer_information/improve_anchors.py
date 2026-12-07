@@ -163,6 +163,21 @@ def evaluate_model(output, config, model, old, scenes, original_grid):
             staged[key] = [dict(zip(roles, np.split(values, split), strict=True)) for _, values in items]
             stored.update({f'{key[0]}_{key[1]}_{i}_{role}': values for i, parts in enumerate(staged[key])
                            for role, values in parts.items()})
+        if settings.get('compare_spatial_to_run'):
+            prior_run_path = resolve_path(settings['compare_spatial_to_run'])
+            older = read_json(prior_run_path / f'{model}_choices.json')
+            if (older['picks'] != picks or older['dimensions']['balanced32'] != dim_sets['balanced32']
+                    or read_json(prior_run_path / 'metadata.json')['status'] != 'evaluation_complete'):
+                raise ValueError('Spatial-ratio comparison uses a different layout or incomplete run')
+            with np.load(prior_run_path / f'{model}_scores.npz', allow_pickle=False) as old_scores:
+                for identity in ('labels', 'scenes', 'success'):
+                    np.testing.assert_array_equal(old_scores[identity], stored[identity])
+                dims = tuple(dim_sets['balanced32'])
+                for suite in picks:
+                    old_grid = {role: old_scores[f'{suite}_shallow_grid_0_{role}'] for role in roles}
+                    variants[suite, 'prior_shallow_grid'] = [(dims, np.concatenate(list(old_grid.values())))]
+                    staged[suite, 'prior_shallow_grid'] = [old_grid]
+                    stored.update({f'{suite}_prior_shallow_grid_0_{role}': values for role, values in old_grid.items()})
         np.savez_compressed(output / f'{model}_scores.npz', **stored)
     rows, paired = compare(config, model, scenes, conditions, labels, eligible, variants, staged)
     print(f'{model}: middle {picks["index"][1]} -> {picks["cka_mid"][1]}, checked {len(rows)} rows', flush=True)
@@ -203,6 +218,8 @@ def compare(config, model, scenes, conditions, labels, eligible, variants, stage
                 contrasts.append(((suite, ordered), (suite, 'shallow_grid')))
         if ('control', 'random_midpoint') in hits:
             contrasts.append(((suite, 'balanced32'), ('control', 'random_midpoint')))
+        if (suite, 'prior_shallow_grid') in hits:
+            contrasts.append(((suite, 'shallow_grid'), (suite, 'prior_shallow_grid')))
     for winner, control in contrasts:
         delta = hits[winner] - hits[control]
         lo, hi = intervals(delta, eligible, scenes, opts['bootstrap_repeats'], opts['split_seed'])
