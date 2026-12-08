@@ -1,0 +1,11 @@
+extends: mstar_csrd_six_attacks.yaml
+output_root: outputs/mstar_aconvnet_gap128_replay
+aconvnet_replay:
+  checkpoint: checkpoints/classifiers/mstar/mstar_aconvnet_gap128_20261201_204116_best.pt
+  cache_source: resnet18
+  backbone_blocks: ['1', '4', '7', '10']
+  lr_layers: ['7', '10']
+  head: '12'
+  widths: [24, 32, 40]
+  spatial_width: 8
+  batch_size: 64
