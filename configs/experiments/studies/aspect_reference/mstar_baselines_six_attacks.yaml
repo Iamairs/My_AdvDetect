@@ -1,0 +1,6 @@
+extends: mstar_csrd_six_attacks.yaml
+output_root: outputs/mstar_baselines_six_attacks
+baseline_replay:
+  paired_csrd_run: outputs/mstar_csrd_six_attacks/20261208_213623_mstar-csrd-six-attacks_c2602a
+  methods: [FS, LID, MD, LR, DoFA]
+  batch_size: 128
