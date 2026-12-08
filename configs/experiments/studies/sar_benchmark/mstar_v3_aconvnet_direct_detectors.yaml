@@ -1,0 +1,40 @@
+extends: mstar_v3_detector_comparison.yaml
+dataset_root: data/mstar_soc_sqrt_v3
+checkpoints:
+  aconvnet_gap128: checkpoints/classifiers/mstar/mstar_aconvnet_gap128_20261201_204116_best.pt
+output_root: outputs/mstar_aconvnet_direct_detectors
+evaluation_cache: outputs/mstar_aconvnet_direct_attacks/20261208_234551_mstar-standard-attacks_e771a5
+split_reference: outputs/mstar_detector_comparison/20261201_222358_mstar-detectors_54466a/split_manifest.json
+methods: [FS, LID, MD, LR, DoFA]
+features:
+  aconvnet_gap128:
+    stages: ['1', '4', '7', '10']
+    lr_layers: ['7', '10']
+    head: '12'
+batch_size: 16
+aconvnet_replay:
+  backbone_blocks: ['1', '4', '7', '10']
+  lr_layers: ['7', '10']
+  head: '12'
+  widths: [24, 32, 40]
+  spatial_width: 8
+  batch_size: 16
+fitted_state: outputs/mstar_aconvnet_direct_detectors/20261208_234939_mstar-aconvnet-direct-detectors_705218/detectors.pt
+fitted_state_sha256: 0e63cdc59d75bdf05135da6612f03d536c5f377389ec05de1e8fb7577c5c6ff7
+detector:
+  reference_count: 64
+  eta: 0.001
+  gap_limit: 0.00001
+  target_fpr: 0.05
+  seed: 42
+solver_batch_size: 256
+selection_rules:
+  folds: 3
+  split_seed: 5721
+  cpu_threads: 2
+anchor_improvements:
+  small_grid: 2
+information:
+  projection_channels: 24
+  spatial_grid: 4
+  seed: 7849

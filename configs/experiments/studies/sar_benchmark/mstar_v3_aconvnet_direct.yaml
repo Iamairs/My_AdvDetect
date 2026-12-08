@@ -1,0 +1,37 @@
+dataset_root: data/mstar_soc_sqrt_v3
+split: test
+checkpoints:
+  aconvnet_gap128: checkpoints/classifiers/mstar/mstar_aconvnet_gap128_20261201_204116_best.pt
+attacks:
+  - name: pgd
+    norm: Linf
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    steps: 20
+    random_start: true
+  - name: autoattack
+    norm: Linf
+    version: standard
+  - name: fgsm
+    norm: Linf
+  - name: bim
+    norm: Linf
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    steps: 10
+  - name: deepfool
+    norm: L2
+    steps: 50
+    overshoot: 0.02
+  - name: cw
+    norm: L2
+    steps: 1000
+    c: 1.0
+    lr: 0.01
+    kappa: 0.0
+epsilon_pixels: [4, 8]
+seed: 42
+device: cuda
+batch_size: 64
+cpu_threads: 4
+output_root: outputs/mstar_aconvnet_direct_attacks
