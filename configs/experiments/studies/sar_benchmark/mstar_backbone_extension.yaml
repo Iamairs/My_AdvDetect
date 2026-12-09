@@ -1,0 +1,25 @@
+training_result: outputs/mstar_training/20261209_002923/final_metrics.json
+attack_template: configs/experiments/studies/sar_benchmark/mstar_v3_aconvnet_direct.yaml
+detector_template: configs/experiments/studies/sar_benchmark/mstar_v3_aconvnet_direct_detectors.yaml
+output_root: outputs/mstar_backbone_extension
+models:
+  mobilenet_v3_large:
+    architecture: mobilenet_v3_large_gray_mstar
+    checkpoint: null
+    batch_size: 32
+    blocks: [features.1, features.2, features.3, features.4, features.5, features.6, features.7, features.8, features.9, features.10, features.11, features.12, features.13, features.14, features.15, features.16]
+    stages: [features.3, features.6, features.12, features.16]
+    lr_layers: [features.6, features.12, features.16]
+    head: classifier.3
+    widths: [24, 32, 40]
+  vgg19:
+    architecture: torchvision_vgg19_gray_mstar
+    checkpoint: checkpoints/classifiers/mstar/mstar_vgg19_20261204_213144_best.pt
+    batch_size: 8
+    blocks: [features.1, features.3, features.6, features.8, features.11, features.13, features.15, features.17, features.20, features.22, features.24, features.26, features.29, features.31, features.33, features.35]
+    stages: [features.9, features.18, features.27, features.36]
+    lr_layers: [features.18, features.27, features.36]
+    head: classifier.6
+    widths: [32, 32, 32]
+    fitted_state: outputs/mstar_detector_comparison/20261204_230224_mstar-detectors_6d59c3/vgg19/detectors.pt
+    existing_attacks: outputs/mstar_standard_attacks/20261204_224330_mstar-standard-attacks_2d2619

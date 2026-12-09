@@ -36,12 +36,12 @@ def run(config, output):
             test_rows != split['test'] or
             sorted(split['selection'] + split['calibration'], key=lambda row: row['id']) != val_rows):
         raise ValueError('Dataset and previous comparison splits differ')
-    name = 'aconvnet_gap128'
+    name = next(iter(config['checkpoints']))
     checkpoint = resolve_path(config['checkpoints'][name])
     payload = torch.load(checkpoint, weights_only=True, map_location='cpu')
     validate_classifier_dataset(payload, root)
-    if payload['architecture'] != 'aconvnet_gap128_gray_mstar' or payload['image_size'] != 128:
-        raise ValueError('Expected full-image 128-pixel A-ConvNet')
+    if payload['architecture'] != config.get('expected_architecture', 'aconvnet_gap128_gray_mstar') or payload['image_size'] != 128:
+        raise ValueError('Expected the configured full-image 128-pixel classifier')
     model = MstarClassifier(payload).to(device, memory_format=torch.channels_last).eval().requires_grad_(False)
     if model.classes != classes:
         raise ValueError('Classifier class order differs')

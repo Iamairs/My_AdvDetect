@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import torch
 from torch import nn
-from torchvision.models import resnet18, swin_t
+from torchvision.models import mobilenet_v3_large, resnet18, swin_t
 from torchvision.models.vgg import cfgs, make_layers
 from torchvision.transforms.functional import center_crop
 
@@ -91,6 +91,13 @@ def build_mstar_classifier(architecture, num_classes, image_size):
         return AConvNet(num_classes)
     if architecture == 'mobilenet_v1_gray_mstar':
         return mobilenet_v1(num_classes)
+    if architecture == 'mobilenet_v3_large_gray_mstar':
+        backbone = mobilenet_v3_large(weights=None, num_classes=num_classes)
+        original = backbone.features[0][0]
+        backbone.features[0][0] = nn.Conv2d(1, original.out_channels, kernel_size=original.kernel_size,
+                                          stride=original.stride, padding=original.padding, bias=False)
+        nn.init.kaiming_normal_(backbone.features[0][0].weight, mode='fan_out')
+        return backbone
     if architecture == 'torchvision_vgg19_gray_mstar':
         return Vgg19Mstar(num_classes)
     if architecture == 'torchvision_swin_t_gray_mstar':

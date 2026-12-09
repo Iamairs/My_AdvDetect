@@ -1,0 +1,3 @@
+extends: mstar_mobilenet_v1_v3_augmented.yaml
+model:
+  architecture: mobilenet_v3_large
