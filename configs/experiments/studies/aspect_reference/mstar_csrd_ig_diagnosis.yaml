@@ -1,0 +1,9 @@
+output_root: outputs/mstar_csrd_ig_diagnosis
+ig_diagnosis:
+  fusion_run: outputs/mstar_csrd_ig_fusion/20261210_202403_mstar-csrd-ig-fusion_86d9b5
+  models: [vgg19, vit_tiny_patch16]
+  seed: 5721
+  controls: [linear_tail, nonlinear_I_only, nonlinear_G_only]
+  examples_condition: autoattack_4_255
+  identities: outputs/mstar_csrd_layer_information/20261206_165634_mstar-csrd-layer-information_1e323f/identities.json
+  dataset_root: data/mstar_soc_sqrt_v3
