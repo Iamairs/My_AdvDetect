@@ -1,0 +1,10 @@
+output_root: outputs/mstar_csrd_conditional_gap_audit
+conditional_gap:
+  four_cell_run: outputs/mstar_csrd_reference_class_audit/20261211_003726_mstar-csrd-reference-class-audit_7ea20b
+  normal_score_run: outputs/mstar_csrd_mechanism_audit/20261210_200451_mstar-csrd-mechanism-audit_de2e89
+  models: [resnet18, mobilenet_v1, vit_tiny_patch16, swin_t, vgg19]
+  conditions: [pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+  high_I_quantile: 0.90
+  primary_relative_tolerance: 0.10
+  relative_tolerances: [0.05, 0.10, 0.20]
+  target_fpr: 0.05
