@@ -1,0 +1,9 @@
+output_root: outputs/mstar_csrd_reference_class_audit
+reference_class_audit:
+  source_run: outputs/mstar_csrd_mechanism_audit/20261210_200451_mstar-csrd-mechanism-audit_de2e89
+  models: [resnet18, mobilenet_v1, vit_tiny_patch16, swin_t, vgg19]
+  conditions: [pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+  bootstrap_repeats: 2000
+  bootstrap_seed: 20261211
+  minimum_attack_pairs_per_stratum: 5
+  replay_tolerance: 1.0e-9
