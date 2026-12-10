@@ -1,0 +1,10 @@
+extends: mstar_csrd_anchor_improvements.yaml
+output_root: outputs/mstar_csrd_mechanism_audit
+mechanism:
+  models: [resnet18, mobilenet_v1, vit_tiny_patch16, swin_t, vgg19]
+  frozen_run: outputs/mstar_csrd_anchor_improvements/20261207_150050_mstar-csrd-anchor-improvements_d9705b
+  ridge: [0.01, 0.1, 1.0, 10.0]
+  training_development_fraction: 0.25
+  shuffle_seeds: [42, 1337, 2026]
+  bootstrap_repeats: 1000
+  seed: 20261210
