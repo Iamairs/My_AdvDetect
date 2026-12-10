@@ -1,0 +1,12 @@
+output_root: outputs/mstar_csrd_ig_fusion
+ig_fusion:
+  source_run: outputs/mstar_csrd_mechanism_audit/20261210_200451_mstar-csrd-mechanism-audit_de2e89
+  models: [resnet18, mobilenet_v1, vit_tiny_patch16, swin_t, vgg19]
+  conditions: [pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+  methods: [csrd, I, G, cdf_max, tail_max, tail_sum]
+  primary_method: cdf_max
+  target_fpr: 0.05
+  split_seeds: [5721, 6721, 7721]
+  tail_quantiles: [0.80, 0.95]
+  bootstrap_repeats: 2000
+  bootstrap_seed: 20261210
