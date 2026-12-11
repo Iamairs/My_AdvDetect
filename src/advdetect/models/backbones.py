@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import torch
 import torch.nn as nn
-from torchvision.models import resnet18, resnet50
+from torchvision.models import mobilenet_v3_large, resnet18, resnet50
+from torchvision.models.vgg import cfgs, make_layers
 
 
 class NormalizeInput(nn.Module):
@@ -125,6 +126,22 @@ class CIFARResNet18(nn.Module):
         return self.fc(pooled), features
 
 
+class CIFARVGG19(nn.Module):
+    """VGG19 convolutional stages with a classifier sized for 32 px images."""
+
+    def __init__(self, num_classes: int) -> None:
+        super().__init__()
+        self.features = make_layers(cfgs["E"])
+        self.classifier = nn.Linear(512, num_classes)
+        for layer in self.features:
+            if isinstance(layer, nn.Conv2d):
+                nn.init.kaiming_normal_(layer.weight, mode="fan_out", nonlinearity="relu")
+                nn.init.zeros_(layer.bias)
+
+    def forward(self, images: torch.Tensor) -> torch.Tensor:
+        return self.classifier(self.features(images).flatten(1))
+
+
 def build_classifier(
     arch: str,
     in_channels: int,
@@ -139,6 +156,14 @@ def build_classifier(
     handles_normalization = False
     if normalized == "cifar_resnet18":
         model: nn.Module = CIFARResNet18(in_channels, num_classes)
+    elif normalized in {"cifar_mobilenet_v3_large", "cifar_vgg19"}:
+        if in_channels != 3 or not small_input:
+            raise ValueError(f"{arch} requires 32 px RGB CIFAR inputs")
+        if normalized == "cifar_mobilenet_v3_large":
+            model = mobilenet_v3_large(weights=None, num_classes=num_classes)
+            model.features[0][0].stride = (1, 1)
+        else:
+            model = CIFARVGG19(num_classes)
     elif normalized in {"timm_resnet50", "resnet50_timm"}:
         if input_mean is None or input_std is None:
             raise ValueError("input_mean and input_std are required for timm_resnet50")

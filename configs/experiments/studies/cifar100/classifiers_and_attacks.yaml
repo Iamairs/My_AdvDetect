@@ -1,0 +1,54 @@
+device: cuda
+seed: 42
+cpu_threads: 4
+dataset:
+  name: cifar100
+  root: data
+  download: false
+  resize: 32
+split:
+  seed: 42
+  fit_size: 45000
+  selection_size: 4000
+  calibration_size: 1000
+model:
+  num_classes: 100
+  normalize_input: true
+  input_mean: [0.5071, 0.4867, 0.4408]
+  input_std: [0.2675, 0.2565, 0.2761]
+training:
+  epochs: 40
+  warmup_epochs: 3
+  num_workers: 4
+  mixed_precision: true
+  weight_decay: 0.01
+  label_smoothing: 0.1
+  random_crop_padding: 4
+  horizontal_flip_probability: 0.5
+  models:
+    resnet18: {arch: cifar_resnet18, batch_size: 128, lr: 0.001}
+    mobilenet_v3_large: {arch: cifar_mobilenet_v3_large, batch_size: 96, lr: 0.001}
+    vgg19: {arch: cifar_vgg19, batch_size: 96, lr: 0.0004}
+attacks:
+  fgsm:
+    norm: Linf
+    epsilon: 0.03137254901960784
+    batch_size: 128
+  pgd:
+    norm: Linf
+    epsilon: 0.03137254901960784
+    step_size: 0.00784313725490196
+    steps: 20
+    random_start: true
+    batch_size: 64
+  autoattack:
+    norm: Linf
+    epsilon: 0.03137254901960784
+    version: standard
+    n_classes: 100
+    seed: 42
+    batch_size: 32
+paths:
+  checkpoints: checkpoints/classifiers/cifar100_benchmark
+  output: outputs/cifar100_classifiers_and_attacks
+  attacks: F:/Dataset/AdversarialAttack/attacks/cifar100
