@@ -1,0 +1,19 @@
+output_root: outputs/mstar_csrd_online_gap_controls
+online_gap_controls:
+  source_run: outputs/mstar_csrd_mechanism_audit/20261210_200451_mstar-csrd-mechanism-audit_de2e89
+  oracle_run: outputs/mstar_csrd_conditional_gap_audit/20261211_014038_mstar-csrd-conditional-gap-audit_fd70a6
+  models: [resnet18, mobilenet_v1, vit_tiny_patch16, swin_t, vgg19]
+  conditions: [pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+  target_fpr: 0.05
+  device: cuda
+  feature_batch_size: 32
+  clean_score_replay_tolerance: 0.0005
+  max_clean_prediction_mismatch: 1
+  seed: 20261211
+  benign:
+    gain_095: [gain, 0.95]
+    gain_090: [gain, 0.90]
+    gain_110: [gain, 1.10]
+    contrast_090: [contrast, 0.90]
+    shift_1px: [shift, 1]
+    speckle_proxy_005: [speckle_proxy, 0.05]
