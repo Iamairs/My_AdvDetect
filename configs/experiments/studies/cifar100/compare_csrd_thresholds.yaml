@@ -1,0 +1,6 @@
+extends: evaluate_detectors.yaml
+output_root: outputs/cifar100_csrd_thresholds
+threshold_study:
+  score_run: outputs/cifar100_detector_benchmark/20261212_124656_cifar100-detection_21ba7b
+  examples_per_predicted_class: 100
+  calibration_seed: 20261212
