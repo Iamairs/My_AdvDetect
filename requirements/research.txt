@@ -7,3 +7,4 @@ psutil>=5.9
 # SAR统一评价：DoFA多目标搜索、可复用分解的精确单纯形QP。
 pymoo==0.6.1.6
 osqp>=1.0,<2
+numba>=0.60

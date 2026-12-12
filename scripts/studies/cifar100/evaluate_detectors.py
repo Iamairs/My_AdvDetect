@@ -10,6 +10,7 @@ from pathlib import Path
 from time import perf_counter
 
 import numpy as np
+from osqp import OSQPException
 import torch
 from threadpoolctl import threadpool_limits
 from torch.nn import functional as F
@@ -27,6 +28,7 @@ from advdetect.utils.config import load_config, resolve_path
 from research.r002_shared_reference.detector import choose_medoids, fit_transform, transform
 from research.r015_sar_benchmark.comparison import FeatureView, collect, fit_lr, lid_vectors, md_vectors
 from research.r015_sar_benchmark.dofa import DoFADetector
+from research.r020_csrd_configuration.fast_qp import CertifiedSimplexQP
 from scripts.studies.sar_benchmark.evaluate_detectors import make_fit_pairs
 
 
@@ -95,7 +97,9 @@ class SpatialCSRD:
         self.gram = self.bank @ self.bank.transpose(1, 2) / points.shape[1]
         self.gram += config['eta'] * torch.eye(self.gram.shape[-1], dtype=self.gram.dtype)
         self.solver = FixedSimplexQP(self.gram)
-        self.audit = {'layers': self.layers, 'cka_travel': travel.tolist(), 'max_qp_gap': 0.0}
+        self.fallback = CertifiedSimplexQP(self.gram)
+        self.audit = {'layers': self.layers, 'cka_travel': travel.tolist(), 'max_qp_gap': 0.0,
+                      'qp_fallback_batches': 0, 'qp_fallback_rows': 0}
 
     @torch.no_grad()
     def features(self, x, maps=None):
@@ -113,7 +117,16 @@ class SpatialCSRD:
         points = self.embed(self.features(x, maps))
         refs = self.bank[prediction]
         linear = (refs @ points.unsqueeze(2)).squeeze(2) / points.shape[1]
-        score, _, gap, _ = self.solver.value(self.gram[prediction], linear, points.square().mean(1), prediction)
+        gram, constant = self.gram[prediction], points.square().mean(1)
+        try:
+            score, _, gap, _ = self.solver.value(gram, linear, constant, prediction)
+            solved = torch.isfinite(score).all() and torch.isfinite(gap).all() and float(gap.max()) <= self.config['gap_tolerance']
+        except OSQPException:
+            solved = False
+        if not solved:
+            score, _, gap, _ = self.fallback.value(gram, linear, constant, prediction)
+            self.audit['qp_fallback_batches'] += 1
+            self.audit['qp_fallback_rows'] += len(prediction)
         self.audit['max_qp_gap'] = max(self.audit['max_qp_gap'], float(gap.max()))
         if self.audit['max_qp_gap'] > self.config['gap_tolerance']:
             raise RuntimeError(f'Uncertified CSRD QP score: {self.audit}')
@@ -310,6 +323,8 @@ def evaluate(config, directory, name, data, manifest, previous, device, partial)
     save_json(folder / 'thresholds.json', thresholds)
     rows, caches, ties = [], {}, {'clean': clean_ties}
     prior_rows = read_partial_model(partial, name, thresholds, folder, clean_scores, clean_ties)
+    prior_audit = partial / name / 'audit.json' if partial else None
+    reused_ties = read_json(prior_audit).get('prediction_near_ties', {}) if prior_audit and prior_audit.is_file() else {}
     np.savez_compressed(folder / 'clean_scores.npz', indices=test_ids[take], labels=test_y[take],
                         prediction=clean_preds[take], **clean_scores)
     for attack in config['attacks']:
@@ -322,7 +337,7 @@ def evaluate(config, directory, name, data, manifest, previous, device, partial)
                 np.testing.assert_array_equal(saved['prediction'], pred[take])
                 np.testing.assert_array_equal(saved['labels'], test_y[take])
                 scores = {method: saved[method] for method in clean_scores}
-            ties[attack] = []
+            ties[attack] = reused_ties.get(attack, [])
             shutil.copyfile(recovered, folder / recovered.name)
             print(f'  {attack}: reused validated scores', flush=True)
         else:
