@@ -1,0 +1,52 @@
+extends: classifiers_and_attacks.yaml
+output_root: outputs/cifar100_detector_benchmark
+evaluation:
+  batch_size: 128
+  test_limit: null
+  target_fpr: 0.05
+  reference_fit_size: 10000
+  regression_fit_size: 3000
+  regression_selection_size: 1000
+  supervised_fit_size: 1200
+  supervised_selection_size: 500
+  supervised_fit_attack: configs/attacks/pgd/pgd_linf_cifar100.yaml
+  models: [resnet18, mobilenet_v3_large, vgg19]
+features:
+  resnet18:
+    blocks: [layer1.0, layer1.1, layer2.0, layer2.1, layer3.0, layer3.1, layer4.0, layer4.1]
+    stages: [layer1.1, layer2.1, layer3.1, layer4.1]
+    lr_layers: [layer2.1.conv2, layer3.1.conv2, layer4.1.conv2]
+    head: fc
+  mobilenet_v3_large:
+    blocks: [features.1, features.2, features.3, features.4, features.5, features.6, features.7, features.8, features.9, features.10, features.11, features.12, features.13, features.14, features.15]
+    stages: [features.3, features.6, features.12, features.15]
+    lr_layers: [features.6, features.12, features.15]
+    head: classifier.3
+  vgg19:
+    blocks: [features.1, features.3, features.6, features.8, features.11, features.13, features.15, features.17, features.20, features.22, features.24, features.26, features.29, features.31, features.33, features.35]
+    stages: [features.9, features.18, features.27, features.36]
+    lr_layers: [features.17, features.26, features.35]
+    head: classifier
+fs: {bits: 5, median_kernel: 2}
+md: {stages: [1, 2, 3, 4], shrinkage: 0.1}
+lid: {stages: [2, 3, 4], neighbors: 20, reference_count: 2048}
+lr: {hidden_dim: 512, epochs: 8, fit_batch_size: 64, learning_rate: 0.0003}
+csrd:
+  cka_fit_size: 600
+  cka_pca_dimensions: 32
+  global_dimensions: [24, 32, 32]
+  spatial_dimensions: 8
+  spatial_grid: 2
+  references_per_class: 64
+  eta: 0.001
+  gap_tolerance: 0.00001
+dofa:
+  stages: [3, 4]
+  block_range: [12, 20]
+  stride_range: [10, 16]
+  max_subsamples: 12
+  scan_batch_size: 12
+  image_batch_size: 24
+  population: 6
+  generations: 2
+  logistic_max_iter: 500
