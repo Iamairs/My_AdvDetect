@@ -1,0 +1,22 @@
+extends: evaluate_detectors.yaml
+training:
+  epochs: 100
+  warmup_epochs: 3
+  early_stopping:
+    min_epochs: 40
+    patience_epochs: 15
+  imagenet:
+    root: F:/Dataset/AdversarialAttack/imagenet_initialization
+    backbone_lr_multiplier: 0.25
+    files:
+      resnet18: resnet18-f37072fd.pth
+      mobilenet_v3_large: mobilenet_v3_large-5c1a4163.pth
+      vgg19: vgg19-dcbb9e9d.pth
+paths:
+  checkpoints: checkpoints/classifiers/cifar100_imagenet_transfer
+  output: outputs/cifar100_imagenet_transfer
+  attacks: F:/Dataset/AdversarialAttack/attacks/cifar100_imagenet_transfer
+output_root: outputs/cifar100_imagenet_detector_benchmark
+comparison:
+  old_classifier_run: outputs/cifar100_classifiers_and_attacks
+  old_detector_run: outputs/cifar100_detector_benchmark/20261212_124656_cifar100-detection_21ba7b
