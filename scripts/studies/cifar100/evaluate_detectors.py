@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import shutil
 import sys
 from pathlib import Path
 from time import perf_counter
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT), str(ROOT / 'src')]
 
 from advdetect.datasets.cifar import build_data, stratified_partition
-from advdetect.detectors.baselines.sar import FeatureSqueezingDetector, LIDDetector, MahalanobisDetector, linear_score
+from advdetect.detectors.baselines.sar import FeatureSqueezingDetector, LIDDetector, MahalanobisDetector, fit_linear, linear_score
 from advdetect.evaluation.metrics import calibrate_threshold, detection_metrics
 from advdetect.models import load_classifier
 from advdetect.optimization.simplex import FixedSimplexQP
@@ -119,7 +120,7 @@ class SpatialCSRD:
         return score.numpy()
 
 
-def fit_detectors(config, view, clean, dev, y, dev_y, split_ids, directory, device):
+def fit_detectors(config, view, clean, dev, y, dev_y, split_ids, directory, device, partial):
     settings, seed = config['evaluation'], config['seed']
     batch = settings['batch_size']
     ref_images, ref_labels = clean['reference'], y[split_ids['reference']]
@@ -165,11 +166,19 @@ def fit_detectors(config, view, clean, dev, y, dev_y, split_ids, directory, devi
     with torch.no_grad():
         lid_inputs = torch.cat([lid.vector(x)[1].cpu() for x in pair_images.split(batch)])
     lid.fit_linear(lid_inputs, pair_y, seed)
-    print(f'  LID fit, {len(fit_ids)} successful training pairs. DoFA selection uses {len(dev_ids)} validation pairs.',
-          flush=True)
     dofa_config = config['dofa']
     dofa = DoFADetector(view, dofa_config)
-    search = dofa.fit_search(pair_images.cpu(), pair_y, dev_images.cpu(), dev_targets, seed, device)
+    old_search = partial / directory.name / 'dofa_search.json' if partial else None
+    print(f'  LID fit, {len(fit_ids)} training pairs. DoFA development set has {len(dev_ids)} pairs.', flush=True)
+    if old_search is not None and old_search.is_file():
+        search = read_json(old_search)
+        dofa.scan = search['selected_scan']
+        with torch.no_grad():
+            values = torch.cat([dofa.vector(x).cpu() for x in pair_images.split(8)]).numpy()
+        dofa.mean, dofa.std, dofa.weight, dofa.bias = fit_linear(values, pair_y, seed, dofa_config['logistic_max_iter'])
+        print(f'  DoFA refit with the validation-selected scan {dofa.scan}', flush=True)
+    else:
+        search = dofa.fit_search(pair_images.cpu(), pair_y, dev_images.cpu(), dev_targets, seed, device)
     save_json(directory / 'dofa_search.json', search)
     save_json(directory / 'fit_details.json', {
         'counts': {role: len(ids) for role, ids in split_ids.items()},
@@ -182,9 +191,10 @@ def fit_detectors(config, view, clean, dev, y, dev_y, split_ids, directory, devi
 
 
 @torch.no_grad()
-def score_group(view, detectors, images, device, batch, role):
+def score_group(view, detectors, images, device, batch, role, expected=None, replay=None):
     fs, md, lid, lr, csrd, dofa = detectors
     parts = {method: [] for method in ('FS', 'LID', 'MD', 'LR', 'DoFA', 'CSRD', 'prediction')}
+    near_ties = []
     layers = [*view.stages, *view.lr_layers, *csrd.layers]
     for start in range(0, len(images), batch):
         x = images[start:start + batch]
@@ -193,6 +203,26 @@ def score_group(view, detectors, images, device, batch, role):
         x = x.to(device)
         logits, maps = view.capture(x, layers, head=True)
         prediction = logits.argmax(1).cpu()
+        if expected is not None:
+            cached = torch.from_numpy(expected[start:start + len(x)])
+            different = torch.where(prediction != cached)[0]
+            if len(different):
+                selected = logits[different.to(device)]
+                margin = selected.amax(1).cpu() - selected.gather(1, cached[different].to(device)[:, None]).flatten().cpu()
+                source_batch, source_images = replay
+                for i in different.tolist():
+                    row = start + i
+                    begin = row // source_batch * source_batch
+                    source = source_images(begin, begin + source_batch)
+                    source = source if torch.is_tensor(source) else torch.from_numpy(source.copy())
+                    verified = int(view(source.to(device))[row - begin].argmax())
+                    if verified != int(cached[i]):
+                        raise ValueError(f'{role}: source-batch replay differs from cache for sample {row}')
+                near_ties.extend({'row': start + int(i), 'cache_prediction': int(cached[i]),
+                                  'replayed_prediction': int(prediction[i]), 'logit_margin': float(d),
+                                  'verified_source_batch_size': source_batch}
+                                 for i, d in zip(different.tolist(), margin.tolist(), strict=True))
+            prediction = cached
         features = [maps[name].mean((2, 3)).cpu() for name in view.stages]
         p = logits.softmax(1)
         fs_scores = torch.stack([(p - view(v).softmax(1)).abs().sum(1) for v in fs.squeeze(x)]).amax(0)
@@ -210,7 +240,7 @@ def score_group(view, detectors, images, device, batch, role):
             parts[method].append(array)
         if (start // batch + 1) % 20 == 0 or start + batch >= len(images):
             print(f'  {role}: {min(start + batch, len(images))}/{len(images)}', flush=True)
-    return {key: np.concatenate(arrays) for key, arrays in parts.items()}
+    return {key: np.concatenate(arrays) for key, arrays in parts.items()}, near_ties
 
 
 def read_cache(summary, model_hash, manifest, name, y, ids, clean):
@@ -229,10 +259,11 @@ def read_cache(summary, model_hash, manifest, name, y, ids, clean):
     np.testing.assert_array_equal(np.load(directory / 'indices.int64.npy'), ids)
     np.testing.assert_array_equal(np.load(directory / 'labels.int64.npy'), y)
     np.testing.assert_array_equal(np.load(directory / 'clean_predictions.int64.npy'), clean)
-    return np.memmap(path, mode='r', dtype=np.float32, shape=(len(y), 3, 32, 32)), np.load(target), str(directory)
+    return (np.memmap(path, mode='r', dtype=np.float32, shape=(len(y), 3, 32, 32)),
+            np.load(target), str(directory), binding['batch_size'])
 
 
-def evaluate(config, directory, name, data, manifest, previous, device):
+def evaluate(config, directory, name, data, manifest, previous, device, partial):
     start = perf_counter()
     opts, seed = config['evaluation'], config['seed']
     folder = directory / name
@@ -260,7 +291,7 @@ def evaluate(config, directory, name, data, manifest, previous, device):
     })
     clean = {key: native_images(data['fit'], split_ids[key]) for key in ('reference', 'regression', 'supervised')}
     dev = {key: native_images(data['selection'], split_ids[key + '_dev']) for key in ('regression', 'supervised')}
-    detectors = fit_detectors(config, view, clean, dev, y, dev_y, split_ids, folder, device)
+    detectors = fit_detectors(config, view, clean, dev, y, dev_y, split_ids, folder, device, partial)
     del clean, dev
     test_y, test_ids = labels(data['test']).numpy(), np.asarray(data['test'].indices)
     clean_preds = np.load(resolve_path(config['paths']['output']) / name / 'clean_predictions.int64.npy')
@@ -268,22 +299,38 @@ def evaluate(config, directory, name, data, manifest, previous, device):
                             sha256_file(resolve_path(config['paths']['output']) / name / 'clean_predictions.int64.npy'))
     take = np.arange(opts['test_limit'] or len(test_y))
     batch = opts['batch_size']
-    calibration = score_group(view, detectors, native_images(data['calibration'], np.arange(len(data['calibration']))),
-                              device, batch, 'calibration')
-    clean_scores = score_group(view, detectors, native_images(data['test'], take), device, batch, 'test clean')
+    calibration, _ = score_group(view, detectors, native_images(data['calibration'], np.arange(len(data['calibration']))),
+                                 device, batch, 'calibration')
+    clean_batch = config['training']['models'][name]['batch_size']
+    source_clean = lambda lo, hi: native_images(data['test'], np.arange(lo, min(hi, len(test_y))))
+    clean_scores, clean_ties = score_group(view, detectors, native_images(data['test'], take), device, batch,
+                                            'test clean', clean_preds[take], (clean_batch, source_clean))
     np.testing.assert_array_equal(clean_scores.pop('prediction'), clean_preds[take])
     thresholds = {method: calibrate_threshold(calibration[method], opts['target_fpr']) for method in clean_scores}
     save_json(folder / 'thresholds.json', thresholds)
-    rows, caches = [], {}
+    rows, caches, ties = [], {}, {'clean': clean_ties}
+    prior_rows = read_partial_model(partial, name, thresholds, folder, clean_scores, clean_ties)
     np.savez_compressed(folder / 'clean_scores.npz', indices=test_ids[take], labels=test_y[take],
                         prediction=clean_preds[take], **clean_scores)
     for attack in config['attacks']:
-        images, pred, caches[attack] = read_cache(
+        images, pred, caches[attack], source_batch = read_cache(
             prior['attacks'][attack], model_hash, manifest, attack, test_y, test_ids, clean_preds)
-        scores = score_group(view, detectors, images[:len(take)], device, batch, attack)
-        np.testing.assert_array_equal(scores.pop('prediction'), pred[take])
-        np.savez_compressed(folder / f'{attack}_scores.npz', indices=test_ids[take], labels=test_y[take],
-                            prediction=pred[take], **scores)
+        recovered = partial / name / f'{attack}_scores.npz' if attack in prior_rows else None
+        if recovered is not None and recovered.is_file():
+            with np.load(recovered, allow_pickle=False) as saved:
+                np.testing.assert_array_equal(saved['indices'], test_ids[take])
+                np.testing.assert_array_equal(saved['prediction'], pred[take])
+                np.testing.assert_array_equal(saved['labels'], test_y[take])
+                scores = {method: saved[method] for method in clean_scores}
+            ties[attack] = []
+            shutil.copyfile(recovered, folder / recovered.name)
+            print(f'  {attack}: reused validated scores', flush=True)
+        else:
+            scores, ties[attack] = score_group(view, detectors, images[:len(take)], device, batch,
+                                                attack, pred[take], (source_batch, lambda lo, hi: images[lo:hi]))
+            np.testing.assert_array_equal(scores.pop('prediction'), pred[take])
+            np.savez_compressed(folder / f'{attack}_scores.npz', indices=test_ids[take], labels=test_y[take],
+                                prediction=pred[take], **scores)
         for method, values in scores.items():
             stats = detection_metrics(clean_scores[method], values, clean_preds[take], pred[take],
                                       test_y[take], thresholds[method])
@@ -293,8 +340,25 @@ def evaluate(config, directory, name, data, manifest, previous, device):
         write_csv(folder / 'metrics.csv', rows)
     save_json(folder / 'audit.json', {'checkpoint': str(checkpoint), 'checkpoint_sha256': model_hash,
               'caches': caches, 'csrd': detectors[-2].audit, 'dofa_scan': detectors[-1].scan,
+              'prediction_near_ties': ties, 'reused_score_roles': sorted(prior_rows),
               'seconds': perf_counter() - start})
     return rows
+
+
+def read_partial_model(partial, name, thresholds, folder, clean_scores, clean_ties):
+    if partial is None or clean_ties:
+        return set()
+    source = partial / name
+    metrics = source / 'metrics.csv'
+    if not metrics.is_file() or read_json(source / 'thresholds.json') != thresholds:
+        return set()
+    if read_json(source / 'dofa_search.json')['selected_scan'] != read_json(folder / 'dofa_search.json')['selected_scan']:
+        return set()
+    with np.load(source / 'clean_scores.npz', allow_pickle=False) as saved:
+        if not all(np.array_equal(scores, saved[method]) for method, scores in clean_scores.items()):
+            return set()
+    with metrics.open(encoding='utf-8', newline='') as handle:
+        return {row['attack'] for row in csv.DictReader(handle)}
 
 
 def write_csv(path, rows):
@@ -308,6 +372,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', default=DEFAULT)
     parser.add_argument('--set', action='append', default=[])
+    parser.add_argument('--reuse-partial', help='Validate and reuse fully scored roles from an interrupted run')
     args = parser.parse_args()
     config = load_config(args.config, args.set)
     directory = create_run(config, 'cifar100-detection')
@@ -320,13 +385,21 @@ def main():
     previous = read_json(source / 'summary.json')
     if manifest != read_json(source / 'splits.json'):
         raise ValueError('Fallback to a different dataset or split is forbidden')
-    save_json(directory / 'inputs.json', {'source_run': str(source), 'splits_sha256': sha256_file(source / 'splits.json'),
-              'summary_sha256': sha256_file(source / 'summary.json'), 'script_sha256': sha256_file(Path(__file__))})
+    binding = {'source_run': str(source), 'splits_sha256': sha256_file(source / 'splits.json'),
+               'summary_sha256': sha256_file(source / 'summary.json')}
+    partial = resolve_path(args.reuse_partial) if args.reuse_partial else None
+    if partial is not None:
+        old = load_config(partial / 'config.yaml')
+        old['evaluation'].pop('cached_prediction_tie_tolerance', None)
+        if old != config or any(read_json(partial / 'inputs.json')[k] != v for k, v in binding.items()):
+            raise ValueError('Cannot reuse data from a differently configured run')
+    save_json(directory / 'inputs.json', {**binding, 'reused_partial_run': str(partial) if partial else None,
+              'script_sha256': sha256_file(Path(__file__))})
     all_rows = []
     try:
         with threadpool_limits(limits=config['cpu_threads']):
             for name in config['evaluation']['models']:
-                all_rows.extend(evaluate(config, directory, name, data, manifest, previous, device))
+                all_rows.extend(evaluate(config, directory, name, data, manifest, previous, device, partial))
                 write_csv(directory / 'metrics.csv', all_rows)
     except BaseException as error:
         finish_run(directory, 'failed', error=str(error))
