@@ -1,0 +1,20 @@
+extends: ../cifar100/imagenet_transfer.yaml
+dataset:
+  name: cifar10
+model:
+  num_classes: 10
+  input_mean: [0.4914, 0.4822, 0.4465]
+  input_std: [0.2023, 0.1994, 0.2010]
+attacks:
+  autoattack:
+    n_classes: 10
+evaluation:
+  supervised_fit_attack: configs/attacks/pgd/pgd_linf.yaml
+paths:
+  checkpoints: checkpoints/classifiers/cifar10_imagenet_transfer
+  output: outputs/cifar10_imagenet_transfer
+  attacks: F:/Dataset/AdversarialAttack/attacks/cifar10_imagenet_transfer
+output_root: outputs/cifar10_imagenet_detector_benchmark
+comparison: null
+report:
+  cifar100_comparison: outputs/cifar100_imagenet_transfer/comparison/comparison.csv

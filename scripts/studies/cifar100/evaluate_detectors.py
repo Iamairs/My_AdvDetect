@@ -268,7 +268,7 @@ def read_cache(summary, model_hash, manifest, name, y, ids, clean):
             or binding['split_sha256'] != manifest['splits']['test']['sha256']
             or path.stat().st_size != len(y) * 3 * 32 * 32 * 4
             or sha256_file(target) != meta['predictions_sha256']):
-        raise ValueError(f'Incompatible or incomplete CIFAR-100 attack cache: {directory}')
+        raise ValueError(f'Incompatible or incomplete {manifest["dataset"]} attack cache: {directory}')
     np.testing.assert_array_equal(np.load(directory / 'indices.int64.npy'), ids)
     np.testing.assert_array_equal(np.load(directory / 'labels.int64.npy'), y)
     np.testing.assert_array_equal(np.load(directory / 'clean_predictions.int64.npy'), clean)
@@ -390,7 +390,7 @@ def main():
     parser.add_argument('--reuse-partial', help='Validate and reuse fully scored roles from an interrupted run')
     args = parser.parse_args()
     config = load_config(args.config, args.set)
-    directory = create_run(config, 'cifar100-detection')
+    directory = create_run(config, f'{config["dataset"]["name"]}-detection')
     print(f'RUN_DIR={directory}', flush=True)
     torch.set_num_threads(config['cpu_threads'])
     seed_everything(config['seed'])
