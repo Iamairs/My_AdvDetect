@@ -49,6 +49,26 @@ def auc_tpr(normal, positive, target_fpr):
     return float(roc_auc_score(truth, scores)), float(tpr[fpr <= target_fpr].max())
 
 
+def summary_table(label, groups):
+    lines = [
+        f"| {label} | AUROC（旧 → 新） | 5% 误报检出率（旧 → 新） | "
+        "匹配底图的 AUROC（旧 → 新） | 匹配底图的 5% 误报检出率（旧 → 新） |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
+    metrics = (("auroc_success", ".4f"), ("tpr_at_5pct", ".2%"),
+               ("matched_auroc", ".4f"), ("matched_tpr_at_5pct", ".2%"))
+    for name, rows in groups:
+        entries = []
+        for metric, precision in metrics:
+            pair = []
+            for version in ("old", "new"):
+                values = [row[f"{version}_{metric}"] for row in rows]
+                pair.append("—" if any(value is None for value in values) else format(np.mean(values), precision))
+            entries.append(" → ".join(pair))
+        lines.append(f"| {name} | {' | '.join(entries)} |")
+    return lines
+
+
 def write_report(output, classifiers, rows, models):
     lines = [
         "# CIFAR-100 ImageNet 迁移前后的检测对比", "",
@@ -63,7 +83,16 @@ def write_report(output, classifiers, rows, models):
                      f"{new.get('trained_epochs', len(new['epochs']))} | {new['best_epoch']} |")
     lines.extend(["", "AUROC 和 5% FPR 检出率以全部正常测试图和成功攻击图计算。"
                   "表中检出率取测试 ROC 上误报率不超过 5% 的最高值。CSV 也保留独立正常校准得到的固定阈值结果，"
-                  "以及新旧权重共同判对、且攻击共同成功的配对对照。"])
+                  "以及新旧权重共同判对、且攻击共同成功的配对对照。匹配列用同一批原图计算，每种攻击分别确定配对样本。"])
+    lines.extend(["", "## 六种检测器的九组等权平均", ""])
+    lines.extend(summary_table("检测器", [
+        (method, [row for row in rows if row["detector"] == method]) for method in METHODS
+    ]))
+    lines.extend(["", "## CSRD 在各分类器上的三攻击等权平均", ""])
+    lines.extend(summary_table("分类器", [
+        (NAMES[model], [row for row in rows if row["model"] == model and row["detector"] == "CSRD"])
+        for model in models
+    ]))
     for model in models:
         lines.extend(["", f"## {NAMES[model]}", "",
                       "| 攻击 | 检测器 | AUROC（旧 → 新） | 5% 误报检出率（旧 → 新） |",
