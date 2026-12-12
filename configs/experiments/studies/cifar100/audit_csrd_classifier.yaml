@@ -1,0 +1,4 @@
+extends: compare_csrd_thresholds.yaml
+output_root: outputs/cifar100_csrd_classifier_audit
+classifier_audit:
+  score_replay_atol: 0.00002
