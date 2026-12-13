@@ -1,0 +1,5 @@
+extends: csrd_version_replay.yaml
+output_root: outputs/cifar10_csrd_mechanism_replay
+mechanism:
+  replay_run: outputs/cifar10_csrd_version_replay/20261213_113401_cifar10-csrd-version-replay_40b180
+  tap_run: outputs/cifar10_csrd_version_replay/20261213_113732_cifar10-csrd-version-replay_f0bc44
