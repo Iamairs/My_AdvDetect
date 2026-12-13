@@ -1,0 +1,9 @@
+extends: csrd_version_replay.yaml
+output_root: outputs/cifar10_csrd_validation_layer_selection
+layer_selection:
+  replay_run: outputs/cifar10_csrd_version_replay/20261213_113401_cifar10-csrd-version-replay_40b180
+  validation_attack: pgd
+  validation_seed: 842
+  candidate_layer_counts: [1, 2, 3]
+  dimensions_per_layer: 32
+  bootstrap_repeats: 160
