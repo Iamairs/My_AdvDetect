@@ -1,0 +1,7 @@
+extends: csrd_mechanism_replay.yaml
+output_root: outputs/cifar10_csrd_shallow_trace
+trace:
+  mechanism_run: outputs/cifar10_csrd_mechanism_replay/20261213_114514_cifar10-csrd-mechanism-replay_85fbaa
+  trace_batch: 48
+  spatial_grid: 4
+  scale_fit_samples: 1024
