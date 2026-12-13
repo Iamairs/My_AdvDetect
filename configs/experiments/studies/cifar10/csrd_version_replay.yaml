@@ -1,0 +1,10 @@
+extends: imagenet_transfer.yaml
+output_root: outputs/cifar10_csrd_version_replay
+replay:
+  current_detector_run: outputs/cifar10_imagenet_detector_benchmark/20261213_040858_cifar10-detection_02950f
+  historical_run: outputs/layer_contribution_full_eval/20261104_001919_layer-contribution-full-test_b87f3b
+  historical_family: outputs/layer_contribution/20261029_210510_layer-contribution_0663ee/family_state.pt
+  historical_splits: outputs/mechanisms/20261029_120109_mechanisms-p1_36b164/splits.json
+  legacy_layers: [layer2.1, layer3.1, layer4.1]
+  legacy_pca_dimensions: 32
+  material_auroc_drop: 0.02
