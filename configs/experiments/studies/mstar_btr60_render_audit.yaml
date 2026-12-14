@@ -1,0 +1,13 @@
+source_soc: F:/Dataset/MSTAR/MSTAR_binary/dataset/soc/raw
+source_subset: test/BTR60
+v3_png_root: data/mstar_soc_sqrt_v3
+output: outputs/mstar_btr60_render_audit_20261214
+# Project's frozen training-fit ranges for v3 amplitude and v2 dB rendering.
+sqrt_and_linear_bounds: [0.0, 0.3312064740061753]
+db_bounds: [-52.36543273925781, -9.598023400306719]
+reference_examples: [HB03352.003, HB03353.003]
+additional_dark_examples: 2
+additional_min_angle_gap: 20
+dark_region_window: 11
+dark_region_pooled_quantile: 0.10
+control_coverage_quantiles: [0.35, 0.65]
