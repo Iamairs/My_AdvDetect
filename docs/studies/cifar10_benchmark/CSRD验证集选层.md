@@ -29,5 +29,20 @@
 
 这些结果来自一套冻结的 ResNet18 权重。验证选层使用带标签的 PGD 图，迁移结果覆盖同一 CIFAR-10 测试集上的 FGSM 和 AutoAttack。官方图曾用于此前的机制实验，但本轮组合锁定没有使用测试结果。
 
+## 与早期模型在相同原图上的差距
+
+沿用交叉回放的 9,350 张共同判对的干净图与 2,528 张四种搭配均攻击成功的 AutoAttack 底图。每行都是 AUROC / FPR≤5% 的检出率。旧两块沿用交叉回放中按公共参考划分重新拟合的版本。
+
+| 分类器权重 | AutoAttack 缓存 | 两块配置 | AUROC / 检出率 |
+| --- | --- | --- | ---: |
+| 旧 | 旧 | 固定旧两块 | 0.9743 / 85.25% |
+| 旧 | 新 | 固定旧两块 | 0.9190 / 60.01% |
+| 新 | 新 | 固定旧两块 | 0.8794 / 49.17% |
+| 新 | 新 | 验证集选两块 | 0.9034 / 56.80% |
+
+在上述替换顺序下，改用新攻击图时检出率下降 25.24 个百分点，换到新权重后再降 10.84 个百分点，验证集选层追回 7.63 个百分点。三个变化均在相同底图上计算。替换顺序改变时，各项差值可能改变。
+
+只固定新缓存，使用新旧模型均被这批攻击图判错的样本比较，AutoAttack 有 4,163 张。旧权重配固定旧两块为 0.9236 / 60.53%，新权重配验证集两块为 0.8962 / 54.07%。PGD 的相应子集有 3,579 张，旧权重为 0.9140 / 54.79%，新权重为 0.9335 / 71.08%。旧权重的优势随攻击条件变化。前序的逐图诊断已表明，同源新旧 AutoAttack 组合的平均检测分差约八成来自各层独立拟合代价变小。选层提高了新模型已有信号的可读性，剩余差距也随权重与缓存组合变化。 [前序逐图诊断](CSRD掉分原因逐图诊断.md)
+
 - [92 个候选的验证集排名](../../../outputs/cifar10_csrd_validation_layer_selection/20261213_145319_cifar10-csrd-validation-selection_950412/validation_ranking.csv)和[锁定组合](../../../outputs/cifar10_csrd_validation_layer_selection/20261213_145319_cifar10-csrd-validation-selection_950412/locked_layers.json)。
 - [全部测试指标](../../../outputs/cifar10_csrd_validation_layer_selection/20261213_145319_cifar10-csrd-validation-selection_950412/test_metrics.csv)及[独立复算与配对区间](../../../outputs/cifar10_csrd_validation_layer_selection/20261213_145319_cifar10-csrd-validation-selection_950412/independent_check.json)。
