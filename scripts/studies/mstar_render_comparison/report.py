@@ -1,0 +1,68 @@
+"""Render metrics with explicit AUROC denominators and calibration domains."""
+from __future__ import annotations
+
+import csv
+
+
+def percent(value):
+    return "—" if value in ("", None) else f"{100 * float(value):.2f}%"
+
+
+def render_report(output):
+    with (output / "offline_detection.csv").open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    with (output / "clean_detection.csv").open(encoding="utf-8", newline="") as stream:
+        clean = [row for row in csv.DictReader(stream) if row["class_name"] == "ALL"]
+    methods = ["CSRD", "FS", "MD", "LR", "MSP", "ED"]
+    variants = {"linear": "线性", "sqrt": "平方根"}
+    text = [
+        "# MSTAR 线性与平方根映射的攻击及检测对比",
+        "",
+        "四组模型均采用本轮独立训练的权重、128×128 单通道输入和相同 2,425 张测试图。"
+        "扰动预算按各自灰度输入的 [0,1] 尺度定义。相同预算对应各自映射后的像素变化，"
+        "不能解释为原始物理幅度扰动完全相同。",
+        "",
+        "PGD 使用 20 步、随机起点，步长为预算的四分之一。AutoAttack 使用库的 standard 版。"
+        "检测器配置沿用本轮正常图实验，独立的 200 张 17° 正常图用于 5% 目标误报校准，"
+        "官方 15° 测试图不参与拟合或调参。",
+        "",
+        "AUROC 全部列以全部正常测试图对全部攻击输出计算。AUROC 成功列以分类正确的正常测试图"
+        "对原图正确、攻击后错分的样本计算。检出率固定阈值列使用独立校准阈值，"
+        "检出率测试 FPR≤5% 列是测试 ROC 上的描述性工作点，便于同等误报比较。"
+        "两种检出率均以攻击成功样本为分母。",
+        "",
+        "## 独立校准阈值在测试集上的实际误报",
+        "",
+        "| 模型 | 映射 | 检测器 | 正常测试误报率 |",
+        "|---|---|---|---:|",
+    ]
+    text += [
+        f"| {row['backbone']} | {variants[row['variant']]} | {row['method']} | {percent(row['test_fpr'])} |"
+        for row in clean
+    ]
+    for backbone in ("resnet18", "vgg19"):
+        for budget in (4, 8):
+            for attack in ("fgsm", "pgd", "autoattack"):
+                condition = f"{attack}_{budget}_255"
+                text += [
+                    "", f"## {backbone} · {attack} · {budget}/255", "",
+                    "| 映射 | 检测器 | 成功攻击数 | AUROC 全部 | AUROC 成功 | 检出率固定阈值 | 检出率测试 FPR≤5% |",
+                    "|---|---|---:|---:|---:|---:|---:|",
+                ]
+                for variant in variants:
+                    for method in methods:
+                        row = next((row for row in rows if
+                                    (row["backbone"], row["variant"], row["condition"], row["method"])
+                                    == (backbone, variant, condition, method)), None)
+                        if row is None or row["status"] != "complete":
+                            text.append(f"| {variants[variant]} | {method} | 待测 | — | — | — | — |")
+                            continue
+                        values = [percent(row[key]) for key in (
+                            "auroc_all_generated", "auroc_paper_protocol",
+                            "tpr_on_successful_attacks", "tpr_at_empirical_test_fpr",
+                        )]
+                        text.append(f"| {variants[variant]} | {method} | {row['num_successful_attacks']} | "
+                                    + " | ".join(values) + " |")
+    path = output / "对抗检测对比.md"
+    path.write_text("\n".join(text) + "\n", encoding="utf-8")
+    return path
