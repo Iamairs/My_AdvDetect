@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import random
@@ -14,7 +15,7 @@ import numpy as np
 from PIL import Image
 import torch
 from torch import nn
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 from torchvision import datasets, transforms
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -59,7 +60,7 @@ def train_augmentations(config: dict, image_size: int) -> list:
 
 
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
-             class_names: list[str]) -> dict[str, Any]:
+             class_names: list[str], predictions_path: Path | None = None) -> dict[str, Any]:
     model.eval()
     total_loss = torch.zeros((), dtype=torch.float64, device=device)
     labels_seen, predictions_seen = [], []
@@ -73,6 +74,14 @@ def evaluate(model: nn.Module, loader: DataLoader, device: torch.device,
             predictions_seen.append(logits.argmax(dim=1))
     labels = torch.cat(labels_seen)
     predictions = torch.cat(predictions_seen).cpu()
+    if predictions_path is not None:
+        with predictions_path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(["path", "label", "prediction"])
+            for (path, _), label, prediction in zip(
+                loader.dataset.samples, labels.tolist(), predictions.tolist(), strict=True
+            ):
+                writer.writerow([Path(path).relative_to(loader.dataset.root).as_posix(), label, prediction])
     total = len(labels)
     correct = int((predictions == labels).sum())
     class_total = torch.bincount(labels, minlength=len(class_names))
@@ -100,6 +109,7 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--device", default=None)
+    parser.add_argument("--run-dir", default=None, help="Write a study's checkpoint, predictions and metrics here.")
     args = parser.parse_args()
     config_path = resolve_path(args.config)
     config = load_config(config_path)
@@ -160,6 +170,13 @@ def main() -> None:
     val_set = datasets.ImageFolder(dataset_root / "val", transform=evaluation_transform)
     if train_set.classes != val_set.classes:
         raise ValueError("Class directory ordering differs between training and validation")
+    validation_paths = training_cfg.get("validation_paths")
+    if validation_paths is not None:
+        positions = {Path(path).relative_to(val_set.root).as_posix(): index
+                     for index, (path, _) in enumerate(val_set.samples)}
+        if not validation_paths or len(validation_paths) != len(set(validation_paths)):
+            raise ValueError("Configured validation subset must contain unique samples")
+        val_set = Subset(val_set, [positions[path] for path in validation_paths])
 
     batch_size = args.batch_size or int(training_cfg["batch_size"])
     workers = int(training_cfg["num_workers"])
@@ -194,9 +211,11 @@ def main() -> None:
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.amp.GradScaler(device.type, enabled=mixed_precision)
 
-    run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
-    run_dir = output_root / run_id
-    run_dir.mkdir(parents=True, exist_ok=False)
+    run_dir = resolve_path(args.run_dir) if args.run_dir else output_root / datetime.now().strftime("%Y%m%d_%H%M%S")
+    run_id = run_dir.name
+    run_dir.mkdir(parents=True, exist_ok=args.run_dir is not None)
+    if args.run_dir:
+        checkpoint_root = run_dir
     checkpoint_root.mkdir(parents=True, exist_ok=True)
     best_path = checkpoint_root / f"mstar_{model_name.removeprefix('torchvision_')}_{run_id}_best.pt"
     history: list[dict[str, Any]] = []
@@ -310,7 +329,8 @@ def main() -> None:
     if evaluate_test:
         checkpoint = torch.load(best_path, map_location=device, weights_only=True)
         model.load_state_dict(checkpoint["state_dict"])
-        result["test"] = evaluate(model, test_loader, device, class_names)
+        predictions = run_dir / "test_predictions.csv" if args.run_dir else None
+        result["test"] = evaluate(model, test_loader, device, class_names, predictions)
     result["elapsed_seconds"] = time.time() - started
     (run_dir / "final_metrics.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"

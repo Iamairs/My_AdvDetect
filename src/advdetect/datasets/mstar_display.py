@@ -6,6 +6,7 @@ import numpy as np
 
 DB = "calibrated_amplitude_db"
 SQRT = "sqrt_amplitude"
+LINEAR = "linear_amplitude"
 
 
 def amplitude_to_gray(amplitude, bounds, representation=DB):
@@ -19,8 +20,9 @@ def amplitude_to_gray(amplitude, bounds, representation=DB):
     if representation == DB:
         values = 20.0 * np.log10(np.maximum(amplitude, 1e-12))
         return np.clip((values - low) / (high - low), 0.0, 1.0)
-    if representation == SQRT:
+    if representation in (LINEAR, SQRT):
         if low != 0.0:
-            raise ValueError("sqrt_amplitude requires zero lower amplitude bound")
-        return np.sqrt(np.clip(amplitude / high, 0.0, 1.0))
+            raise ValueError(f"{representation} requires zero lower amplitude bound")
+        scaled = np.clip(amplitude / high, 0.0, 1.0)
+        return np.sqrt(scaled) if representation == SQRT else scaled
     raise ValueError(f"Unsupported MSTAR display representation: {representation}")

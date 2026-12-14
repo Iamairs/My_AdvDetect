@@ -24,6 +24,14 @@ def write_chip(path, image, *, truncate=False):
 
 
 class PhoenixTests(unittest.TestCase):
+    def test_linear_display_uses_shared_scale_and_clips_at_upper_bound(self):
+        from advdetect.datasets.mstar_display import LINEAR, amplitude_to_gray
+        amplitude = np.array([[0., .25, 1., 4., 16.]], dtype=np.float32)
+        gray = amplitude_to_gray(amplitude, (0., 4.), LINEAR)
+        np.testing.assert_array_equal(np.rint(gray * 255), [[0., 16., 64., 255., 255.]])
+        with self.assertRaisesRegex(ValueError, 'zero lower'):
+            amplitude_to_gray(amplitude, (.25, 4.), LINEAR)
+
     def test_sqrt_display_keeps_global_scale_and_zero(self):
         from advdetect.datasets.mstar_display import SQRT, amplitude_to_gray
         # A quiet chip must stay darker than a bright chip: no per-image scaling.

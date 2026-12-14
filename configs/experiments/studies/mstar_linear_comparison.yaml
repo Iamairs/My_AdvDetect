@@ -1,0 +1,20 @@
+output_root: outputs/mstar_linear_comparison
+raw_root: F:/Dataset/MSTAR/MSTAR_binary/dataset/soc/raw
+sqrt_root: data/mstar_soc_sqrt_v3
+linear_root: data/mstar_soc_linear_v1
+linear_version: mstar_soc_linear_v1_20261214
+seed: 20261103
+epochs: 60
+training_device: cuda
+models:
+  resnet18: configs/models/mstar/mstar_resnet18_v3_augmented.yaml
+  vgg19: configs/models/mstar/mstar_vgg19_v3_augmented.yaml
+evaluation:
+  base_config: configs/experiments/studies/sar_benchmark/mstar_v3_swin_vgg19_detector_comparison.yaml
+  device: cuda
+  batch_size: 16
+  lr_hidden_dim: 512
+  methods: [CSRD, FS, MD, LR, MSP, ED]
+  conditions: [fgsm_4_255, fgsm_8_255, pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+  # Optional existing, read-only benchmark archives indexed by variant then backbone.
+  archives: {}
