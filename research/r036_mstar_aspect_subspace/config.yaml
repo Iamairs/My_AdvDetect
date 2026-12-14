@@ -1,0 +1,21 @@
+output_dir: outputs/mstar_aspect_subspace_20261215
+feature_run: outputs/mstar_csrd_selection_rules/20261206_210835_mstar-csrd-selection-rules_e1fd97
+frozen_score_manifest: outputs/mstar_csrd_predicted_class_20261214/manifest.json
+archive_baselines: outputs/mstar_baselines_six_attacks/20261208_214720_mstar-baselines-six-attacks_429e15
+raw_root: F:/Dataset/MSTAR/MSTAR_binary/dataset/soc/raw
+dataset_root: data/mstar_soc_sqrt_v3
+models:
+  resnet18: ResNet18
+  mobilenet_v1: MobileNetV1
+  vit_tiny_patch16: ViT-Tiny/16
+reference_count: 32
+pca_rank: 3
+angle_grid: 5
+parallel_sigma: 2.0
+retrieval_count: 7
+seed: 5721
+target_fpr: 0.05
+batch_size: 32
+held_out_sectors: [[0, 90], [90, 180], [180, 270], [270, 360]]
+standard_conditions: [pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+extended_conditions: [fgsm_4_255, fgsm_8_255, bim_4_255, bim_8_255, cw, deepfool]
