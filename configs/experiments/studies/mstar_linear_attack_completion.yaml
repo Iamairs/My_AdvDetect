@@ -1,5 +1,7 @@
 study_config: configs/experiments/studies/mstar_linear_comparison.yaml
 cache_root: F:/Dataset/AdversarialAttack/attacks/mstar_linear_comparison
+journal_name: attack_completion_100steps
+reuse_journal: outputs/mstar_linear_comparison/attack_completion.json
 seed: 42
 device: cuda
 cpu_threads: 4
@@ -7,6 +9,9 @@ epsilon_pixels: [4, 8]
 batch_sizes:
   resnet18: 32
   vgg19: 16
+autoattack_batch_sizes:
+  resnet18: 64
+  vgg19: 32
 variants: [linear, sqrt]
 models: [resnet18, vgg19]
 attacks:
@@ -26,6 +31,7 @@ attacks:
     norm: Linf
     epsilon: 0.03137254901960784
     version: standard
+    steps: 100
     n_classes: 10
     seed: 42
     verbose: false

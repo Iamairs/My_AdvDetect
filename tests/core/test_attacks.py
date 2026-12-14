@@ -42,6 +42,15 @@ class ProtocolTests(unittest.TestCase):
         attack = build_attack(model, {"name": "autoattack", "epsilon": 8/255, "seed": 42})
         self.assertIsInstance(attack, torchattacks.AutoAttack)
         self.assertEqual([type(a).__name__ for a in attack._autoattack.attacks], ["APGD", "APGDT", "FAB", "Square"])
+        self.assertEqual([a.steps for a in attack._autoattack.attacks[:3]], [10, 10, 10])
+
+    def test_autoattack_honors_explicit_steps_for_all_iterative_components(self):
+        model = nn.Sequential(nn.Flatten(), nn.Linear(4, 10))
+        attack = build_attack(model, {"name": "autoattack", "epsilon": 8/255, "seed": 42, "steps": 100})
+        self.assertEqual([a.steps for a in attack._autoattack.attacks[:3]], [100, 100, 100])
+        self.assertEqual(attack._autoattack.attacks[3].n_queries, 5000)
+        with self.assertRaisesRegex(ValueError, "positive component steps"):
+            build_attack(model, {"name": "autoattack", "epsilon": 8/255, "steps": 0})
 
 
 if __name__=="__main__":unittest.main()

@@ -27,7 +27,7 @@ def run(config, smoke):
     cache.mkdir(parents=True, exist_ok=True)
     # A separate journal keeps small timing pilots out of the final archives.
     suffix = "_smoke" if smoke else ""
-    journal_path = output / f"attack_completion{suffix}.json"
+    journal_path = output / f"{config.get('journal_name', 'attack_completion')}{suffix}.json"
     generator = ROOT / "scripts/studies/sar_benchmark/generate_standard_attacks.py"
     trained = {
         name: {variant: output / f"train_{name}_{variant}" for variant in config["variants"]}
@@ -43,7 +43,7 @@ def run(config, smoke):
         "generator_sha256": sha256_file(generator),
         "attack_factory_sha256": sha256_file(ROOT / "src/advdetect/attacks/standard/library.py"),
     }
-    with FileLock(output / f"attack_completion{suffix}.lock", timeout=0):
+    with FileLock(journal_path.with_suffix(".lock"), timeout=0):
         if journal_path.is_file():
             journal = read_json(journal_path)
             if journal["binding"] != binding:
@@ -51,7 +51,12 @@ def run(config, smoke):
         else:
             journal = {"binding": binding, "archives": {}, "status": "running"}
             write_json(journal_path, journal)
+        prior = {}
+        if not smoke and config.get("reuse_journal"):
+            prior = read_json(resolve_path(config["reuse_journal"]))["archives"]
         for attack_name, attack in config["attacks"].items():
+            if smoke and attack_name != "autoattack":
+                continue
             for variant in config["variants"]:
                 for name in config["models"]:
                     token = f"{variant}/{name}/{attack_name}"
@@ -60,11 +65,19 @@ def run(config, smoke):
                         "checkpoints": {name: checkpoints[f"{variant}/{name}"]},
                         "attacks": [attack], "epsilon_pixels": config["epsilon_pixels"],
                         "seed": config["seed"], "device": config["device"],
-                        "cpu_threads": config["cpu_threads"], "batch_size": config["batch_sizes"][name],
+                        "cpu_threads": config["cpu_threads"],
+                        "batch_size": (config["autoattack_batch_sizes"][name] if attack_name == "autoattack"
+                                       else config["batch_sizes"][name]),
                         "output_root": str(cache / ("smoke" if smoke else "full") / token),
                     }
                     if smoke:
-                        attack_config["limit"] = config["batch_sizes"][name]
+                        attack_config["limit"] = attack_config["batch_size"]
+                    if token not in journal["archives"] and token in prior:
+                        previous = resolve_path(prior[token])
+                        if (load_config(previous / "config.yaml") == attack_config
+                                and read_json(previous / "metadata.json")["status"] == "complete"):
+                            journal["archives"][token] = str(previous)
+                            write_json(journal_path, journal)
                     if token not in journal["archives"]:
                         available = shutil.disk_usage(cache).free
                         needed = (attack_config.get("limit", 2425) * 128 * 128 * 4
@@ -118,7 +131,7 @@ def run(config, smoke):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="configs/experiments/studies/mstar_linear_attack_completion.yaml")
-    parser.add_argument("--smoke", action="store_true", help="Time one batch per classifier and condition.")
+    parser.add_argument("--smoke", action="store_true", help="Time one AutoAttack batch per classifier and budget.")
     args = parser.parse_args()
     run(load_config(args.config), args.smoke)
 

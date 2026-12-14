@@ -54,7 +54,16 @@ def build_attack(model, config: dict):
     if name == "autoattack":
         if config.get("version", "standard") != "standard":
             raise ValueError("Use AutoAttack standard for the initial reproduction")
-        return torchattacks.AutoAttack(model, norm="Linf", eps=epsilon,
-                                      version="standard", n_classes=int(config.get("n_classes", 10)),
-                                      seed=int(config.get("seed", 42)), verbose=bool(config.get("verbose", False)))
+        attack = torchattacks.AutoAttack(model, norm="Linf", eps=epsilon,
+                                        version="standard", n_classes=int(config.get("n_classes", 10)),
+                                        seed=int(config.get("seed", 42)), verbose=bool(config.get("verbose", False)))
+        if "steps" in config:
+            steps = int(config["steps"])
+            if steps < 1:
+                raise ValueError("AutoAttack requires positive component steps")
+            # torchattacks 3.5.1 constructs APGD, APGDT and FAB with 10 steps.
+            # Keep legacy defaults unless the experiment explicitly sets steps.
+            for component in attack._autoattack.attacks[:3]:
+                component.steps = steps
+        return attack
     raise ValueError(f"Unknown standard attack: {name}")
