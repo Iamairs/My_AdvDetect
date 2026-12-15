@@ -66,8 +66,10 @@ def capture_part(model, taps, images, device):
     return logits.argmax(1), [f.numpy() for f in features]
 
 
-def run(model_name, run_config, baseline, device):
-    stage = BENCHMARK / run_config["stage"]
+def run(model_name, run_config, baseline, device, benchmark=None, destination=None):
+    benchmark = BENCHMARK if benchmark is None else Path(benchmark)
+    destination = DEST if destination is None else Path(destination)
+    stage = benchmark / run_config["stage"]
     config = read(stage / "evaluation_config.json")
     assert config["model"] == model_name and config["variant"] == "linear"
     checkpoint = Path(config["checkpoint"])
@@ -174,9 +176,9 @@ def run(model_name, run_config, baseline, device):
         stored.update(
             {f"{role}_{method}": values[method] for role, values in scores.items()}
         )
-    np.savez_compressed(DEST / f"{model_name}_scores.npz", **stored)
+    np.savez_compressed(destination / f"{model_name}_scores.npz", **stored)
     save(
-        DEST / f"{model_name}_binding.json",
+        destination / f"{model_name}_binding.json",
         dict(
             stage=run_config["stage"],
             dataset_sha256=dataset_hash,

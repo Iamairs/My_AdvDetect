@@ -1,0 +1,12 @@
+output_root: outputs/20261215_mstar_linear_backbone_attacks
+linear_root: data/mstar_soc_linear_v1
+sqrt_root: data/mstar_soc_sqrt_v3
+seed: 20261103
+evaluation:
+  base_config: configs/experiments/studies/sar_benchmark/mstar_v3_swin_vgg19_detector_comparison.yaml
+  device: cuda
+  batch_size: 16
+  lr_hidden_dim: 512
+  methods: [CSRD, FS, LID, MD, LR, DoFA, MSP, ED]
+  conditions: [fgsm_4_255, fgsm_8_255, pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+  archives: {}

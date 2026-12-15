@@ -14,14 +14,20 @@ def render_report(output):
     with (output / "clean_detection.csv").open(encoding="utf-8", newline="") as stream:
         clean = [row for row in csv.DictReader(stream) if row["class_name"] == "ALL"]
     methods = [
-        name for name in ["CSRD", "FS", "LID", "MD", "LR", "DoFA", "MSP", "ED"]
+        name for name in ["CSRD", "FS", "LID", "MD", "LR", "DoFA", "MSP", "ED",
+                          "Aspect-Subspace", "Aspect-Distance"]
         if any(row["method"] == name and row["status"] == "complete" for row in rows)
     ]
     variants = {"linear": "线性", "sqrt": "平方根"}
+    backbones = list(dict.fromkeys(row["backbone"] for row in rows))
+    group_count = len({(row["backbone"], row["variant"]) for row in rows})
+    title = ("MSTAR 线性与平方根映射的攻击及检测对比"
+             if any(row["variant"] == "sqrt" for row in rows)
+             else "MSTAR 线性灰度分类器的攻击与检测对比")
     text = [
-        "# MSTAR 线性与平方根映射的攻击及检测对比",
+        f"# {title}",
         "",
-        "四组模型均采用本轮独立训练的权重、128×128 单通道输入和相同 2,425 张测试图。"
+        f"{group_count} 组模型采用归档权重、128×128 单通道输入和相同 2,425 张测试图。"
         "扰动预算按各自灰度输入的 [0,1] 尺度定义。相同预算对应各自映射后的像素变化，"
         "不能解释为原始物理幅度扰动完全相同。",
         "",
@@ -48,7 +54,7 @@ def render_report(output):
         f"| {row['backbone']} | {variants[row['variant']]} | {row['method']} | {percent(row['test_fpr'])} |"
         for row in clean
     ]
-    for backbone in ("resnet18", "vgg19"):
+    for backbone in backbones:
         for budget in (4, 8):
             for attack in ("fgsm", "pgd", "autoattack"):
                 condition = f"{attack}_{budget}_255"
@@ -58,6 +64,8 @@ def render_report(output):
                     "|---|---|---:|---:|---:|---:|---:|",
                 ]
                 for variant in variants:
+                    if not any(row["backbone"] == backbone and row["variant"] == variant for row in rows):
+                        continue
                     for method in methods:
                         row = next((row for row in rows if
                                     (row["backbone"], row["variant"], row["condition"], row["method"])
@@ -71,6 +79,9 @@ def render_report(output):
                         )]
                         text.append(f"| {variants[variant]} | {method} | {row['num_successful_attacks']} | "
                                     + " | ".join(values) + " |")
+    if "Aspect-Subspace" in methods:
+        text += ["", "方位方法使用切片对应的 Phoenix 头部 TargetAz，参考库只使用训练图，"
+                 "按预测类别选择参考。层位、参考数量及局部方向参数沿用正常图阶段的固定配置。"]
     path = output / "对抗检测对比.md"
     path.write_text("\n".join(text) + "\n", encoding="utf-8")
     return path

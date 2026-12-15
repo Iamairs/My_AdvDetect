@@ -23,6 +23,14 @@ from scripts.studies.mstar_render_comparison.report import render_report
 def run(config, smoke):
     study = load_config(config["study_config"])
     output = resolve_path(study["output_root"])
+    output.mkdir(parents=True, exist_ok=True)
+    trained_root = resolve_path(config.get("trained_root", study["output_root"]))
+    if trained_root != output:
+        source_split = (trained_root / "validation_split.json").read_bytes()
+        target_split = output / "validation_split.json"
+        if target_split.is_file() and target_split.read_bytes() != source_split:
+            raise ValueError("Output directory contains a different validation split")
+        target_split.write_bytes(source_split)
     cache = resolve_path(config["cache_root"])
     cache.mkdir(parents=True, exist_ok=True)
     # A separate journal keeps small timing pilots out of the final archives.
@@ -30,7 +38,7 @@ def run(config, smoke):
     journal_path = output / f"{config.get('journal_name', 'attack_completion')}{suffix}.json"
     generator = ROOT / "scripts/studies/sar_benchmark/generate_standard_attacks.py"
     trained = {
-        name: {variant: output / f"train_{name}_{variant}" for variant in config["variants"]}
+        name: {variant: trained_root / f"train_{name}_{variant}" for variant in config["variants"]}
         for name in config["models"]
     }
     checkpoints = {
@@ -43,6 +51,20 @@ def run(config, smoke):
         "generator_sha256": sha256_file(generator),
         "attack_factory_sha256": sha256_file(ROOT / "src/advdetect/attacks/standard/library.py"),
     }
+    if config.get("postprocess"):
+        binding["postprocess_sha256"] = sha256_file(resolve_path(config["postprocess"]))
+        binding["aspect_config_snapshot"] = load_config(config["aspect_config"])
+        binding["postprocess_sources_sha256"] = {
+            relative: sha256_file(ROOT / relative) for relative in (
+                "research/r036_mstar_aspect_subspace/replay_linear.py",
+                "research/r036_mstar_aspect_subspace/evaluate_aspect.py",
+                "research/r036_mstar_aspect_subspace/prepare_features.py",
+            )
+        }
+        binding["baseline_sha256"] = {
+            config[key]: sha256_file(resolve_path(config[key]))
+            for key in ("baseline_results", "baseline_clean")
+        }
     with FileLock(journal_path.with_suffix(".lock"), timeout=0):
         if journal_path.is_file():
             journal = read_json(journal_path)
@@ -105,7 +127,8 @@ def run(config, smoke):
                         raise RuntimeError(f"Attack generation failed for {token}; see {directory / 'generation.log'}")
                     print(f"完成 {token}", flush=True)
             # Score the inexpensive conditions before beginning AutoAttack.
-            if not smoke:
+            if not smoke and (config.get("evaluation_after_each_attack", True)
+                              or attack_name == list(config["attacks"])[-1]):
                 current = copy.deepcopy(study)
                 current["evaluation"]["archives"] = {
                     variant: {
@@ -122,6 +145,12 @@ def run(config, smoke):
                 )
                 write_json(output / "attack_evaluation_config.json", current)
                 print(f"结果表 {render_report(output)}", flush=True)
+        if not smoke and config.get("postprocess"):
+            subprocess.run(
+                [sys.executable, "-u", str(resolve_path(config["postprocess"])),
+                 "--journal", str(journal_path)],
+                cwd=ROOT, check=True,
+            )
         journal.update(status="complete")
         journal.pop("failed_group", None)
         write_json(journal_path, journal)

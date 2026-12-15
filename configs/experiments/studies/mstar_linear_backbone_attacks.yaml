@@ -1,0 +1,23 @@
+extends: mstar_linear_attack_completion.yaml
+study_config: configs/experiments/studies/mstar_linear_backbone_extension.yaml
+cache_root: F:/Dataset/AdversarialAttack/attacks/mstar_linear_backbone_extension
+reuse_journal: null
+journal_name: attack_completion_100steps
+models: [mobilenet_v1, vit_tiny_patch16]
+variants: [linear]
+trained_root: outputs/mstar_linear_backbone_extension
+batch_sizes:
+  mobilenet_v1: 32
+  vit_tiny_patch16: 16
+autoattack_batch_sizes:
+  mobilenet_v1: 32
+  vit_tiny_patch16: 16
+evaluation_after_each_attack: false
+postprocess: scripts/studies/mstar_render_comparison/finalize_backbone_extension.py
+aspect_config: research/r036_mstar_aspect_subspace/config.yaml
+aspect_taps:
+  mobilenet_v1: ['8', '32', '80']
+  vit_tiny_patch16: [blocks.0, blocks.8, blocks.11]
+baseline_results: outputs/mstar_linear_aspect_replay/逐攻击对比.csv
+baseline_clean: outputs/mstar_linear_comparison/clean_detection.csv
+baseline_aspect_root: outputs/mstar_linear_aspect_replay
