@@ -1,0 +1,34 @@
+output_dir: outputs/20261216_mstar_aspect_kernel_weighting
+metadata: outputs/mstar_aspect_subspace_20261215/角度元数据.json
+split_seed: 20261216
+target_fpr: 0.05
+reference_count: 32
+subspace_rank: 3
+parallel_sigma: 2
+angle_grid_degrees: 5
+kernel_bandwidth_degrees: [10, 20, 40]
+shuffle_sign_seeds: [101, 202, 303]
+conditions:
+  - fgsm_4_255
+  - fgsm_8_255
+  - pgd_4_255
+  - pgd_8_255
+  - autoattack_4_255
+  - autoattack_8_255
+models:
+  resnet18:
+    benchmark: outputs/mstar_linear_comparison
+    stage: detect_resnet18_linear_5cd5a1c2
+    taps: [layer1.0, layer2.1, layer4.1]
+  vgg19:
+    benchmark: outputs/mstar_linear_comparison
+    stage: detect_vgg19_linear_2960be64
+    taps: [features.9, features.18, features.36]
+  mobilenet_v1:
+    benchmark: outputs/20261215_mstar_linear_backbone_attacks
+    stage: detect_mobilenet_v1_linear_6816ed59
+    taps: ['8', '32', '80']
+  vit_tiny_patch16:
+    benchmark: outputs/20261215_mstar_linear_backbone_attacks
+    stage: detect_vit_tiny_patch16_linear_d7b368cf
+    taps: [blocks.0, blocks.8, blocks.11]

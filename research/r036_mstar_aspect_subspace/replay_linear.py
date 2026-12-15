@@ -117,6 +117,7 @@ def run(
     destination=None,
     *,
     seeds=(),
+    features_output=None,
 ):
     benchmark = BENCHMARK if benchmark is None else Path(benchmark)
     destination = DEST if destination is None else Path(destination)
@@ -175,8 +176,25 @@ def run(
         print(model_name, condition, flush=True)
 
     coords = pca_coordinates(
-        data, np.arange(len(train_labels)), roles=["cal", "normal", *conditions]
+        data,
+        np.arange(len(train_labels)),
+        roles=["cal", "normal", *conditions],
     )
+    if features_output is not None:
+        feature_path = Path(features_output)
+        feature_path.parent.mkdir(parents=True, exist_ok=True)
+        feature_archive = dict(coords)
+        feature_archive.update(
+            train_y=train_labels.numpy(),
+            normal_y=labels.numpy(),
+            train_angle=angle["train"],
+            cal_angle=angle["cal"],
+            normal_angle=angle["normal"],
+            test_paths=np.array([row["path"] for row in test_rows]),
+        )
+        for role, prediction in predictions.items():
+            feature_archive[f"{role}_prediction"] = prediction
+        np.savez_compressed(feature_path, **feature_archive)
     library = Reference(coords["train"], train_labels.numpy(), angle["train"])
     scores = score_variants(library, coords, predictions, angle, conditions, seeds)
     y = labels.numpy()
