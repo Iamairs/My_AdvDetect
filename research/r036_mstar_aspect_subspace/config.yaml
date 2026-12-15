@@ -58,3 +58,13 @@ linear_clean_extension:
 linear_ablation:
   output_dir: outputs/20261215_mstar_linear_aspect_ablation
   seeds: [101, 202, 303, 404, 505, 606, 707, 808, 909, 1010]
+  backbone_extension:
+    output_dir: outputs/20261215_mstar_linear_aspect_ablation_extension
+    benchmark: outputs/20261215_mstar_linear_backbone_attacks
+    runs:
+      mobilenet_v1:
+        stage: detect_mobilenet_v1_linear_6816ed59
+        taps: ['8', '32', '80']
+      vit_tiny_patch16:
+        stage: detect_vit_tiny_patch16_linear_d7b368cf
+        taps: [blocks.0, blocks.8, blocks.11]

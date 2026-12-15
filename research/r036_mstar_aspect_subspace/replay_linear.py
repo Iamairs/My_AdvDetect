@@ -232,15 +232,15 @@ def run(
     return rows
 
 
-def main(destination=DEST, seeds=()):
+def main(destination=DEST, seeds=(), *, benchmark=BENCHMARK, runs=SETTINGS["runs"]):
     destination.mkdir(parents=True, exist_ok=True)
-    table = pd.read_csv(BENCHMARK / "completed_detection.csv")
+    table = pd.read_csv(benchmark / "completed_detection.csv")
     table = table[(table.variant == "linear") & (table.status == "complete")]
     torch.set_num_threads(4)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     results = []
     with threadpool_limits(limits=2):
-        for model_name, config in SETTINGS["runs"].items():
+        for model_name, config in runs.items():
             base = table[table.backbone == model_name]
             results.extend(
                 run(
@@ -248,11 +248,19 @@ def main(destination=DEST, seeds=()):
                     config,
                     base,
                     device,
+                    benchmark=benchmark,
                     destination=destination,
                     seeds=seeds,
                 )
             )
-    together = pd.concat([table, pd.DataFrame(results)], ignore_index=True)
+    replayed = pd.DataFrame(results)
+    keys = ["backbone", "condition", "method"]
+    archived = table.set_index(keys)
+    existing = replayed.set_index(keys).index
+    together = pd.concat(
+        [archived[~archived.index.isin(existing)].reset_index(), replayed],
+        ignore_index=True,
+    )
     together.to_csv(destination / "逐攻击对比.csv", index=False, encoding="utf-8-sig")
     together.groupby(["backbone", "method"], as_index=False)[
         [
@@ -268,7 +276,20 @@ def main(destination=DEST, seeds=()):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ablation", action="store_true")
-    if parser.parse_args().ablation:
+    parser.add_argument("--ablation-extension", action="store_true")
+    args = parser.parse_args()
+    if args.ablation and args.ablation_extension:
+        parser.error("choose one ablation run")
+    if args.ablation_extension:
+        ablation = CFG["linear_ablation"]
+        extension = ablation["backbone_extension"]
+        main(
+            ROOT / extension["output_dir"],
+            ablation["seeds"],
+            benchmark=ROOT / extension["benchmark"],
+            runs=extension["runs"],
+        )
+    elif args.ablation:
         ablation = CFG["linear_ablation"]
         main(ROOT / ablation["output_dir"], ablation["seeds"])
     else:
