@@ -68,3 +68,7 @@ linear_ablation:
       vit_tiny_patch16:
         stage: detect_vit_tiny_patch16_linear_d7b368cf
         taps: [blocks.0, blocks.8, blocks.11]
+parallel_diagnosis:
+  output_dir: outputs/20261215_方位子空间平行项诊断
+  bootstrap_seed: 31897
+  bootstrap_repetitions: 1000
