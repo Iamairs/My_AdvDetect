@@ -14,10 +14,13 @@ CSRD从保存的PCA与参考索引重建参考矩阵和QP，不重新挑参考�
 $pythonExe = 'E:\Environment\Anaconda\envs\cv_env\python.exe'
 & $pythonExe -X utf8 -u research/r039_cw_deepfool_detectors/run.py --pilot
 & $pythonExe -X utf8 -u research/r039_cw_deepfool_detectors/run.py
+& $pythonExe -X utf8 research/r039_cw_deepfool_detectors/summarize.py
 ```
 
 相同命令可续跑，已核验的评分批次自动跳过。`--models resnet18 vgg19`仅运行指定分类器，之后不带此参数可补齐其他模型。配置或源代码变更须使用新的输出目录，不删除绑定文件来绕过核验。
 
 结果根目录：`outputs/20261216_aspect_cw_deepfool_detectors/`。指标为`metrics.csv` / `metrics.json`，表格为`实验记录.md`，状态为`progress.json`。各模型目录保存阈值、恢复核验、数值差异和逐批分数；不复制大体积攻击图。
+
+全部完成后执行`summarize.py`，核验72组覆盖、统一分母、500张正常校准、两攻击共用阈值、方位子空间指标与r038一致性及指标范围，生成红蓝标记AUROC前两名的`检测性能汇总.md`和`completion_audit.json`。
 
 AUROC同时记录全攻击输出、仅攻击侧筛成功、双方均筛选三种口径；表格明确列出口径。检出率分母为原图正确且攻击后错分的图。LID、DoFA的训练侧PGD拟合不使用本轮测试攻击；DoFA为项目既有MSTAR适配，不能称为原论文完整预算复现。
