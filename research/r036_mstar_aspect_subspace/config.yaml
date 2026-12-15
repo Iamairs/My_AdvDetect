@@ -46,3 +46,12 @@ linear_replay:
     vgg19:
       stage: detect_vgg19_linear_2960be64
       taps: [features.9, features.18, features.36]
+linear_clean_extension:
+  output_dir: outputs/mstar_linear_backbone_extension
+  benchmark: outputs/mstar_linear_comparison
+  template_stage: detect_resnet18_linear_5cd5a1c2
+  dataset_root: data/mstar_soc_linear_v1
+  methods: [CSRD, FS, MD, LR, MSP, ED]
+  taps:
+    mobilenet_v1: ['8', '32', '80']
+    vit_tiny_patch16: [blocks.0, blocks.8, blocks.11]
