@@ -32,3 +32,6 @@ sweep:
   rank_extension:
     output_dir: outputs/mstar_aspect_sweep_r9_20261215
     ranks: [0, 1, 3, 5, 7, 9]
+  parallel_extension:
+    output_dir: outputs/mstar_aspect_sweep_parallel_20261215
+    sigmas: [0, 1, 2, 3, inf]

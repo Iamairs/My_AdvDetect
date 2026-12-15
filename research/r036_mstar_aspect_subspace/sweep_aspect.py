@@ -51,7 +51,9 @@ def make_splits(labels, scenes):
     return splits
 
 
-def score_model(source, train_angle, test_angle):
+def score_model(source, train_angle, test_angle, *, ranks=None, parallel_sigmas=None):
+    ranks = RANKS if ranks is None else ranks
+    sigmas = [CFG["parallel_sigma"]] if parallel_sigmas is None else parallel_sigmas
     coords = pca_coordinates(source, np.arange(len(train_angle)))
     train = coords["train"]
     labels = source["train_y"]
@@ -84,7 +86,7 @@ def score_model(source, train_angle, test_angle):
                 refs = features[rows]
                 mean = refs.mean(0)
                 _, singular, axes = np.linalg.svd(refs - mean, full_matrices=False)
-                rank = max(RANKS)
+                rank = max(ranks)
                 banks[c, k].append(
                     (mean, axes[:rank], singular[:rank] / np.sqrt(k - 1), angles[rows])
                 )
@@ -96,7 +98,7 @@ def score_model(source, train_angle, test_angle):
     for role in ROLES:
         predictions = source[f"{role}_prediction"]
         x = coords[role]
-        packed = np.empty((len(x), len(COUNTS), len(RANKS)))
+        packed = np.empty((len(x), len(COUNTS), len(ranks), len(sigmas)))
         control = np.empty((len(x), len(COUNTS), len(SEEDS)))
         coverage = np.empty((len(x), len(COUNTS)))
         for c, b in np.unique(np.column_stack((predictions, bins)), axis=0):
@@ -106,18 +108,30 @@ def score_model(source, train_angle, test_angle):
                 delta = x[mask] - mean
                 total = (delta**2).sum(1)
                 q = delta @ axes.T
-                excess = np.maximum(np.abs(q) - CFG["parallel_sigma"] * sigma, 0)
-                for ri, rank in enumerate(RANKS):
+                parallel = np.abs(q)
+                for ri, rank in enumerate(ranks):
                     orthogonal = np.maximum(total - (q[:, :rank] ** 2).sum(1), 0)
-                    packed[mask, ki, ri] = (
-                        orthogonal + (excess[:, :rank] ** 2).sum(1)
-                    ) / x.shape[1]
+                    for si, multiple in enumerate(sigmas):
+                        if multiple == 0:
+                            score = total
+                        elif np.isinf(multiple):
+                            score = orthogonal
+                        else:
+                            excess = np.maximum(
+                                parallel[:, :rank] - multiple * sigma[:rank], 0
+                            )
+                            score = orthogonal + (excess**2).sum(1)
+                        packed[mask, ki, ri, si] = score / x.shape[1]
                 differences = x[mask, None, :] - shuffled[c, k][None, :, b, :]
                 control[mask, ki, :] = (differences**2).mean(2)
                 coverage[mask, ki] = circle(
                     test_angle[mask, None], reference_angles
                 ).max(1)
-        results[role] = (packed, control, coverage)
+        results[role] = (
+            packed[..., 0] if parallel_sigmas is None else packed,
+            control,
+            coverage,
+        )
     return results
 
 
