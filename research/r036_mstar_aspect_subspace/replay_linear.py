@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import argparse
+
 import numpy as np
 import pandas as pd
 import torch
@@ -66,7 +68,56 @@ def capture_part(model, taps, images, device):
     return logits.argmax(1), [f.numpy() for f in features]
 
 
-def run(model_name, run_config, baseline, device, benchmark=None, destination=None):
+def score_variants(library, coords, predictions, angle, conditions, seeds):
+    roles = ["cal", "normal", *conditions]
+
+    def project(role, mode):
+        query_angle = angle["cal"] if role == "cal" else angle["normal"]
+        return library.projection(coords[role], predictions[role], query_angle, mode)
+
+    scores = {}
+    for role in roles:
+        result = project(role, "angle")
+        scores[role] = {
+            "Aspect-Subspace": result[:, 2],
+            "Aspect-Distance": result[:, 0],
+        }
+        if seeds:
+            scores[role]["Aspect-Orthogonal"] = result[:, 1]
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        library.shuffled = {
+            c: rng.permutation(angles) for c, angles in library.a.items()
+        }
+        library.neighborhood.cache_clear()
+        dimension = coords["train"].shape[1]
+        library.random_basis = np.linalg.qr(rng.normal(size=(dimension, library.rank)))[
+            0
+        ]
+        for role in roles:
+            matched = project(role, "angle")
+            shuffled = project(role, "shuffled")
+            scores[role].update(
+                {
+                    f"Aspect-RandomOrthogonal@{seed}": matched[:, 3],
+                    f"Shuffle-Distance@{seed}": shuffled[:, 0],
+                    f"Shuffle-Subspace@{seed}": shuffled[:, 2],
+                }
+            )
+    library.neighborhood.cache_clear()
+    return scores
+
+
+def run(
+    model_name,
+    run_config,
+    baseline,
+    device,
+    benchmark=None,
+    destination=None,
+    *,
+    seeds=(),
+):
     benchmark = BENCHMARK if benchmark is None else Path(benchmark)
     destination = DEST if destination is None else Path(destination)
     stage = benchmark / run_config["stage"]
@@ -127,17 +178,7 @@ def run(model_name, run_config, baseline, device, benchmark=None, destination=No
         data, np.arange(len(train_labels)), roles=["cal", "normal", *conditions]
     )
     library = Reference(coords["train"], train_labels.numpy(), angle["train"])
-    scores = {}
-    for role in ["cal", "normal", *conditions]:
-        test_angle = angle["cal"] if role == "cal" else angle["normal"]
-        result = library.projection(
-            coords[role], predictions[role], test_angle, "angle"
-        )
-        scores[role] = {
-            "Aspect-Subspace": result[:, 2],
-            "Aspect-Distance": result[:, 0],
-        }
-    library.neighborhood.cache_clear()
+    scores = score_variants(library, coords, predictions, angle, conditions, seeds)
     y = labels.numpy()
     correct = predictions["normal"] == y
     rows = []
@@ -191,8 +232,8 @@ def run(model_name, run_config, baseline, device, benchmark=None, destination=No
     return rows
 
 
-def main():
-    DEST.mkdir(parents=True, exist_ok=True)
+def main(destination=DEST, seeds=()):
+    destination.mkdir(parents=True, exist_ok=True)
     table = pd.read_csv(BENCHMARK / "completed_detection.csv")
     table = table[(table.variant == "linear") & (table.status == "complete")]
     torch.set_num_threads(4)
@@ -201,9 +242,18 @@ def main():
     with threadpool_limits(limits=2):
         for model_name, config in SETTINGS["runs"].items():
             base = table[table.backbone == model_name]
-            results.extend(run(model_name, config, base, device))
+            results.extend(
+                run(
+                    model_name,
+                    config,
+                    base,
+                    device,
+                    destination=destination,
+                    seeds=seeds,
+                )
+            )
     together = pd.concat([table, pd.DataFrame(results)], ignore_index=True)
-    together.to_csv(DEST / "逐攻击对比.csv", index=False, encoding="utf-8-sig")
+    together.to_csv(destination / "逐攻击对比.csv", index=False, encoding="utf-8-sig")
     together.groupby(["backbone", "method"], as_index=False)[
         [
             "auroc_all_generated",
@@ -212,8 +262,14 @@ def main():
             "clean_fpr",
             "tpr_on_successful_attacks",
         ]
-    ].mean().to_csv(DEST / "平均指标.csv", index=False, encoding="utf-8-sig")
+    ].mean().to_csv(destination / "平均指标.csv", index=False, encoding="utf-8-sig")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ablation", action="store_true")
+    if parser.parse_args().ablation:
+        ablation = CFG["linear_ablation"]
+        main(ROOT / ablation["output_dir"], ablation["seeds"])
+    else:
+        main()

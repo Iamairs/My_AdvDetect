@@ -55,3 +55,6 @@ linear_clean_extension:
   taps:
     mobilenet_v1: ['8', '32', '80']
     vit_tiny_patch16: [blocks.0, blocks.8, blocks.11]
+linear_ablation:
+  output_dir: outputs/20261215_mstar_linear_aspect_ablation
+  seeds: [101, 202, 303, 404, 505, 606, 707, 808, 909, 1010]
