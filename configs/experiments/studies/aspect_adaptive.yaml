@@ -1,0 +1,46 @@
+output_root: outputs/20261215_aspect_adaptive
+cache_root: F:/Dataset/AdversarialAttack/attacks/20261215_aspect_adaptive
+device: cuda
+cpu_threads: 4
+seed: 20261215
+target_fpr: 0.05
+calibration_per_class: 50
+screen_per_class: 40
+epsilon_pixels: [4, 8]
+capture_batch_size: 32
+reference:
+  reference_count: 32
+  pca_rank: 3
+  angle_grid: 5
+  parallel_sigma: 2.0
+  seed: 5721
+attack:
+  kappa: 0.1
+  alpha_fraction: 0.25
+  profiles:
+    - {name: joint50, steps: 50, targets: 1, restarts: 1, lambdas: [0.1, 1.0, 10.0]}
+    - {name: joint100, steps: 100, targets: 3, restarts: 2, lambdas: [0.1, 1.0, 10.0]}
+  refinement:
+    max_samples: 48
+    profile: {name: joint200_alltargets, steps: 200, targets: 9, restarts: 2, lambdas: [0.1, 1.0, 10.0]}
+models:
+  resnet18:
+    benchmark: outputs/mstar_linear_comparison
+    binding: outputs/mstar_linear_aspect_replay/resnet18_binding.json
+    scores: outputs/mstar_linear_aspect_replay/resnet18_scores.npz
+    batch_size: 16
+  vgg19:
+    benchmark: outputs/mstar_linear_comparison
+    binding: outputs/mstar_linear_aspect_replay/vgg19_binding.json
+    scores: outputs/mstar_linear_aspect_replay/vgg19_scores.npz
+    batch_size: 8
+  mobilenet_v1:
+    benchmark: outputs/20261215_mstar_linear_backbone_attacks
+    binding: outputs/20261215_mstar_linear_backbone_attacks/aspect_completion/mobilenet_v1_binding.json
+    scores: outputs/20261215_mstar_linear_backbone_attacks/aspect_completion/mobilenet_v1_scores.npz
+    batch_size: 16
+  vit_tiny_patch16:
+    benchmark: outputs/20261215_mstar_linear_backbone_attacks
+    binding: outputs/20261215_mstar_linear_backbone_attacks/aspect_completion/vit_tiny_patch16_binding.json
+    scores: outputs/20261215_mstar_linear_backbone_attacks/aspect_completion/vit_tiny_patch16_scores.npz
+    batch_size: 16
