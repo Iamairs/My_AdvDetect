@@ -1,0 +1,16 @@
+frozen_output_root: outputs/20261215_aspect_adaptive
+output_root: outputs/20261215_aspect_cw_deepfool
+cache_root: F:/Dataset/AdversarialAttack/attacks/20261215_aspect_cw_deepfool
+device: cuda
+cpu_threads: 4
+seed: 20261215
+pilot_per_class: 1
+score_batch_size: 32
+models:
+  resnet18: {batch_size: 16}
+  vgg19: {batch_size: 8}
+  mobilenet_v1: {batch_size: 16}
+  vit_tiny_patch16: {batch_size: 16}
+attacks:
+  - {name: deepfool, norm: L2, steps: 50, overshoot: 0.02}
+  - {name: cw, norm: L2, steps: 1000, c: 1.0, lr: 0.01, kappa: 0.0}
