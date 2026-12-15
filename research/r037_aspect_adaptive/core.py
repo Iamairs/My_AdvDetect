@@ -101,11 +101,15 @@ def joint_attack(detector, original, labels, bins, warm_starts, tau, scale, conf
     events = []
 
     @torch.no_grad()
-    def inspect(candidate, ids, logits=None, values=None, tag=(-1, -1, -1, -1, -1)):
-        if logits is None:
-            logits, values = detector.encode(candidate)
-        prediction = logits.argmax(1)
-        scores = detector.score_coordinates(values, prediction, bins[ids])
+    def inspect(candidate, ids, tag=(-1, -1, -1, -1, -1)):
+        # Acceptance uses the same full batch geometry as the final rescore.
+        # The gradient calculation may still use a smaller active subset.
+        verification = best.clone()
+        verification[ids] = candidate
+        full_logits, full_values = detector.encode(verification)
+        full_prediction = full_logits.argmax(1)
+        full_scores = detector.score_coordinates(full_values, full_prediction, bins)
+        prediction, scores = full_prediction[ids], full_scores[ids]
         valid = (candidate - original[ids]).flatten(1).abs().amax(1).le(epsilon + 1e-6)
         valid &= candidate.flatten(1).amin(1).ge(0) & candidate.flatten(1).amax(1).le(1)
         wrong = prediction.ne(labels[ids]) & eligible[ids] & valid
@@ -140,7 +144,7 @@ def joint_attack(detector, original, labels, bins, warm_starts, tau, scale, conf
                         with torch.enable_grad():
                             x = candidate.detach().requires_grad_(True)
                             logits, values = detector.encode(x)
-                            inspect(x.detach(), active, logits.detach(), values.detach(),
+                            inspect(x.detach(), active,
                                     (profile_index, rank, weight_index, restart, step))
                             remain = ~solved[active]
                             if not remain.any() or step == profile["steps"]:
@@ -171,7 +175,11 @@ def joint_attack(detector, original, labels, bins, warm_starts, tau, scale, conf
         predicted = logits.argmax(1)
         actual = eligible & predicted.ne(labels) & scores.le(tau)
         if not torch.equal(actual, solved & eligible):
-            raise AssertionError("Stored witnesses differ from actual deployed acceptance")
+            mismatch = torch.where(actual != (solved & eligible))[0]
+            raise AssertionError(
+                f"Stored witnesses differ from full-batch acceptance: ids={mismatch.tolist()}, "
+                f"scores={scores[mismatch].tolist()}, tau={tau}"
+            )
         norm = (best - original).flatten(1).abs().amax(1)
         assert norm.max() <= epsilon + 1e-6
     return {
