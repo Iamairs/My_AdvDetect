@@ -1,5 +1,6 @@
 """Measure the separate effects of aspect matching and local projection."""
 
+import argparse
 import json
 from itertools import product
 
@@ -222,4 +223,10 @@ def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rank-extension", action="store_true")
+    if parser.parse_args().rank_extension:
+        extension = SETTINGS["rank_extension"]
+        DEST = ROOT / extension["output_dir"]
+        RANKS = extension["ranks"]
     main()

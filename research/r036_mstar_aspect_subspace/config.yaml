@@ -29,3 +29,6 @@ sweep:
   ranks: [0, 1, 3, 5]
   split_seed: 41131
   shuffle_seeds: [101, 202, 303, 404, 505, 606, 707, 808, 909, 1010]
+  rank_extension:
+    output_dir: outputs/mstar_aspect_sweep_r9_20261215
+    ranks: [0, 1, 3, 5, 7, 9]
