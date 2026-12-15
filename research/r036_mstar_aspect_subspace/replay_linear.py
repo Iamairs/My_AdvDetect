@@ -1,0 +1,217 @@
+"""Replay the fixed aspect detector on the linear-rendering archived benchmark."""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+from threadpoolctl import threadpool_limits
+
+from evaluate_aspect import CFG, ROOT, Reference, pca_coordinates
+from prepare_features import (
+    MstarClassifier,
+    capture,
+    Point,
+    read,
+    read_header,
+    save,
+    sha256_file,
+    validate_classifier_dataset,
+)
+from scripts.studies.mstar_render_comparison.evaluate import (
+    calibrate_threshold,
+    detection_metrics,
+    empirical_tpr,
+    find_archived_group,
+    read_data,
+)
+
+SETTINGS = CFG["linear_replay"]
+BENCHMARK = ROOT / SETTINGS["benchmark"]
+DEST = ROOT / SETTINGS["output_dir"]
+
+
+def metadata(root, groups):
+    manifest = read(root / "conversion_manifest.json")
+    mapped = {record["output"]: record for record in manifest["records"]}
+    raw_root = Path(CFG["raw_root"])
+    angle = {}
+    scenes = {}
+    for part, entries in groups.items():
+        records = [mapped[row["path"]] for row in entries]
+        scenes[part] = {rec["parent_scene"] for rec in records}
+        values = []
+        for rec, item in zip(records, entries, strict=True):
+            raw = raw_root / rec["source"]
+            assert rec["png_sha256"] == item["png_sha256"]
+            assert rec["source_sha256"] == sha256_file(raw)
+            header, *_ = read_header(raw)
+            assert header["ParentScene"] == rec["parent_scene"]
+            values.append(float(header["TargetAz"]) % 360)
+        angle[part] = np.array(values)
+    assert not scenes["normal"].intersection(scenes["train"] | scenes["cal"])
+    return angle
+
+
+def capture_part(model, taps, images, device):
+    batch = SETTINGS["batch_size"]
+    if torch.is_tensor(images):
+        batches = images.split(batch)
+    else:
+        batches = (
+            torch.from_numpy(images[i : i + batch].copy())
+            for i in range(0, len(images), batch)
+        )
+    logits, features = capture(model, taps, batches, device)
+    return logits.argmax(1), [f.numpy() for f in features]
+
+
+def run(model_name, run_config, baseline, device):
+    stage = BENCHMARK / run_config["stage"]
+    config = read(stage / "evaluation_config.json")
+    assert config["model"] == model_name and config["variant"] == "linear"
+    checkpoint = Path(config["checkpoint"])
+    checkpoint_hash = sha256_file(checkpoint)
+    root, classes, test, labels, test_rows = read_data({**config, "split": "test"})
+    _, train_classes, train, train_labels, train_rows = read_data(
+        {**config, "split": "train"}
+    )
+    _, val_classes, val, _, val_rows = read_data({**config, "split": "val"})
+    assert classes == train_classes == val_classes
+    cal_rows = read(stage / "split.json")["calibration"]
+    assert [val_rows[x["id"]] for x in cal_rows] == cal_rows
+    angle = metadata(root, {"train": train_rows, "cal": cal_rows, "normal": test_rows})
+    dataset_hash = sha256_file(root / "conversion_manifest.json")
+    saved_clean = np.load(stage / "clean_scores.npz")
+    np.testing.assert_array_equal(saved_clean["labels"], labels.numpy())
+    params = torch.load(checkpoint, map_location="cpu", weights_only=True)
+    validate_classifier_dataset(params, root)
+    model = MstarClassifier(params).eval().requires_grad_(False).to(device)
+    assert model.classes == classes
+    taps = [Point(path, "fixed") for path in run_config["taps"]]
+    data = {}
+    predictions = {}
+    conditions = config["conditions"]
+    hashes = {}
+
+    def add(role, imgs):
+        pred, feature = capture_part(model, taps, imgs, device)
+        predictions[role] = pred
+        data.update({f"{role}_{i}": feat for i, feat in enumerate(feature)})
+
+    add("train", train)
+    add("cal", val[[x["id"] for x in cal_rows]])
+    add("normal", test)
+    np.testing.assert_array_equal(predictions["normal"], saved_clean["predictions"])
+    for condition in conditions:
+        pair, reason = find_archived_group(
+            config, condition, dataset_hash, checkpoint_hash, classes, test_rows
+        )
+        if pair is None:
+            raise ValueError(f"{model_name}/{condition}: {reason}")
+        images, provenance = pair
+        with np.load(provenance) as check:
+            np.testing.assert_array_equal(check["sample_ids"], np.arange(len(labels)))
+            np.testing.assert_array_equal(check["labels"], labels.numpy())
+        hashes[condition] = read(images.with_name("manifest.json"))["adv_sha256"]
+        add(condition, np.load(images, mmap_mode="r"))
+        with np.load(stage / f"{condition}_scores.npz") as saved_attack:
+            np.testing.assert_array_equal(
+                predictions[condition], saved_attack["predictions"]
+            )
+        print(model_name, condition, flush=True)
+
+    coords = pca_coordinates(
+        data, np.arange(len(train_labels)), roles=["cal", "normal", *conditions]
+    )
+    library = Reference(coords["train"], train_labels.numpy(), angle["train"])
+    scores = {}
+    for role in ["cal", "normal", *conditions]:
+        test_angle = angle["cal"] if role == "cal" else angle["normal"]
+        result = library.projection(
+            coords[role], predictions[role], test_angle, "angle"
+        )
+        scores[role] = {
+            "Aspect-Subspace": result[:, 2],
+            "Aspect-Distance": result[:, 0],
+        }
+    library.neighborhood.cache_clear()
+    y = labels.numpy()
+    correct = predictions["normal"] == y
+    rows = []
+    stored = {}
+    for method, cal_score in scores["cal"].items():
+        calibration = calibrate_threshold(cal_score, config["target_fpr"])
+        clean = scores["normal"][method]
+        for role in conditions:
+            adv = scores[role][method]
+            success = correct & (predictions[role] != y)
+            archived = baseline[baseline.condition == role]
+            assert set(archived.num_successful_attacks) == {int(success.sum())}
+            assert set(archived.num_clean_correct) == {int(correct.sum())}
+            rows.append(
+                dict(
+                    backbone=model_name,
+                    variant="linear",
+                    condition=role,
+                    method=method,
+                    status="complete",
+                    reason="",
+                    tpr_all=float((adv > calibration["threshold"]).mean()),
+                    tpr_at_empirical_test_fpr=empirical_tpr(
+                        clean[correct], adv[success], config["target_fpr"]
+                    ),
+                    **detection_metrics(
+                        clean,
+                        adv,
+                        predictions["normal"],
+                        predictions[role],
+                        y,
+                        calibration,
+                    ),
+                )
+            )
+        stored.update(
+            {f"{role}_{method}": values[method] for role, values in scores.items()}
+        )
+    np.savez_compressed(DEST / f"{model_name}_scores.npz", **stored)
+    save(
+        DEST / f"{model_name}_binding.json",
+        dict(
+            stage=run_config["stage"],
+            dataset_sha256=dataset_hash,
+            checkpoint_sha256=checkpoint_hash,
+            taps=run_config["taps"],
+            cache_sha256=hashes,
+            cal=cal_rows,
+        ),
+    )
+    return rows
+
+
+def main():
+    DEST.mkdir(parents=True, exist_ok=True)
+    table = pd.read_csv(BENCHMARK / "completed_detection.csv")
+    table = table[(table.variant == "linear") & (table.status == "complete")]
+    torch.set_num_threads(4)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    results = []
+    with threadpool_limits(limits=2):
+        for model_name, config in SETTINGS["runs"].items():
+            base = table[table.backbone == model_name]
+            results.extend(run(model_name, config, base, device))
+    together = pd.concat([table, pd.DataFrame(results)], ignore_index=True)
+    together.to_csv(DEST / "逐攻击对比.csv", index=False, encoding="utf-8-sig")
+    together.groupby(["backbone", "method"], as_index=False)[
+        [
+            "auroc_all_generated",
+            "auroc_paper_protocol",
+            "tpr_at_empirical_test_fpr",
+            "clean_fpr",
+            "tpr_on_successful_attacks",
+        ]
+    ].mean().to_csv(DEST / "平均指标.csv", index=False, encoding="utf-8-sig")
+
+
+if __name__ == "__main__":
+    main()

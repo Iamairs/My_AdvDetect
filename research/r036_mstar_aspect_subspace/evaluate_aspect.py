@@ -33,8 +33,8 @@ def circle(a, b):
     return np.abs((np.asarray(a) - np.asarray(b) + 180) % 360 - 180)
 
 
-def pca_coordinates(source, train_ids):
-    encoded = {r: [] for r in ["train", *ROLES]}
+def pca_coordinates(source, train_ids, roles=ROLES):
+    encoded = {r: [] for r in ["train", *roles]}
     for l in range(3):
         t = source[f"train_{l}"][train_ids].astype(float)
         mu = t.mean(0)

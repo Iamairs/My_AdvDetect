@@ -35,3 +35,14 @@ sweep:
   parallel_extension:
     output_dir: outputs/mstar_aspect_sweep_parallel_20261215
     sigmas: [0, 1, 2, 3, inf]
+linear_replay:
+  benchmark: outputs/mstar_linear_comparison
+  output_dir: outputs/mstar_linear_aspect_replay
+  batch_size: 32
+  runs:
+    resnet18:
+      stage: detect_resnet18_linear_5cd5a1c2
+      taps: [layer1.0, layer2.1, layer4.1]
+    vgg19:
+      stage: detect_vgg19_linear_2960be64
+      taps: [features.9, features.18, features.36]
