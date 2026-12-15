@@ -1,0 +1,7 @@
+study_config: configs/experiments/studies/mstar_linear_comparison.yaml
+archive_journal: outputs/mstar_linear_comparison/attack_completion_100steps.json
+methods: [LID, DoFA]
+models: [resnet18, vgg19]
+variants: [linear, sqrt]
+batch_size: 16
+device: cuda

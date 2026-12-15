@@ -23,6 +23,7 @@ from scripts.studies.sar_benchmark.evaluate_detectors import empirical_tpr, fit_
 from scripts.studies.mstar_render_comparison.run import read_json, run_stage, write_csv, write_json
 
 CLEAN_FIT_METHODS = {"CSRD", "FS", "MD", "LR", "MSP", "ED"}
+SUPERVISED_FIT_METHODS = {"LID", "DoFA"}
 
 
 def find_archived_group(config, token, dataset_hash, checkpoint_hash, classes, entries):
@@ -75,14 +76,14 @@ def clean_metrics(classes, labels, val_scores, test_scores, calibrations):
 
 def evaluate(config, output):
     methods = config["methods"]
-    if not methods or not set(methods) <= CLEAN_FIT_METHODS:
-        raise ValueError("此实验只拟合正常样本即可训练的检测器")
+    if not methods or not set(methods) <= CLEAN_FIT_METHODS | SUPERVISED_FIT_METHODS:
+        raise ValueError("检测器名称不受此评价入口支持")
     torch.set_num_threads(config["cpu_threads"])
     device = choose_device(config["device"])
     seed = config["seed"]
     seed_everything(seed)
     root, classes, test, test_labels, entries = read_data({**config, "split": "test"})
-    _, train_classes, train, train_labels, _ = read_data({**config, "split": "train"})
+    _, train_classes, train, train_labels, train_entries = read_data({**config, "split": "train"})
     _, val_classes, val, val_labels, val_entries = read_data({**config, "split": "val"})
     if classes != train_classes or classes != val_classes:
         raise ValueError("分类标签顺序不一致")
@@ -103,6 +104,21 @@ def evaluate(config, output):
     view = FeatureView(model, config["features"][config["model"]]).eval()
     fitted = fit_detectors(view, (train.to(device), train_labels, val[selection].to(device), val_labels[selection]),
                            config, output)
+    if set(methods) & SUPERVISED_FIT_METHODS:
+        state = torch.load(output / "detectors.pt", map_location="cpu", weights_only=True)
+        fit_ids = state["supervised_fit_ids"].tolist()
+        used = {
+            "fit_attack": load_config(config["supervised_fit_attack"])["attack"],
+            "fit_requested": config["supervised_fit_size"],
+            "fit_successful_pairs": [train_entries[i] for i in fit_ids],
+            "calibration": [val_entries[i] for i in calibration],
+        }
+        if "LID" in state:
+            used["lid_references"] = [train_entries[i] for i in state["LID"]["reference_ids"].tolist()]
+        if "DoFA" in state:
+            positions = state["DoFA"]["selection_positions"].tolist()
+            used["selection_successful_pairs"] = [val_entries[selection[i]] for i in positions]
+        write_json(output / "supervised_split.json", used)
     _, val_scores = score(view, val[calibration].to(device), fitted, config)
     clean_pred, clean_scores = score(view, test.to(device), fitted, config)
     labels = test_labels.numpy()
@@ -110,6 +126,8 @@ def evaluate(config, output):
     write_json(output / "thresholds.json", thresholds)
     write_csv(output / "clean.csv", clean_metrics(classes, labels, val_scores, clean_scores, thresholds))
     np.savez_compressed(output / "clean_scores.npz", labels=labels, predictions=clean_pred, **clean_scores)
+    if set(methods) & SUPERVISED_FIT_METHODS:
+        np.savez_compressed(output / "calibration_scores.npz", labels=val_labels[calibration].numpy(), **val_scores)
 
     dataset_hash = sha256_file(root / "conversion_manifest.json")
     checkpoint_hash = sha256_file(checkpoint)
@@ -144,7 +162,7 @@ def evaluate(config, output):
                              **metrics))
     for token in config["conditions"]:
         rows.extend(dict(condition=token, method=method, status="pending", reason="需要相同版本独立拟合的检测器")
-                    for method in ("LID", "DoFA"))
+                    for method in ("LID", "DoFA") if method not in methods)
     write_json(output / "evaluation.json", rows)
 
 
@@ -156,7 +174,7 @@ def archive_identity(paths):
     ]
 
 
-def evaluate_all(config, trained, output, sqrt, linear):
+def evaluate_all(config, trained, output, sqrt, linear, summary_prefix=""):
     settings = config["evaluation"]
     base = load_config(settings["base_config"])
     clean_rows, evaluations = [], []
@@ -167,6 +185,21 @@ def evaluate_all(config, trained, output, sqrt, linear):
             # Pass only the settings used by the offline benchmark.
             model_config = {key: base[key] for key in
                             ("cpu_threads", "target_fpr", "calibration_size", "features", "csrd", "fs", "md", "lr")}
+            supervised = set(settings["methods"]) & SUPERVISED_FIT_METHODS
+            if supervised:
+                model_config.update({key: base[key] for key in (
+                    "supervised_fit_size", "supervised_selection_size", "supervised_fit_attack", "lid", "dofa",
+                )})
+                model_config["supervised_implementation_sha256"] = {
+                    relative: sha256_file(ROOT / relative) for relative in (
+                        "scripts/studies/sar_benchmark/evaluate_detectors.py",
+                        "research/r015_sar_benchmark/dofa.py",
+                        "research/r015_sar_benchmark/dofa_selection.py",
+                        "src/advdetect/detectors/baselines/sar.py",
+                        "src/advdetect/attacks/standard/library.py",
+                    )
+                }
+                model_config["fit_attack_config"] = load_config(model_config["supervised_fit_attack"])["attack"]
             model_config.update(model=backbone, variant=variant, checkpoint=weights, seed=config["seed"],
                                 dataset_root=str(sqrt if variant == "sqrt" else linear), archives=archives)
             model_config.update({key: settings[key] for key in ("device", "methods", "batch_size", "conditions")})
@@ -177,15 +210,20 @@ def evaluate_all(config, trained, output, sqrt, linear):
             directory.mkdir(exist_ok=True)
             config_path = directory / "evaluation_config.json"
             write_json(config_path, model_config)
-            run_stage(directory, [Path(__file__), config_path], key,
-                      ["clean.csv", "clean_scores.npz", "evaluation.json", "thresholds.json"])
+            artifacts = ["clean.csv", "clean_scores.npz", "evaluation.json", "thresholds.json"]
+            if supervised:
+                artifacts += ["detectors.pt", "supervised_split.json", "calibration_scores.npz"]
+                artifacts += [f"{token}_scores.npz" for token in model_config["conditions"]]
+            if "DoFA" in settings["methods"]:
+                artifacts.append("dofa_search.json")
+            run_stage(directory, [Path(__file__), config_path], key, artifacts)
             with (directory / "clean.csv").open(encoding="utf-8", newline="") as stream:
                 clean_rows.extend(dict(backbone=backbone, variant=variant, **row) for row in csv.DictReader(stream))
             evaluations.extend(dict(backbone=backbone, variant=variant, **row)
                                for row in read_json(directory / "evaluation.json"))
-    write_csv(output / "clean_detection.csv", clean_rows)
+    write_csv(output / f"{summary_prefix}clean_detection.csv", clean_rows)
     keys = list(dict.fromkeys(key for row in evaluations for key in row))
-    write_csv(output / "offline_detection.csv", [{key: row.get(key, "") for key in keys} for row in evaluations])
+    write_csv(output / f"{summary_prefix}offline_detection.csv", [{key: row.get(key, "") for key in keys} for row in evaluations])
 
 
 if __name__ == "__main__":

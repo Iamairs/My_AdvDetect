@@ -13,7 +13,10 @@ def render_report(output):
         rows = list(csv.DictReader(stream))
     with (output / "clean_detection.csv").open(encoding="utf-8", newline="") as stream:
         clean = [row for row in csv.DictReader(stream) if row["class_name"] == "ALL"]
-    methods = ["CSRD", "FS", "MD", "LR", "MSP", "ED"]
+    methods = [
+        name for name in ["CSRD", "FS", "LID", "MD", "LR", "DoFA", "MSP", "ED"]
+        if any(row["method"] == name and row["status"] == "complete" for row in rows)
+    ]
     variants = {"linear": "线性", "sqrt": "平方根"}
     text = [
         "# MSTAR 线性与平方根映射的攻击及检测对比",
@@ -26,6 +29,9 @@ def render_report(output):
         "显式将 APGD、APGDT、FAB 设为 100 步，Square 保留 5,000 次查询上限。"
         "检测器配置沿用本轮正常图实验，独立的 200 张 17° 正常图用于 5% 目标误报校准，"
         "官方 15° 测试图不参与拟合或调参。",
+        "",
+        "LID、DoFA 的检测器拟合使用训练侧新生成的 PGD 样本，DoFA 的窗口选择使用独立开发侧 PGD 样本。"
+        "DoFA 沿用项目已有的 MSTAR 适配，NSGA-II 种群为 8、迭代为 3 代，遮挡子样本数上限为 16。",
         "",
         "AUROC 全部列以全部正常测试图对全部攻击输出计算。AUROC 成功列以分类正确的正常测试图"
         "对原图正确、攻击后错分的样本计算。检出率固定阈值列使用独立校准阈值，"
