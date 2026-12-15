@@ -1,0 +1,23 @@
+output_root: outputs/20261216_aspect_cw_deepfool_detectors
+attack_root: outputs/20261215_aspect_cw_deepfool
+device: cuda
+cpu_threads: 4
+seed: 20261215
+score_batch_size: 32
+pilot_batches: 1
+methods: [CSRD, FS, LID, MD, LR, DoFA, MSP, ED]
+models:
+  resnet18:
+    sources:
+      - outputs/mstar_linear_comparison/detect_resnet18_linear_e5ee6dea
+      - outputs/mstar_linear_comparison/detect_resnet18_linear_342587db
+      - outputs/mstar_linear_comparison/detect_resnet18_linear_5cd5a1c2
+  vgg19:
+    sources:
+      - outputs/mstar_linear_comparison/detect_vgg19_linear_cbf20e98
+      - outputs/mstar_linear_comparison/detect_vgg19_linear_c0626072
+      - outputs/mstar_linear_comparison/detect_vgg19_linear_2960be64
+  mobilenet_v1:
+    sources: [outputs/20261215_mstar_linear_backbone_attacks/detect_mobilenet_v1_linear_6816ed59]
+  vit_tiny_patch16:
+    sources: [outputs/20261215_mstar_linear_backbone_attacks/detect_vit_tiny_patch16_linear_d7b368cf]
