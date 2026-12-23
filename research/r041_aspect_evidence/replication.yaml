@@ -1,0 +1,23 @@
+# Two classifiers held out from developing the translation score.
+# They see the same underlying SOC scenes, with the older amplitude transform.
+data: data/mstar_soc_sqrt_v3
+manifest: 3c1dd57b0a8c029194dbfc7e1ec01007ec9450b0ba0b1986a81ede8d7c0eeb5c
+paired_linear: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+bank_module: 947713307bbed257018b13434177785de1fef099e6e2fe126e0c2919e7ee10a7
+models:
+  aconvnet_gap128:
+    archive: outputs/mstar_aconvnet_direct_attacks/20261208_234551_mstar-standard-attacks_e771a5
+    inputs: 7e4d0b5ab64f95af6b216e21af613129e65a2b62f7d75273e3ea2d9d7b0e4677
+    classifier: checkpoints/classifiers/mstar/mstar_aconvnet_gap128_20261201_204116_best.pt
+    taps: ['1', '7', '10']
+  mobilenet_v3_large:
+    archive: outputs/mstar_backbone_extension/20261209_003107_mstar-backbone-extension_9a7e6c/attacks/20261209_004308_mobilenet_v3_large-direct-attacks_ed156c
+    inputs: 57045739ef629b430a76e74ed31d8afb4fa554da9d608cad2d6c1292157a2c88
+    classifier: checkpoints/classifiers/mstar/mstar_mobilenet_v3_large_20261209_002923_best.pt
+    taps: ['features.1', 'features.8', 'features.16']
+anchor: resnet18
+additional: [bim_4_255, bim_8_255]
+primary_comparison: [original, self_consensus]
+controls: [estimated, distance, view_late, centered, deep_and_output, vote_only]
+calibration: clean_scene_rotation
+report: [auc, tpr5, tpr, fpr, fpr_wrong, auc_all, tpr_all]
