@@ -1,0 +1,6 @@
+# Exploratory matched-budget controls on the previously stored logits and pooled activations.
+metrics: [change_count, all_flip, probability_max, probability_avg, probability_after, logit_max, logit_avg, logit_one, logit_horizontal, logit_centered, logit_raw, logit_first, logit_spread, deep_avg, deep_spread, deep_centered, combined_avg, combined, combined_vote]
+quantile: 0.95
+projection: centered
+bootstrap: 1000
+seed: 122341

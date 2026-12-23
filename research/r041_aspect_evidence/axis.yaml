@@ -1,0 +1,8 @@
+# After observing 400/421 half-turn errors on unseen serials. Exploratory only.
+unseen: 436c20f606dd6a3abbe9aef161f35ffc77391386c9fb94eefd005593010b2c75
+offset: 180
+control: 90
+tolerance: 15
+rules: [original, estimated, reverse, either, orthogonal, oracle_either, axis, axis_single, axis_control, supplied, axis_plus_supplied]
+external_sigma: 30
+centers: 2

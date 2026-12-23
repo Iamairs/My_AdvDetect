@@ -1,0 +1,9 @@
+# Exploratory calibration. Only clean SOC rows in the other folds are used to define any boundaries.
+scores: [original, self_consensus, deep_and_output]
+groups: [global, prediction, confidence, confidence_pair, spread]
+alpha: 0.05
+angle_tolerance: 5
+# Groups by predicted class; equal frequency bins match the number of available classes.
+quantile_bins: 10
+pair_cut: 0.1
+controls: [external, shift1, halfpixel, gaussian4, speckle, brightness, quantize7, benign_mix]

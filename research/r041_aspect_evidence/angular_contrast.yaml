@@ -1,0 +1,9 @@
+# Exploratory causal checks after the high normal error on held-out serials.
+# Freeze all ratios before reading any new angular-contrast scores.
+cardinal: [0, 90, 180, 270]
+measurements: [original, far, advantage, ratio, axis_ratio, estimated, est_ratio, est_advantage]
+combinations: [vote, maximum, minimum, product, average, fisher, fisher_no_vote, fisher_no_bank, product_no_vote]
+banks: [original, ratio, estimated, est_ratio]
+replay: [original, estimated]
+quantile: 0.95
+floor: 1.0e-12
