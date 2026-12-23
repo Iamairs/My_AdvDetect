@@ -1,0 +1,16 @@
+# New follow-up. Fit only on the same clean normal scene fold as the existing q95 scales.
+# Ask whether a displacement should be weighted by actual shift responses, not inter-target variance.
+covariance: oas
+quantile: 0.95
+floors: 1.0e-12
+main: curvature_covariance
+controls: [standard, curvature_covariance, curvature_diag, curvature_only, curvature_no_vote, curvature_joint, logits_covariance, four_margin, neighbor_gap, voter, center_margin, signed_curvature]
+match:
+  variables: [margin, original]
+  max_percentile: 0.05
+  # Added after quantile matching revealed near-ties in the tails.
+  extra_max_ratio: 1.05
+  min_pairs: 5
+  seed: 20261223
+coverage: [0.01, 0.02, 0.05, 0.10]
+group_angle: 45
