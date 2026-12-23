@@ -1,0 +1,11 @@
+# Visuals only. These parameters do not enter the detector or data splits.
+font: Microsoft YaHei
+dpi: 220
+preview_dpi: 95
+label: [ResNet18, MobileNetV1, VGG19, ViT-Tiny/16]
+title_size: 16
+colors: ["#405F83", "#007D73", "#B64C2F"]
+cases:
+  - {model: vgg19, condition: pgd_4_255, state: gained, label: 补回漏检, model_text: VGG19, condition_text: PGD 4/255}
+  - {model: vgg19, condition: fgsm_8_255, state: lost, label: 新增漏检, model_text: VGG19, condition_text: FGSM 8/255}
+  - {model: mobilenet_v1, condition: normal, state: vote_error, label: 正常错分误报, model_text: MobileNetV1, condition_text: 正常图}
