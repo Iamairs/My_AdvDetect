@@ -1,0 +1,7 @@
+# Reuse frozen historical score arrays; no detector training or attack generation.
+source: outputs/20261216_aspect_cw_deepfool_detectors
+binding: 8b9c473f21ecc8d5774afe8db52110203dba58d379124c08ee843becfecc6b28
+historical: [CSRD, FS, LID, MD, LR, DoFA, MSP, ED]
+current: [original, estimated, view_late, deep_and_output, self_consensus]
+attack_fitted: [LID, DoFA]
+mask: intersection
