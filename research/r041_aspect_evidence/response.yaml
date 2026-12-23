@@ -1,0 +1,24 @@
+# Added after seeing ResNet18/MobileNetV1, before reading VGG19/ViT diagnostics.
+# All response statistics use the same five classifier calls.
+transfer_config: outputs/20261215_aspect_adaptive/config.yaml
+stress:
+  rng: 21041
+  conditions: [shift1, brightness, quantize7, gaussian4, speckle, benign_mix, halfpixel, matched_sign, matched_cw]
+  gaussian_std: 0.01568627450980392
+  speckle_std: 0.10
+  brightness: 1.05
+  quantization_levels: 127
+  primary_archives: [fgsm_4_255, pgd_4_255, autoattack_4_255, cw, deepfool]
+  # Quantization applied AFTER loading, with fresh predictions.
+  postprocess: [uint8, reflect_shift]
+  transfer_budgets: [4, 8]
+  inference_chunk: 128
+  group_seed: 20261224
+  draws: 5
+  test_count: 480
+ablation:
+  methods: [original, distance, view, original_view, centered, normalized, logit_angle, whitened, contrast, flip, margin, max_probability, overlap, relative_view, ratio_centered, scaled_angular, coherent, coherent_geo, coherent_blind]
+  # candidate routines fixed prior to VGG/ViT inspection
+  geo_reference: original
+  blind_reference: estimated
+  ridge: 1.0e-6

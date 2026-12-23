@@ -1,0 +1,20 @@
+# Set after the first three models' SOC scores, before inspecting ViT or additional stress/instance results.
+# The default paired test normalizes both channels using ONLY the unused third clean fold.
+predeclared:
+  primary_single: centered
+  primary_pair: union
+  unknown: union_est
+  alt_response: [coherent, scaled_angular, whitened]
+  appearance: [original, estimated]
+  cal_scale: 0.95
+  repeats: 20
+  initial_seed: 31000
+  diagnostic_pairs: [original, centered, union, union_est, coherent, estimated, view, conditional, scaled_angular, margin, overlap, flip, whitened, joint]
+external:
+  root: F:/Dataset/MSTAR/MSTAR_binary/dataset
+  datasets: [eoc-2-cv,eoc-2-vv]
+  depression: 15
+  labels: [T72,BMP2]
+  exclude_shared_scene: true
+  exclude_known_identity: true
+  cross_check_soc_count: 100

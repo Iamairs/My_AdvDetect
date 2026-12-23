@@ -1,0 +1,33 @@
+output: outputs/20261223_方位检测判别依据与改进
+source: research/r040_normal_diagnostics/protocol.yaml
+source_checks: 15509a7d5b87c1ea7f64a79585a59433c81514a09c2c84028efae68eb9d07d99
+supplement: outputs/20261215_aspect_cw_deepfool/binding.json
+supplement_hash: 738d4c13056fd8bfe5f585bcc2af0d9d45f5f7364002d115be86ab4571eb6b56
+roles: [normal, fgsm_4_255, fgsm_8_255, pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255, cw, deepfool]
+primary: [fgsm_4_255, pgd_4_255, autoattack_4_255]
+secondary: [fgsm_8_255, pgd_8_255, autoattack_8_255]
+supplementary: [cw, deepfool]
+batch: 16
+support:
+  crop: 96
+  pool: 4
+  translations: [[0,1],[0,-1],[1,0],[-1,0]]
+  eps: 1.0e-12
+  angular_neighbors: 7
+  candidates: [1,2,3,10]
+  error_degrees: [0, 5, 15, 30]
+  angles: 3
+  jitter_seed: 20261223
+  angle_bandwidth: 10
+directions:
+  hard_rank: 3
+  seed: 231223
+  null_repeats: 3
+  clean_neighbor_deg: 5
+  match_deg: 15
+  max_ratio: 1.05
+statistics:
+  bootstrap_seed: 23041
+  bootstrap_repeats: 1000
+  panel_methods: [original, distance, joint, conditional, view, original_view, estimated, estimated_view, allclasses, allclasses_view]
+  control_method: original
