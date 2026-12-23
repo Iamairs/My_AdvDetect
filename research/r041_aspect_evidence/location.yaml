@@ -1,0 +1,8 @@
+# Exploratory scan after seeing the single- and five-center ViT results.
+# Do not change the previously fixed scores for the new backbones.
+analyses: [plain, scan, zscan, matched, diagonal, isolated, uniform, curvature, studentized]
+displacements: [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]]
+use_center_conflict: true
+covariance: oas
+scale: 0.95
+floor: 1.0e-12

@@ -1,0 +1,11 @@
+# Additional exploration, fixed before multi-center runs. Each tag is a distinct held-out test.
+centers: [[0,0], [0,1], [0,-1], [1,0], [-1,0]]
+roles: [normal, fgsm_4_255, fgsm_8_255, pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255, cw, deepfool]
+variants: [reflect_shift, external, shift1, gaussian4, halfpixel]
+shift_archive: [fgsm_4_255, pgd_4_255, autoattack_4_255, cw, deepfool]
+central_scores: [standard, maximum, moving_vote, peak_only, center_only, radius2, unwhitened, raw, horizontal, unilateral, output_only, centered_no_vote, pose_discount, estimated_discount, spectral_floor, three_contrast]
+runtime:
+  batches: [1, 16]
+  repeats: 25
+  warmups: 5
+  verify: 128
