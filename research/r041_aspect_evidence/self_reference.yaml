@@ -1,0 +1,14 @@
+# Second-stage exploratory responses. No score threshold or coefficient is tuned on attack outputs.
+components: [view_late, centered, scaled_angular, view_spread]
+pairs:
+  deep_and_output: [view_late, centered]
+  deep_and_scaled: [view_late, scaled_angular]
+  deep_and_spread: [view_late, centered, view_spread]
+# The fraction of the four shifts that disagree with the unshifted input.
+votes: [0.5, 0.75, 1.0]
+main: self_consensus
+controls: [deep_and_output, self_any, self_majority, self_consensus, self_plus_bank, self_no_bank, deep_and_scaled, self_cdf, self_scaled, self_deep_only, self_output_only, self_spread, deep_and_spread]
+repeat: [self_consensus, deep_and_output, self_cdf, self_plus_bank, self_majority]
+quantile: 0.95
+bootstraps: [original, estimated, centered, view_late, union, union_est, deep_and_output, self_consensus, self_plus_bank, self_cdf]
+stress_baselines: [original, estimated, centered, view_late, scaled_angular, union, union_est, coherent, flip, margin]
