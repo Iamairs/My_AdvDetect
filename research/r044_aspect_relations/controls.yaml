@@ -1,0 +1,18 @@
+# 读新评分前锁定。每个对照独立校准，不按评测结果选择超参数。
+relations:
+  pairs: [[0, 2], [0, 1], [1, 2]]
+  shared_order: [reference_prediction, angular_distance, index]
+  controls: [balanced, raw, scrambled_pairs, shuffled_az, fixed_library, own_group]
+  # 对同一个训练库，每个种子的置换单独评价；保留三次结果，不取最优。
+curves:
+  controls: [axis_gap, cos, axis_cos, known, best, tangent, shuffled_az, top2, pooled]
+  # gap 为各层独立寻找方位相较于统一方位能节省的误差。分母用组内正常特征方差。
+  # top2 对两个预测候选各计算后取小。pooled 每层可独立选择对应类别，只要求方位对齐。
+curvature:
+  controls: [early, middle, late, logits, mean, peak, focus, first, relative]
+  # relative 使用深层二阶均方 / 一阶均方，同一批五次前向。
+report:
+  comparison: [original, self_consensus, raw, maximum]
+  confidence: [0.025, 0.975]
+  shifted_methods: [original, raw, rel_pearson, rel_rank, rel_ridge, curve_gap, curve_tangent, curvature_early, curvature_middle, curvature_late, curvature_logits, curvature_peak, curvature_focus, curvature_mean, curvature_peak_out, curvature_focus_out, first_late, relative_late]
+  repeats: [original, self_consensus, raw, rel_pearson, rel_rank, rel_ridge, curve_gap, curve_tangent, curvature_late, curvature_logits, curvature_peak, curvature_focus]
