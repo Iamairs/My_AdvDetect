@@ -1,0 +1,50 @@
+# 固定于读取新分数之前。沿用 r041 的模型、层位、顺序及场景折。
+output: outputs/20261224_方位关系与位置曲率
+reference_report: outputs/20261224_五视图估计方法对比
+prior: research/r041_aspect_evidence
+digests:
+  conversion_manifest.json: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+  unseen_serials.json: 436c20f606dd6a3abbe9aef161f35ffc77391386c9fb94eefd005593010b2c75
+  metrics.csv: ab2c0d88c4cc662d01827dbee3763dd73b74098fa70cd48285e33db7108c1364
+  external.csv: 664e424f14905cf388933a8aac0283c4baa2965310b87e9bbf198df9697da50a
+  方位子空间版本复核.csv: ad8781496c85111a010a26e97c4ced479d27bcdfb3fa94bc41dc4fef6dcb2b42
+models: [resnet18, mobilenet_v1, vgg19, vit_tiny_patch16]
+conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+primary: [rel_pearson, rel_rank, rel_ridge, curve_gap, curvature_late]
+folds: 3
+seed: 20261220
+fpr: 0.05
+normal_n: 2425
+external_n: 2967
+bank_n: 1705
+total_success: 67391
+batch: 16
+chunk: 128
+# 上下左右反射平移，中心及四邻各自求一次离散拉普拉斯，共 13 个位置。
+centers: [[0,0], [0,1], [0,-1], [1,0], [-1,0]]
+shift: [0,-1]
+audit_tolerance: 0.0001
+relations:
+  neighbors: 32
+  per_group: 3
+  ridge: 1.0
+  permute_seeds: [101, 202, 303]
+  # 模型和折均使用固定顺序，基于参考库的预测类、角差、行号。
+  noise_floor: 1.0e-12
+curves:
+  harmonics: 6
+  step_deg: 1
+  ridge: 1.0
+  floor: 1.0e-12
+  reliability_deg: 15
+curvature:
+  floor: 1.0e-12
+  # 每一层的原始通道中心差分，取通道均方。输出先逐图去类别均值。
+  levels: [early, middle, late, logits]
+  normal_quantile: 0.95
+statistics:
+  bootstrap_seed: 442024
+  scene_draws: 1000
+  repeat_seed: 31000
+  repeat_splits: 20
+  methods: [original, self_consensus, rel_pearson, rel_rank, rel_ridge, curve_gap, curve_tangent, curvature_late, curvature_logits, curvature_peak, curvature_focus]
