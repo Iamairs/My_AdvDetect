@@ -1,0 +1,10 @@
+# 四模型主结果可见后添加的解释性检查。 不改变原有分数、阈值及主表。
+repeat_add: [first_late, relative_late]
+bootstrap_add: [raw, first_late, relative_late]
+reference_add: [curvature_late]
+diagnostic_add: [relative_late, curvature_peak_out]
+# 固定配对底图的原预测类别，重新计算原先的三层共同方位差与切向残差。
+# 这里只诊断成功子集，不把事先知道原类别的结果当作检测器。
+pose_held_class: [curve_gap, curve_tangent]
+# 原始五视图融合的成分归因。原始阈值及两路比例保持不变。
+five_parts: [raw, self_consensus]
