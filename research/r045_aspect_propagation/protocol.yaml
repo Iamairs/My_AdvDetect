@@ -1,0 +1,16 @@
+output: outputs/20261224_方位变化与扰动的跨层传播
+prior: outputs/20261224_方位关系与位置曲率
+manifest: data/mstar_soc_linear_v1/conversion_manifest.json
+manifest_hash: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+counts_hash: 20fca0c1f11c8e1650ad326ab976d5b7459432450a5df69105118a57e2822206
+previous_commit: 837958b9c53dcb9baaab66ca63b5b8401d5f2b73
+models: [resnet18, mobilenet_v1, vgg19, vit_tiny_patch16]
+conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+total_success: 67391
+levels: [early, middle, late]
+max_ratio: 1.10
+angle_deg: 15
+angles_check: [5, 30]
+distant_min_deg: 60
+seed: 451224
+scene_draws: 1000

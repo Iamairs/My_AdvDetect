@@ -1,0 +1,12 @@
+ordinary: [speckle, gaussian4, brightness, quantize7]
+ordinary_config: research/r041_aspect_evidence/response.yaml
+prior_config: research/r040_normal_diagnostics/protocol.yaml
+shortlist: 32
+neighbors: 3
+bank_n: 1705
+fpr: 0.05
+folds: 3
+shuffle_seed: 451225
+# 以每个参考对的深层 / 浅层 RMS 为分数，取三对的中位数。
+# 同样三对的深层 RMS 中位数、按预测类内置换角度重做筛选分别作对照。
+# 相同查询流程下用干净图预测类替换受扰预测类，只供事后定位。

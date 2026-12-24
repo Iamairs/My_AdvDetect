@@ -1,0 +1,5 @@
+prior: research/r041_aspect_evidence/protocol.yaml
+chunk: 512
+# 取类别不限的方位邻域内最相似三张，不足三张时报错。另对照不筛方位。
+angle_deg: 15
+neighbors: 3
