@@ -1,0 +1,11 @@
+# 在看完前两个模型后，补问岭回归是否真的需要方位参考。
+# 使用已固定的种子、岭回归强度、参考数、分组和误报规则，结果单独标明。
+ridge_null: true
+# 右移的五视图固定尺度及十三视图对照需要补齐历史缺少的 8/255 白化深层响应。
+shift_controls: [self_consensus, maximum]
+# 相同底图上比较首类是否始终相同。所有阈值不变。
+stable_class: [original, self_consensus, raw, rel_pearson, rel_rank, rel_ridge, curve_gap, curve_tangent, curvature_late, curvature_logits, curvature_peak, curvature_focus, first_late]
+# 以按图等权替代单车型多车次的影响，另给出按车辆序列等权的结果。
+extra_group: [BMP2, T72]
+checks_per_role: 6
+checks_seed: 4244
