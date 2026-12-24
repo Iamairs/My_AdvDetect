@@ -1,0 +1,12 @@
+# 在看完单中心比值与五中心绝对峰值的右移结果后固定。只追加一个检测量。
+method: relative_peak
+description: 每处先算深层二阶均方除以同处一阶均方，再取五处最大值
+sites: 13
+model_order: [resnet18, mobilenet_v1, vit_tiny_patch16, vgg19]
+comparisons: [relative_late, curvature_peak, curvature_focus, curvature_late, self_consensus, maximum]
+# 同一张图的十三个位置共用。原图、右移和普通变换各自独立提取。
+normal_transforms: true
+# 校准严格沿用 protocol.yaml 的场景划分与 5% 误报规则。
+# 不使用原图与右移图的联合判定，后者仅做校准后检查。
+check_rtol: 1.0e-5
+check_atol: 1.0e-8
