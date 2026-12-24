@@ -1,0 +1,11 @@
+output: outputs/20261224_五视图估计方法对比
+# Use the frozen splits, attack conditions and baseline versions of protocol.yaml,
+# comparators.yaml and self_reference.yaml. No attack data for model selection.
+predictors: [view_early, view_middle]
+regressors:
+  ridge: {alpha: 1.0}
+  knn: {n_neighbors: 32, weights: uniform}
+  forest: {n_estimators: 150, min_samples_leaf: 16, random_state: 20261224, n_jobs: 1}
+orbit_controls: [standard, unilateral, horizontal, centered_no_vote, raw, maximum]
+baseline: self_consensus
+extra_clean: external
