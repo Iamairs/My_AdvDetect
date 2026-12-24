@@ -1,0 +1,6 @@
+# 仅在已有分数上作配对统计。沿用原主表 1,000 轮场景抽样与 20 个划分种子。
+unshifted_groups: [all, six, four, eight, l2]
+# 不对右移后仅剩个位数样本的条件估计区间，保留全部计数。
+shifted_groups: [four, eight]
+benign_roles: [normal, external, shift1]
+interval_baselines: [self_consensus, relative_late, curvature_peak, maximum, curvature_focus, curvature_late]

@@ -1,0 +1,3 @@
+# 主结果可见后追加，不用评价样本重新排序或选阈值。
+targets_percent: [1, 2, 5, 10]
+methods: [original, self_consensus, raw, rel_pearson, rel_rank, rel_ridge, curve_gap, curve_known, curve_tangent, curvature_early, curvature_middle, curvature_late, curvature_logits, curvature_peak, curvature_focus, curvature_peak_out, curvature_focus_out, first_late, relative_late]

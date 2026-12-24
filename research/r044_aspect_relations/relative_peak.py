@@ -14,6 +14,7 @@ from settings import (
     HERE,
     DEST,
     MODELS,
+    OUT,
     PLAN,
     TAGS,
     OPT,
@@ -27,10 +28,11 @@ from settings import (
     ext_records,
     json_write,
 )
-from reports_io import check_run, layout, paired, read, selection, percentage, joined, save, GROUPS
+from reports_io import check_run, layout, paired, read, selection, percentage, save, GROUPS
 from estimator_comparison import measure
 from common import threshold
 from catalog import FIVE
+from orbit import score as orbit_score
 
 CONFIG = HERE / "relative_peak.yaml"
 RULE = yaml.safe_load(CONFIG.read_text("utf8"))
@@ -153,6 +155,24 @@ def summary_location(name, tag, before, after, who, reference, cut):
     return row
 
 
+def previous_maximum(name, c, idx, after):
+    """Extend the original thirteen-view decision vector to the unshifted extra vehicles."""
+    x = idx["external"]
+    require(np.array_equal(x, np.arange(len(after["strict"]), len(c["fold"]))), "external order")
+    original = bound_pack(OUT / "orbit" / name / "external.npz")
+    require(np.array_equal(original["original"], c["pred"][x]), "external predictions")
+    prior = read_json(DEST / name / "shift_audit.json")["maximum_scale"]
+    alert = np.empty(len(x), dtype=bool)
+    for f, scales in enumerate(prior):
+        part = np.flatnonzero(c["fold"][x] == f)
+        value = orbit_score(original, part, scales, ["maximum"])["maximum"]
+        alert[part] = value > after["line_maximum"][f]
+    check = read_selected("external")
+    row = check[(check.model == name) & (check.method == "maximum")].squeeze()
+    require(len(alert) == row.n and alert.sum() == row.fp, "archived maximum")
+    return np.r_[after["maximum_flag"], alert]
+
+
 def run(name):
     check_run(name)
     c = read(name, "context")
@@ -198,7 +218,7 @@ def run(name):
         and np.array_equal(norm, np.arange(OPT["normal_n"])),
         "paired block layout",
     )
-    base["maximum"] = after["maximum_flag"]
+    base["maximum"] = previous_maximum(name, c, idx, after)
     for tag in ["normal", *TAGS, "external"]:
         j = idx[tag]
         observed = old if tag == "normal" else packet(name, tag)
@@ -280,8 +300,6 @@ def run(name):
                 )
     for role, j in changes_map.items():
         for other in BASES:
-            if role == "external" and other == "maximum":
-                continue
             changes.append(
                 dict(
                     model=name,
@@ -396,14 +414,15 @@ def read_selected(label):
     return a[a.method.isin(BASES)]
 
 
-def combined(full, shift, external):
+def combined(full, shift, external, names=MODELS):
     for data in [full, shift]:
+        require(set(data.model) == set(names), "paired model coverage")
         require(not data.duplicated(["model", "method", "attack"]).any(), "duplicate panel")
     require(not external.duplicated(["model", "method"]).any(), "duplicate external data")
     require(full.groupby(["model", "attack"]).pos.nunique().eq(1).all(), "main denominator")
     require(shift.groupby(["model", "attack"]).n.nunique().eq(1).all(), "paired denominator")
     rows = []
-    for model in ["macro", *MODELS]:
+    for model in ["macro", *names]:
 
         def restrict(x):
             return x if model == "macro" else x[x.model == model]
@@ -415,7 +434,7 @@ def combined(full, shift, external):
             u = a[a.method == key]
             v = b[b.method == key]
             e = ext[ext.method == key]
-            unit = 1 if model != "macro" else len(MODELS)
+            unit = 1 if model != "macro" else len(names)
             require(len(u) == len(v) == len(TAGS) * unit and len(e) == unit, (key, model))
             for scope, subset in {**GROUPS, **{k: [k] for k in TAGS}}.items():
                 g = u[u.attack.isin(subset)]
@@ -450,10 +469,20 @@ def combined(full, shift, external):
     return pd.DataFrame(rows)
 
 
-def aggregate():
-    if not all((DEST / k / "relative_scores.npz").exists() for k in MODELS):
-        return
-    for name in MODELS:
+def selected_rows(label, names):
+    return pd.concat(
+        [
+            pd.read_csv(DEST / name / (label + ".csv"), encoding="utf-8-sig").assign(model=name)
+            for name in names
+        ],
+        ignore_index=True,
+    )
+
+
+def aggregate(names):
+    # An incomplete addendum must not silently use four-model benchmarks.
+    require(len(set(names)) == len(names) and set(names) <= set(MODELS), "model selection")
+    for name in names:
         paths = [DEST / name / (label + ".csv") for label in OUTPUTS]
         scores = DEST / name / "relative_scores.npz"
         saved = read_json(DEST / name / "relative_index.json")
@@ -461,14 +490,16 @@ def aggregate():
         require(saved["config"] == sha(CONFIG), (name, "mixed configuration"))
         for path in [*paths, scores]:
             require(sha(path) == saved["results"][path.name], (name, path.name))
-    for filename in OUTPUTS:
-        save(joined(filename), filename)
-    full = pd.concat([read_selected("metrics"), joined("relative_metrics")], ignore_index=True)
-    shift = pd.concat([read_selected("shift_paired"), joined("relative_shift")], ignore_index=True)
-    external = pd.concat(
-        [read_selected("external"), joined("relative_external")], ignore_index=True
-    )
-    q = save(combined(full, shift, external), "relative_summary")
+    tables = {k: save(selected_rows(k, names), k) for k in OUTPUTS}
+
+    def add_reference(original, new):
+        source = read_selected(original)
+        return pd.concat([source[source.model.isin(names)], tables[new]], ignore_index=True)
+
+    full = add_reference("metrics", "relative_metrics")
+    shift = add_reference("shift_paired", "relative_shift")
+    external = add_reference("external", "relative_external")
+    q = save(combined(full, shift, external, names), "relative_summary")
     view = q[(q.model == "macro") & q.scope.isin(["all", "four", "eight", "l2"])]
     print(
         view[["method", "scope", "tpr", "fpr", "external", "n", "before_rate", "after_rate"]]
@@ -476,7 +507,7 @@ def aggregate():
         .to_string(index=False)
     )
     audit = {}
-    for name in MODELS:
+    for name in names:
         base = DEST / name
         audit[name] = {
             f.name: sha(f)
@@ -490,13 +521,14 @@ def aggregate():
         }
     json_write(
         DEST / "relative_audit.json",
-        dict(inputs=audit, config=sha(CONFIG), script=sha(HERE / "relative_peak.py")),
+        dict(models=names, inputs=audit, config=sha(CONFIG), script=sha(HERE / "relative_peak.py")),
     )
 
 
 if __name__ == "__main__":
     with threadpool_limits(1):
-        for name in selection():
+        requested = selection()
+        for name in requested:
             run(name)
             json_write(
                 DEST / name / "relative_index.json",
@@ -509,4 +541,4 @@ if __name__ == "__main__":
                     },
                 ),
             )
-        aggregate()
+        aggregate(requested)

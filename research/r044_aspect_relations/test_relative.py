@@ -73,12 +73,29 @@ def test_ratio_macro_equally_weights_conditions_and_does_not_skip_empty_cells():
             for i, tag in enumerate(TAGS):
                 meta = dict(model=name, method=key, attack=tag)
                 base.append(
-                    dict(**meta, pos=1 if i else 100, tp=0 if i else 100, tpr=0 if i else 100,
-                         auc=0.5, tpr5=1, fpr=7 if i >= 6 else 5, fpr_wrong=8)
+                    dict(
+                        **meta,
+                        pos=1 if i else 100,
+                        tp=0 if i else 100,
+                        tpr=0 if i else 100,
+                        auc=0.5,
+                        tpr5=1,
+                        fpr=7 if i >= 6 else 5,
+                        fpr_wrong=8,
+                    )
                 )
                 paired.append(
-                    dict(**meta, n=0 if i == 6 else 1, before=0, after=0, gained=0, lost=0,
-                         before_rate=0, after_rate=0, delta=0)
+                    dict(
+                        **meta,
+                        n=0 if i == 6 else 1,
+                        before=0,
+                        after=0,
+                        gained=0,
+                        lost=0,
+                        before_rate=0,
+                        after_rate=0,
+                        delta=0,
+                    )
                 )
     result = combined(*[pd.DataFrame(v) for v in (base, paired, other)])
     q = result[(result.model == "macro") & (result.method == METHOD)].set_index("scope")
