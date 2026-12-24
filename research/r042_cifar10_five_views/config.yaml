@@ -1,0 +1,18 @@
+output: outputs/20261224_CIFAR10五视图位置对照
+benchmark: outputs/cifar10_imagenet_detector_benchmark/20261213_040858_cifar10-detection_02950f
+models:
+  resnet18: layer4.1
+  mobilenet_v3_large: features.16
+  vgg19: features.36
+attacks: [fgsm, pgd, autoattack]
+epsilon_pixels: 8
+directions: [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
+right_pixels: [0, 1, 4]
+fit_count: 10000
+rank: 96
+std_floor: 0.00001
+scale_quantile: 0.95
+target_fpr: 0.05
+batch: 128
+threads: 4
+device: cuda

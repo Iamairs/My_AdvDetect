@@ -1,0 +1,7 @@
+seed: 20261224
+per_class: 60
+half_width_pixels: 4
+tile: 96
+columns: 10
+rows: 10
+bootstrap_repeats: 2000
