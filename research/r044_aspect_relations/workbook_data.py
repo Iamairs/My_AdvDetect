@@ -18,7 +18,7 @@ def clean(x):
     return x.replace(" · ", " ")
 
 
-def export(path, preview=False):
+def observations(preview=False):
     index = [k for k in ITEMS if ITEMS[k]["important"]] + [
         k for k in ITEMS if not ITEMS[k]["important"]
     ]
@@ -99,6 +99,11 @@ def export(path, preview=False):
         payload[name] = json.loads(
             value.to_json(orient="records", force_ascii=False, double_precision=15)
         )
+    return payload
+
+
+def export(path, preview=False):
+    payload = observations(preview)
     path.write_text(
         json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")), "utf-8"
     )
