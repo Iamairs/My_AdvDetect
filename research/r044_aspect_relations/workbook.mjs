@@ -1,10 +1,14 @@
 // Input: the typed observations staged by workbook_data.py. No external resources.
 import {Workbook,SpreadsheetFile} from '@oai/artifact-tool';
 import fs from 'node:fs/promises';
-const input=JSON.parse(await fs.readFile('workbook.json','utf8'));
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+// Resolve the staged observations and previews beside the workbook, regardless of launch directory.
+const target=path.resolve(path.dirname(fileURLToPath(import.meta.url)),process.argv[2]||'preview.xlsx');
+const stage=path.dirname(target);
+const input=JSON.parse(await fs.readFile(path.join(stage,'workbook.json'),'utf8'));
 const W=Workbook.create(), dark='#233B50',accent='#336B87',paper='#F2F2F2',pale='#E8F3F4';
 const theme='Helvetica Neue';
-const target=process.argv[2]||'preview.xlsx';
 const keys=Object.keys(input.names), m=input.models, n=input.names, a=input.attacks;
 const list=Object.keys(a), groups={all:'八项检出',six:'前六项检出',l2:'后两项检出',normal:'常规误报',external:'新车误报'};
 const r=v=>v==null?null:v/100;
@@ -198,10 +202,10 @@ for(let i=0;i<keys.length;i++){
 }
 console.log((await W.inspect({kind:'table',range:'四模型对比!B6:N9',include:'values,formulas',tableMaxRows:4,tableMaxCols:13,maxChars:750})).ndjson);
 console.log((await W.inspect({kind:'match',searchTerm:'#REF!|#DIV/0!|#VALUE!|#NAME\\?|#N/A|#NUM!|#NULL!|#SPILL!|#CALC!',options:{useRegex:true,maxResults:10},summary:'formula check'})).ndjson);
-await fs.writeFile('sheetmeta.json',JSON.stringify(info),'utf8');
+await fs.writeFile(path.join(stage,'sheetmeta.json'),JSON.stringify(info),'utf8');
 for(const [i,name] of titles.entries()){
  const b=await W.render({sheetName:name,range:ranges[name],scale:1,format:'png'});
- await fs.writeFile('sheet'+(i+1)+'.png',new Uint8Array(await b.arrayBuffer()));
+ await fs.writeFile(path.join(stage,'sheet'+(i+1)+'.png'),new Uint8Array(await b.arrayBuffer()));
 }
 const xlsx=await SpreadsheetFile.exportXlsx(W);
 await xlsx.save(target);
