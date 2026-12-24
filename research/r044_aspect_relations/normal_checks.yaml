@@ -1,0 +1,5 @@
+# 观察四模型主结果后追加。所有实验都使用与原始常规图相同的阈值。
+# 条件和随机数种子均直接取自 r041，不重新选强度。
+conditions: [brightness, quantize7, gaussian4, speckle, benign_mix, halfpixel]
+methods: [original, self_consensus, raw, rel_pearson, rel_rank, rel_ridge, curve_gap, curve_tangent, curvature_early, curvature_middle, curvature_late, curvature_logits, first_late, relative_late]
+captured: [normal, shift1]
