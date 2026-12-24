@@ -1,0 +1,19 @@
+model: resnet18
+output: outputs/20261224_三种检测思路快速验证
+baseline: outputs/20261224_五视图估计方法对比
+protocol: research/r041_aspect_evidence
+device: cuda
+seed: 20261224
+batch: 16
+alpha: 0.05
+ridge: 100.0
+logistic_C: 1.0
+shuffle:
+  kernel: [1, 2, 1]
+  block: 8
+  brightness_bins: 4
+  variation_bins: 4
+  repeats: 4
+primary: [masked_prob, direction, shuffle]
+references: [self_consensus, LR, CSRD, original]
+conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]

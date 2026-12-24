@@ -1,0 +1,4 @@
+# Added after seeing the results, for explanation only
+max_margin_gap: 0.5
+max_mse_ratio: 1.10
+check_seed: 119
