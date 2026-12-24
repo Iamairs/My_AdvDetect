@@ -11,7 +11,7 @@ const r=v=>v==null?null:v/100;
 const count='#,##0',pct='0.00%',raw='0.0000',pp='+0.00;-0.00;0.00';
 const col=i=>String.fromCharCode(i+65);
 const info=[];
-const titles=['四模型对比','分模型检出','逐条件计数','分车型误报','方位与邻域','随机对照','投票贡献',...(input.shift.length?['右移配对']:[]),...(input.benign.length?['正常图变换']:[]),'稳定性','方法说明'];
+const titles=['四模型对比','分模型检出','逐条件计数','分车型误报','方位与邻域','随机对照','投票贡献',...(input.shift.length?['右移配对']:[]),...(input.benign.length?['正常图变换']:[]),'稳定性','方法说明',...(input.supplement?['误报目标','五中心比值','峰值位置','比值稳定性','补充误报']:[])];
 const sheets=Object.fromEntries(titles.map(t=>[t,W.worksheets.add(t)]));
 const use=(name,title,comment,headers,widths,values,formats,freeze=2,roles='input',filters=true)=>{
   const s=sheets[name],first=7,last=6+values.length, right=col(headers.length);
@@ -57,7 +57,7 @@ const use=(name,title,comment,headers,widths,values,formats,freeze=2,roles='inpu
 };
 const attackTitles=list.map(k=>a[k].replace('AutoAttack','AA'));
 const marks=['检测方法','ResNet18','MobileNetV1','VGG19','ViT-Tiny/16','八项平均','前六项','后两项','AUROC','TPR@5%','常规误报','误分误报','新车误报'];
-const dest=use(titles[0],'MSTAR 对抗样本检测结果','按条件与模型等权。前六项为两档预算，后两项为 CW 和 DeepFool。空白代表历史资料未提供。',marks,[36,13,16,13,14,13,12,12,12,12,13,13,13],
+const dest=use(titles[0],'MSTAR 对抗样本检测结果','按模型和条件等权。前六项为两档预算，后两项为 CW 和 DeepFool。空白代表历史资料未提供。'+(input.supplement?'末五张表为事后补充。':''),marks,[36,13,16,13,14,13,12,12,12,12,13,13,13],
  keys.map(k=>[n[k],...Array(12).fill(null)]),[null,pct,pct,pct,pct,pct,pct,pct,raw,pct,pct,pct,pct],2,'output',false);
 const grid=use(titles[1],'各分类器的八项检出率','每行对应一个分类器和一种方法。AA 指 AutoAttack。常规和误分误报取完整正常集。来源为本轮分模型对照矩阵。',
  ['检测方法','分类器',...attackTitles,'前六项','后两项','八项平均','AUROC','TPR@5%','常规误报','误分误报','新车误报'],
@@ -121,8 +121,8 @@ if(input.shift.length){
  input.shift.map(q=>[n[q.method],m[q.model],a[q.attack],q.original,q.clean_wrong,q.attack_correct,q.n,q.before,q.after,q.gained,q.lost,r(q.before_rate),r(q.after_rate),q.delta]),
  [null,null,null,...Array(8).fill(count),pct,pct,pp],3);
 }
+const bn={normal:'原图',shift1:'右移一像素',halfpixel:'右移半像素',brightness:'提亮 5%',quantize7:'7 位量化',gaussian4:'加性高斯 σ=4/255',speckle:'模拟散斑 σ=0.10',benign_mix:'提亮、右移和模拟散斑'};
 if(input.benign.length){
- const bn={normal:'原图',shift1:'右移一像素',halfpixel:'右移半像素',brightness:'提亮 5%',quantize7:'7 位量化',gaussian4:'加性高斯 σ=4/255',speckle:'模拟散斑 σ=0.10',benign_mix:'提亮、右移和模拟散斑'};
  const benign=use('正常图变换','正常图变换后的误报变化','沿用原图阈值。新增和消失均与原图相比。半像素取右移图与原图的均值。模拟散斑用乘性高斯噪声。',
  ['方法','分类器','变换','正常图','原误报','变换后误报','两次误报','新增误报','消失误报','原误报率','变换后误报率','差值（百分点）','分对图','分类准确率','分对图误报','分对图误报率'],
  [36,18,31,13,13,16,14,14,14,14,19,21,13,16,16,19],
@@ -147,7 +147,45 @@ for(let i=0;i<keys.length;i++){
    explain('B'+(i+7)+':G'+(i+7)).format.rowHeight=Math.ceil(size/85)*16;
   }
 }
-const ranges={'四模型对比':'A1:N27','分模型检出':'A1:S12','逐条件计数':'A1:U11','分车型误报':'A1:K12','方位与邻域':'A1:N11','随机对照':'A1:J12','投票贡献':'A1:K11','右移配对':'A1:O11','正常图变换':'A1:Q14','稳定性':'A1:M11','方法说明':'A1:G11'};
+if(input.supplement){
+ const sub=input.supplement,models=sub.models, metric={...sub.metrics,...a};
+ const id=k=>k===sub.method?sub.display:n[k];
+ const members='事后补充，覆盖 '+sub.population+'。';
+ const op=use('误报目标','用不同的正常误报目标校准阈值','每折只用对应拟合器的正常校准分数。比率按模型和条件等权，误报次数直接相加。主表目标为 5%。',
+  ['检测方法','分类器','目标误报','八项检出','4/255 三项','8/255 三项','后两项检出','常规误报','误分误报','新车误报','常规次数','常规误报次数','新车次数','新车误报次数'],
+  [36,18,14,14,15,15,17,15,15,15,15,19,15,19],
+  input.targets.map(q=>[n[q.method],m[q.model]||'四模型平均',r(q.target),r(q.all),r(q.four),r(q.eight),r(q.l2),r(q.regular),r(q.wrong),r(q.external),q.normal_n,q.normal_fp,q.external_n,q.external_fp]),
+  [null,null,...Array(8).fill(pct),...Array(4).fill(count)],3,'output');
+ op('E7:E'+(6+input.targets.length)).format.font={name:theme,bold:true,size:10,color:dark};
+ const rr=use('五中心比值','五个位置分别计算深层差分比值，取最大值',members+'右移前后仅比较同一批有效样本。差值为右移后减去原位置，单位为百分点。各条件与模型等权。',
+  ['检测方法','分类器','条件','检出率','AUROC','TPR@5%','常规误报','误分误报','新车误报','成功次数','检出次数','配对次数','配对原检出','右移检出','配对原位置','配对右移后','差值','补回','漏掉'],
+  [36,19,24,14,13,14,14,14,14,14,14,14,17,15,17,17,14,12,12],
+  input.ratio.map(q=>[id(q.method),models[q.model],metric[q.scope],r(q.tpr),q.auc,r(q.tpr5),r(q.fpr),r(q.wrong),r(q.external),q.pos,q.tp,q.n,q.before,q.after,r(q.before_rate),r(q.after_rate),q.delta,q.gained,q.lost]),
+  [null,null,null,pct,raw,pct,pct,pct,pct,...Array(5).fill(count),pct,pct,pp,count,count],4,'output');
+ for(const [i,q] of input.ratio.entries()){
+   if(q.method===sub.method){
+    rr('B'+(7+i)+':T'+(7+i)).format.fill=pale;
+    rr('B'+(7+i)).format.font={name:theme,bold:true,size:10,color:dark};
+   }
+ }
+ const center=use('峰值位置','图像右移后，最高比值出现在哪里',members+'左邻指向左移回一像素的位置。末列只看原中心最高的图。比值为逐图均值。',
+  ['分类器','条件','判定次数','原中心比值','新中心比值','左邻比值','右移后峰值','原中心最高','右移后左邻最高','原中心最高次数','其中左邻最高','峰值移至左邻的比例'],
+  [19,25,16,17,17,16,17,17,21,21,19,26],
+  input.position.map(q=>[models[q.model],source[q.role],q.n,q.old_center_mean,q.new_center_mean,q.new_reverse_mean,q.new_peak_mean,r(q.old_center_best),r(q.new_reverse_best),q.initial_center_n,q.followed_n,null]),
+  [null,null,count,raw,raw,raw,raw,pct,pct,count,count,pct],3);
+ center('M7:M'+(input.position.length+6)).formulas=input.position.map((q,i)=>['=IFERROR(L'+(i+7)+'/K'+(i+7)+',"n.a.")']);
+ use('比值稳定性','五中心比值与各参照的配对比较',members+'差值为比值峰值法减去参照，单位为百分点。1,000 次场景抽样，20 次重新划分。误报越低越好。',
+  ['参照方法','分类器','指标','比值峰值法','参照值','差值','95% 下限','95% 上限','重划均值','平均差值','最小差值','最大差值','优于参照次数','重划次数'],
+  [36,19,29,17,15,15,15,15,15,15,15,15,20,15],
+  input.pairedCI.map(q=>[id(q.baseline),models[q.model],metric[q.metric],r(q.point),r(q.reference),q.delta,q.low,q.high,r(q.mean),q.repeat_delta,q.minimum,q.maximum,q.wins,q.repeats]),
+  [null,null,null,pct,pct,pp,pp,pp,pct,pp,pp,pp,count,count],3);
+ use('补充误报','十三视图各方法在正常图上的误报',members+'变换后仍使用原阈值。两次误报为同一张图变换前后都报警。差值单位为百分点。',
+  ['检测方法','分类器','正常图变换','正常图','原误报','变换后误报','两次误报','新增误报','消失误报','原误报率','变换后误报率','差值','分对图','分对图误报','分对图误报率'],
+  [36,19,31,14,14,17,14,14,14,15,19,14,14,17,19],
+  input.relativeNormal.map(q=>[id(q.method),models[q.model],bn[q.condition],q.n,q.before,q.after,q.both,q.gained,q.lost,r(q.before_rate),r(q.after_rate),q.delta,q.correct,q.correct_fp,r(q.fpr_correct)]),
+  [null,null,null,...Array(6).fill(count),pct,pct,pp,count,count,pct],3);
+}
+const ranges={'四模型对比':'A1:N27','分模型检出':'A1:S12','逐条件计数':'A1:U11','分车型误报':'A1:K12','方位与邻域':'A1:N11','随机对照':'A1:J12','投票贡献':'A1:K11','右移配对':'A1:O11','正常图变换':'A1:Q14','稳定性':'A1:M11','方法说明':'A1:G11','误报目标':'A1:O15','五中心比值':'A1:T15','峰值位置':'A1:M16','比值稳定性':'A1:O12','补充误报':'A1:P15'};
 W.recalculate();
 for(let i=0;i<keys.length;i++){
  const j=7+i, t=totalBy[keys[i]];

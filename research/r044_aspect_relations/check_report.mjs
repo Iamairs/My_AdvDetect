@@ -61,8 +61,57 @@ const check=async function(){
  assert.equal(await page.locator('#mainTable tbody tr:not(.section)').count(),1);
  await page.fill('#search','');
  const tabs=await page.locator("nav button").evaluateAll(els=>els.map(e=>e.dataset.tab));
+ if(tabs.includes('ratio')){
+   assert(await page.locator('#book').isVisible());
+   const book=await page.locator('#book').getAttribute('href');
+   assert.equal(book,'检测结果明细.xlsx');
+   await fs.access(path.join(folder,book));
+ }
  for(const name of tabs.slice(1)){
    await view(name);
+   assert.equal(new URL(page.url()).hash,'#'+name);
+   if(name==='levels'){
+     assert.equal(await page.locator('#levelsTable tbody tr').count(),19);
+     const five=page.locator('#levelsTable tbody tr').filter({has:page.locator('[data-level="self_consensus"]')});
+     for(const [goal,avg] of [['1','89.68'],['2','93.61'],['5','95.00'],['10','96.14']]){
+       await choose('budget',goal);
+       assert.equal(await five.locator('td').nth(3).textContent(),avg);
+     }
+     await choose('budget','2');
+     await page.locator('[data-level="curvature_late"]').click();
+     assert.equal(await page.locator('#budgetKey').inputValue(),'curvature_late');
+     assert.equal(await page.locator('#content table').last().locator('tbody tr').count(),12);
+   }
+   if(name==='ratio'){
+     assert.equal(await page.locator('#ratioTable tbody tr').count(),7);
+     const valid=await page.locator('#model option').evaluateAll(l=>l.map(e=>e.value));
+     assert(valid.includes("resnet18")&&valid.includes("mobilenet_v1"));
+     for(const model of valid){
+       await choose('model',model);
+       const legend=await page.evaluate(()=>db.supplement.models[state.model]);
+       assert((await page.locator('#lead').innerText()).startsWith(legend));
+       assert((await page.locator('#coverage').innerText()).endsWith(legend));
+       for (const scope of ['four','eight','l2','all','cw','deepfool']){
+         await choose('ratioScope',scope);
+         const table=await page.evaluate(()=>{
+           const rows=[...document.querySelectorAll('#ratioTable tbody tr')];
+           const source=T.ratios.filter(r=>r.model===state.model&&r.scope===state.ratioScope);
+           const labels=rows.map((r,i)=>[2,4,5,7,9].map((j,k)=>[r.cells[j].innerText,fmt(source[i][['tpr','before_rate','after_rate','fpr','external'][k]])]));
+           return labels.flat().every(([a,b])=>a===b)&&rows.length===7;
+         });
+         assert(table,model+' '+scope);
+       }
+     }
+     await choose('model','mobilenet_v1');await choose('ratioScope','four');
+     assert.match(await page.locator('#content').innerText(),/97.74%/);
+     assert.match(await page.locator('#content').innerText(),/CW（5 次）/);
+     await choose('model','macro');
+     const sub=page.waitForEvent('download');await page.locator('#download').click();
+     const file=await sub;
+     const csv=await fs.readFile(await file.path(),'utf8');
+     assert(csv.includes('事后补充验证') && csv.includes('深层五中心比值峰值'));
+     if(valid.length<5)assert(!file.suggestedFilename().includes("四模型"));
+   }
    if(name==='benign'){
      assert.equal(await page.locator('#content table').first().locator('tbody tr').count(),14);
      assert.equal(await page.locator('#content table').last().locator('tbody tr').count(),8);
@@ -75,18 +124,30 @@ const check=async function(){
    }
    const fields=await page.locator("#params select").evaluateAll(els=>els.map(el=>[el.id,el.options[el.options.length-1].value]));
    for(const [k,v] of fields)await choose(k,v);
-   await choose('model','vgg19');
+   const available=await page.locator('#model option').evaluateAll(l=>l.map(e=>e.value));
+   await choose('model',available.includes('vgg19')?'vgg19':'resnet18');
    await choose('model','macro');
    let section=await page.locator('#content').innerText();
    assert(!/(undefined|NaN|Infinity|\[object Object\])/.test(section),name);
+   assert((await page.locator('#lead').innerText()).startsWith(await page.locator('#model option:checked').textContent()),name);
    assert(await page.locator('#content table').count()>=1,name);
    if(name==='shift') {await choose('method','relative_late'); await choose('shiftScope','four')}
    if(name==='benign'){await choose('normalMethod','relative_late'); await choose('normalSubset','after_rate')}
+   if(name==='levels'){await choose('budget','2');await choose('budgetKey','self_consensus')}
+   if(name==='ratio'){await choose('ratioScope','four');await choose('ratioBase','relative_late')}
    await page.screenshot({path:name+'.png',fullPage:true});
    const links=await page.locator('a[href]').evaluateAll(els=>els.map(e=>e.getAttribute('href')));
    for(const l of links)await fs.access(path.resolve(folder,l));
  }
  await view('main');
+ assert.equal(await page.locator('#model option').count(),5);
+ if(tabs.includes('ratio')){
+   await page.locator('[data-view="ratio"]').click();
+   assert(await page.locator('#ratioTable').isVisible());
+   await page.reload();
+   assert(await page.locator('#ratioTable').isVisible());
+   await view('main');
+ }
  await choose('category','key');await choose('order','family');
  const dl=page.waitForEvent('download');await page.locator('#download').click();
  const d=await dl; const f=await d.path();assert((await fs.readFile(f,'utf8')).includes("分类输出"));

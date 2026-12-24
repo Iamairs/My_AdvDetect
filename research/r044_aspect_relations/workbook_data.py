@@ -7,6 +7,7 @@ import pandas as pd
 
 from settings import DEST, MODELS, TAGS, require
 from catalog import ATTACK_NAMES, ITEMS, MODEL_NAMES, FIVE
+from addendum import panels
 
 
 def rows(k):
@@ -59,10 +60,33 @@ def export(path, preview=False):
         diagnostics=rows("diagnostics"),
         attribution=rows("attribution"),
     )
+    if not preview:
+        payload.update(
+            supplement=panels(),
+            targets=rows("operating_summary"),
+            ratio=rows("relative_summary"),
+            position=rows("relative_location"),
+            pairedCI=rows("relative_stability"),
+            relativeNormal=rows("relative_normal"),
+        )
     for name, value in list(payload.items()):
         if not isinstance(value, pd.DataFrame):
             continue
-        if "method" in value.columns:
+        if name == "targets":
+            value = value.assign(
+                rank_model=value.model.map({k: i for i, k in enumerate(["macro", *MODELS])}),
+                rank_method=value.method.map({k: i for i, k in enumerate(index)}),
+            ).sort_values(["rank_model", "rank_method", "target"], kind="stable")
+        elif name == "ratio":
+            value = value.assign(
+                rank_model=value.model.map(
+                    {k: i for i, k in enumerate(payload["supplement"]["models"])}
+                ),
+                rank_scope=value.scope.map(
+                    {k: i for i, k in enumerate(["all", "four", "eight", "six", "l2", *TAGS])}
+                ),
+            ).sort_values(["rank_model", "rank_scope"], kind="stable")
+        elif "method" in value.columns and name not in ("pairedCI", "relativeNormal"):
             value = value.assign(order=value.method.map({k: i for i, k in enumerate(index)}))
             if "attack" in value.columns:
                 value = value.assign(

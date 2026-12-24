@@ -6,6 +6,7 @@ import pandas as pd
 from settings import HERE, MODELS, DEST, OPT, TAGS, require
 from catalog import ITEMS, ATTACK_NAMES, GROUPS, MODEL_NAMES
 from reports_io import GROUPS as SCOPES
+from addendum import panels
 
 TITLE = "检测结果对比.html"
 WORKBOOK = "检测结果明细.xlsx"
@@ -53,8 +54,22 @@ def content(preview=False):
         threshold=table("calibration"),
     )
     if not preview:
+        data["supplement"] = panels()
         datasets.update(
-            shift=table("shift_summary"), peaks=table("shift_peaks"), benign=table("normal_checks")
+            shift=table("shift_summary"),
+            peaks=table("shift_peaks"),
+            benign=table("normal_checks"),
+            targets=table("operating_summary"),
+            targetCells=table("operating_cells", "model method target attack pos tp tpr n fp fpr"),
+            targetCuts=table("operating_calibration"),
+            ratios=table("relative_summary"),
+            ratioN=table("relative_normal"),
+            ratioExt=table("relative_vehicles"),
+            ratioPos=table("relative_location"),
+            ratioCuts=table("relative_calibration"),
+            ratioCI=table("relative_stability"),
+            ratioShift=table("relative_shift"),
+            ratioChange=table("relative_changes"),
         )
     data["tables"] = datasets
     require(len(datasets["cells"]["data"]) == len(ITEMS) * len(MODELS) * len(TAGS), "grid length")

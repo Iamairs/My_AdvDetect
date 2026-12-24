@@ -99,6 +99,8 @@ dialog::backdrop{background:#0b253c63}
 #mainTable th:first-child:not([colspan]){cursor:pointer}
 #mainTable thead th:first-child{cursor:default}
 #content .grid + .grid{margin-top:12px}
-@media(min-width:1000px){#content .grid:has(#mainTable){max-height:calc(100vh - 270px);min-height:495px}#content .grid:has(#mainTable tbody tr:nth-child(-n + 10):last-child){min-height:0}}
+.pick{color:inherit;background:none;min-height:auto;font:inherit;padding:0;border:none;white-space:inherit;text-align:left}
+.pick:hover{color:var(--teal);text-decoration:underline}
+@media screen and (min-width:1000px){#content .grid:has(#mainTable){max-height:max(495px,100vh - 95px)}}
 @media(min-width:1000px){#mainTable tr:not(.section)>:first-child{width:238px}}
 @media(max-width:640px){.meta span{letter-spacing:0}.headline{align-items:flex-start}h1{max-width:100%;text-wrap:balance}.links>a,.links>button{padding:4px 8px;min-height:31px}}
