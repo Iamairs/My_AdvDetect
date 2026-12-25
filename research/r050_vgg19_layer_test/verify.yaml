@@ -1,0 +1,11 @@
+# Follow-up control after the primary comparison. Do not change trained weights or select layers.
+source_commit: e5089af
+source_layers: [relu53, relu54]
+shapes: {pool: [512, 4, 4], full: 8192}
+representations: [pooled_mean, native_grid]
+references: [relu53, relu54, pre54, fc7]
+# Independent explicit precision on sampled rows, sample full inputs without any scores as filters.
+sample_step: 127
+relative_tolerance: 1.0e-7
+absolute_tolerance: 1.0e-6
+dual_batch: 192
