@@ -9,7 +9,7 @@ def dot(a, b):
 
 def unit(a, eps=1e-12):
     size = a.flatten(1).norm(dim=1)
-    return a / size.clamp_min(eps)[:, None, None, None], size
+    return (a.flatten(1) / size.clamp_min(eps)[:, None]).reshape_as(a), size
 
 
 def gap(z, pair):
