@@ -1,0 +1,9 @@
+# 用户质疑“如果净化能直接纠正类别，为什么还检测”后追加的分析。
+# 已见原始预测、各轮去噪预测与主分数。只评估现有已训练的小网络，不能外推到别的净化器。
+levels: [8, 4]
+roles: [normal, external, fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+decision: plurality
+tie: first_draw_among_tied
+score: standard
+# 另直接将未额外加噪的输入送给同一个去噪器，仅检查其分类，不代入条件方差公式。
+direct_levels: [8, 4]
