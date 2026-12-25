@@ -1,0 +1,22 @@
+# 仅见过配对结果和 4/255 训练早期损失时固定，不修改主流程或检测分数。
+# 看去噪偏差究竟保留了多少真实变化。在配对第 0 折之外取固定场景的样本。
+mechanism:
+  fold: 2
+  roles: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+  # 所有绘图、相关、比值只作解释，绝不据此重选符号。
+  samples_per_condition: 192
+  seed: 462778
+  models: [resnet18, vgg19]
+# 交叉使用既有输出。源模型攻击并不针对目标模型或新检测器。
+transfer:
+  pairs: [[resnet18, vgg19], [vgg19, resnet18]]
+  roles: [pgd_4_255, pgd_8_255, autoattack_4_255, autoattack_8_255]
+# 不同随机数的稳定性使用固定 4 次评分阈值，另给 1、2、4 次分别校准结果。
+repeat:
+  models: [resnet18, vgg19]
+  seed: 471234
+  sample_seed: 7146
+  per_role: 256
+  roles: [normal, external, fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+  counts: [1, 2, 4]
+methods: [standard, proj, phase_standard, gap_change, noise_gap, pixel, low_margin, low_confidence]
