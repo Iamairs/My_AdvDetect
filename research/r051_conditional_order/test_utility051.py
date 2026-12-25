@@ -4,6 +4,7 @@ from scipy.special import expit
 
 from utility051 import weight_controls, intersections
 from diagnose051 import maximum_edges
+from source051 import majority_bound
 
 
 class Controls(unittest.TestCase):
@@ -29,6 +30,13 @@ class Controls(unittest.TestCase):
     def test_two_decisions(self):
         out = intersections([0,1,1,1,0], [1,0,1,0,0])
         self.assertEqual(out, dict(n=5, both=1, primary_only=2, reference_only=1, neither=1))
+
+    def test_class_identity_bound(self):
+        groups = np.array([[0,2],[0,3],[0,3],[1,0],[1,0],[1,2]])
+        y = np.array([4,2,2,5,5,4])
+        self.assertEqual(majority_bound(groups[:, :1], y), 4)
+        self.assertEqual(majority_bound(groups, y), 6)
+        self.assertEqual(majority_bound(groups[:0], y[:0]), 0)
 
 
 if __name__ == "__main__":

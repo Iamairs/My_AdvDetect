@@ -10,6 +10,24 @@ from split051 import evidence, strongest
 from scipy.special import expit
 
 
+def majority_bound(groups, labels):
+    """Best possible in-sample count using one fixed answer per group, with labels revealed."""
+    _, row = np.unique(groups, axis=0, return_inverse=True)
+    _, col = np.unique(labels, return_inverse=True)
+    table = np.zeros((len(np.unique(row)), len(np.unique(col))), dtype=int)
+    np.add.at(table, (row.ravel(), col.ravel()), 1)
+    return int(table.max(axis=1).sum()) if len(labels) else 0
+
+
+def label_bounds(tag):
+    a = read_scores(tag, K)
+    keep = a["success"] & (a["pred"] != a["label"])
+    top2 = np.column_stack([a["pred"], a["runner"]])[keep]
+    y = a["label"][keep]
+    return dict(tag=tag, n=len(y), prediction_only=majority_bound(top2[:, :1], y),
+                prediction_and_runner=majority_bound(top2, y))
+
+
 def source_report(tag, clean, model):
     rec = load(tag, K)
     a = read_scores(tag, K)
@@ -56,3 +74,4 @@ if __name__ == "__main__":
     model = trained()
     normal = data.clean("normal")
     save_table("source_labels", [r for tag in TAGS for r in source_report(tag, normal, model)])
+    save_table("source_class_bounds", [label_bounds(tag) for tag in TAGS])
