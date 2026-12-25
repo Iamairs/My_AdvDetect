@@ -1,0 +1,6 @@
+# Even contrast changes leave 0 and 1 fixed. The first derivative uses real, unclipped scale.
+scales: {small: 0.05, large: 0.2}
+features: [a_pos, b_raw, b_pos, logits]
+readouts: [base, gain, intercept, small_even, large_even, large_odd]
+focus: [b_raw_gain_md, b_raw_intercept_md, b_raw_large_even_md, large_drop, small_drop]
+floor: 1.0e-12

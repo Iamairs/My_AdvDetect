@@ -1,0 +1,6 @@
+# Influence analysis on previously observed scores only, never remove an evaluation point.
+scores: [a_pos_pred, b_raw_pred, ordered, extreme]
+coefficient: log_median_curve
+omit_dark_scenes: [0, 1, 2]
+report: amplitude_confirm
+target_class: BTR60

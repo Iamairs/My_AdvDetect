@@ -1,0 +1,7 @@
+# Post-hoc grouping of pre-existing, independently calibrated scores. No alternative cutoff.
+primary: a_pos_pred
+final: b_pos_pred
+compare: [a_pos_pred, b_pos_pred, b_raw_pred, md, msp, ordered]
+conditions:
+  linf: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255]
+  l2: [cw, deepfool]

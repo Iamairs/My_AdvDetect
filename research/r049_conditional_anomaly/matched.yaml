@@ -1,0 +1,5 @@
+# Offline stratification of existing scores, not an input to any detector.
+gap_max: 0.5
+distance_ratio: 1.05
+scores: [a_pos_pred, b_raw_pred, b_pos_pred, md, ordered, msp]
+modes: [gap, distance, both]
