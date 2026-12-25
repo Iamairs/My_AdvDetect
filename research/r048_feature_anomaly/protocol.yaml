@@ -1,0 +1,30 @@
+output: outputs/20261225_单图特征异常检测
+base_commit: b45c23afa488600eb99342bd7bfb5c36660805bd
+reader: research/r047_single_image
+reader_hash:
+  experiment.py: 04f6fdad19d18c4c5d06562e7f19012e26f505f3c33c665f70abd6e536015cb6
+  protocol.yaml: b83d25fcf5ae813b20cef1810aaad28417377163248a443978ba3058ef70b4e9
+  methods.py: dba72e18f220f5b8f06a4da8ba5cf3413d478cc055419779bca82922853474ed
+  capture047.py: 6826797b1662b925cb9bbdab11b63c764b9d2951e68b7e83db867b91d1532ef8
+model: resnet18
+batch: 16
+pilot_fold: 0
+confirm_folds: [1, 2]
+alpha: 0.05
+ridge: 0.1
+seed: 482512
+bootstrap: 2000
+high_conf: 0.99
+probe:
+  amp_255: 8
+  pairs: 2
+  gap_fraction: 0.5
+  seed: 48091
+  floor: 1.0e-12
+first:
+  # Known OOD scores, spatial scores and responses to independent interventions.
+  primary: [coherence, head_conditional, even_md, pool_md]
+  baseline: [md, rmd, global_md, head_md, unit_md, msp, gap]
+  spatial: [local_max, local_avg, cross, contrast, spatial_ratio, coherent_energy]
+  noise: [even_l2, even_logits, even_margin, even_ratio, first_l2, first_md, odd_l2, odd_md]
+  pool: [pool_l2, pool_logits, pool_margin, pool_even_l2, pool_even_md, pool_input]
