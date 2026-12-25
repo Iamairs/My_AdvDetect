@@ -1,0 +1,13 @@
+# Additional diagnostics after initial PGD/AA and DeepFool results.
+quantized: [pgd_4_255, autoattack_4_255, cw, deepfool]
+margin_controls: [mean_max, mean_winner, student_max, student_winner]
+counts: [64, 128, 256, 512, 1024]
+primary_cases: [corrected_max, raw_max, corrected_winner, raw_winner]
+exclude_extremes: [no_extreme, raw_no_extreme]
+numerics:
+  seed: 510321
+  tolerance: 0.00005
+  samples: 3
+  queries: 12
+  threads: 2
+  feature_scales: [0, 1, 5]

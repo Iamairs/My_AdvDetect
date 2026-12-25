@@ -1,0 +1,9 @@
+# 仅检验局部线性近似，先固定与实测交换相同的位置和误差容限。
+roles: [normal, pgd_4_255, deepfool]
+seed: 515135
+n: 32
+batch: 8
+cpu_threads: 2
+min_agreement: 0.90
+min_rank_correlation: 0.85
+small_gap_255: 4
