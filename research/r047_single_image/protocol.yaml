@@ -1,0 +1,36 @@
+# Only pre-existing fixed ResNet18 data, no model or attack selection.
+output: outputs/20261225_单图导数与采样周期
+base_commit: c6d33382c6da2862131d09333fae577f00165b9f
+model: resnet18
+weight_sha256: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+source_reader_sha256: 32963e5806751d64ef07cfc438772106b2ff7bf9f4813577b31502f7aaad7d77
+source_config_sha256: c5c75353f8e5ec650a9a5019a61ff766a955f66bb86de3bc145abce2de2ecc6a
+# Reader binds all 17° splits, 15° scene folds, weight, archives and dataset by SHA-256.
+expected_success: [2245, 2370, 2370, 2309, 2370, 2370, 1825, 1512]
+batch: 16
+seed: 471225
+bootstrap: 2000
+alpha: 0.05
+linear:
+  ridge: 0.1
+  floor: 1.0e-10
+  finite_rms_255: 1.0
+  max_class_share: 0.5
+  check_rtol: 0.0001
+periodic:
+  border: 4
+  lags: [1, 2, 3]
+  primary: 2
+  secondary: 4
+  high_frequency: 0.25
+  rms_ratio: 1.1
+  hf_gap: 0.05
+controls:
+  seed: 21041
+  gain: 1.05
+  speckle_sd: 0.1
+  gaussian_sd_255: 4
+  levels: 127
+  high_confidence: 0.99
+  match_margin_ratio: 1.10
+  match_confidence_gap: 0.02
