@@ -1,0 +1,11 @@
+# Post-confirmation exploration on fold 0. No pixels from reference images at scoring time.
+early: [stage1, stage2, stage3]
+late: [a_pos, b_raw, b_pos]
+reference_role: dev
+low: 0.01
+floor: 1.0e-12
+ridge: 0.01
+shuffled_seed: 48943
+primary: [a_pos_cond, b_raw_cond, b_pos_cond]
+# Single-factor controls use individual shallow distances, without an extra prediction.
+fixed_exponents: [0.25, 0.5, 1]
