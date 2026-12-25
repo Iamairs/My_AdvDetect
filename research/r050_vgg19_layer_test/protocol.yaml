@@ -1,0 +1,41 @@
+# Fixed before extracting any VGG19 detection scores. r048 calibration and groups unchanged.
+output: outputs/20261225_VGG19单图特征检测
+base_commit: d0d50cb279ed750c210e8d142ab61679cce83ebe
+model: vgg19
+architecture: torchvision_vgg19_gray_mstar
+weight_sha256: 35cd927b77107238e0e73d916ea4e552247c1b672549667af62a08b571306cc1
+supplement_sha256: 738d4c13056fd8bfe5f585bcc2af0d9d45f5f7364002d115be86ab4571eb6b56
+fit: fit
+n_fit: 1926
+success: [1976, 2182, 2245, 2096, 2252, 2252, 1777, 1633]
+confirm_success: [1326, 1468, 1510, 1410, 1515, 1515, 1185, 1087]
+protocols: [confirm, history]
+batch: 16
+threads: 3
+ridge: 0.1
+floor: 1.0e-12
+targets:
+  relu53: {module: features.33, size: [512, 8, 8]}
+  relu54: {module: features.35, size: [512, 8, 8]}
+  fc7: {module: classifier.4, size: [4096]}
+  pre54: {module: features.34, size: [512, 8, 8]}
+primary: [relu53, relu54]
+secondary: [fc7, pre54]
+baselines: [msp, gap]
+comparisons: [[relu53, relu54], [relu53, fc7], [pre54, relu54]]
+resnet: {relu53: a_pos_pred, relu54: b_pos_pred, pre54: b_raw_pred}
+reference: research/r048_feature_anomaly
+groups: research/r049_conditional_anomaly/evidence.yaml
+checks:
+  research/r048_feature_anomaly/protocol.yaml: a84a7d9f3c17897cae60b150c0136203e9042d8b9aa3b6b3874feae733c70a59
+  research/r048_feature_anomaly/confirm.yaml: 56a8349e9e46f69d0f64070a7fe8175e977563d67a5de810e70366e28e658486
+  research/r048_feature_anomaly/base048.py: be745be18bb03e989ecd02ab30d0d823c67263102af6dcfabe4223771bc80a00
+  research/r048_feature_anomaly/geometry048.py: beb2db5d190c96cc09303df6da47874b961c698dfbb3c2807fe09ba9e4d77e71
+  research/r048_feature_anomaly/evaluate048.py: f2f557cc1c23bcc3cb7857a43dc4b90d0294dc0a64e6ad30aad9cc1105a72005
+  research/r048_feature_anomaly/uncertainty048.py: 74032bf70abd01435114e80f9f1bd1b430ef2ef0d7f1a91f43d1ef597a97ad63
+  research/r048_feature_anomaly/confirm048.py: 05685251a500cc13efcfcf44c20ad2831d6454d610ff0ec07cb8a378157a2a28
+  research/r048_feature_anomaly/pilot.py: db794b2194b396bc4c9f0ed58f68676d52d781fde97755ae756df626b911b265
+  research/r049_conditional_anomaly/evidence.yaml: aeb6d52e059fed198f0602f108e39f93a150a46c7456b62374f9cfafee417c71
+  src/advdetect/models/mstar.py: 03f17f839aa3547aef620cf384334c2c24845c370d9964ce1ccd23bfd50a2a3b
+  research/r041_aspect_evidence/prepare.py: 6a588a489184a70f9f81345bb10866470ad2ae4aab0dbe876729a6f2e508e210
+  research/r041_aspect_evidence/stress_inputs.py: 289e80c6687a424e1a15e0e75d4363ce5e7bf11209e7aec6e3b9c019125bd63c
