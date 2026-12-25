@@ -10,7 +10,7 @@
 | 中间层、共享约束、空间位置 | [消融结果](layer_contribution/中间层贡献_消融实验与结论.md) | [记录](layer_contribution/实验记录.md) |
 | 成功见证的特征位移/错误类重构 | [解读](witness_geometry/成功见证_特征位移与错误类重构.md) | [记录](witness_geometry/实验记录.md) |
 | 无参照网络的简洁检测路线 | [调研与选型](single_model_directions/无参照网络_简洁路线调研.md) | 仅文献调研，尚未实验 |
-| 单张 SAR 图像中超出置信度的检测证据 | [用正常图的导数训练检测器、检验网络采样周期](single_model_directions/单图检测的两个待验证假设.md) | 两个独立假设，未实验 |
+| 单张 SAR 图像中超出置信度的检测证据 | [用正常图的导数训练检测器、检验网络采样周期](single_model_directions/单图检测的两个待验证假设.md) | [ResNet18 八项初测](../../research/r047_single_image/实验记录.md)，两种方法均未超过同层马氏距离 |
 | 自适应评价证据与候选机制 | [方法对比与机制筛选](single_model_directions/自适应评价_方法对比与机制筛选.md) | 13种方法/框架的文献核查，尚未复现 |
 | 拒绝出口推荐的依据与必要条件 | [依据复核](single_model_directions/拒绝出口推荐_依据复核.md) | [局部一致性检查](single_model_directions/实验记录.md) |
 | SAR灰度图跨层组合候选 | [LR解释与方案审核](sar_layer_fusion/方案审核.md) | [文献与设计记录](sar_layer_fusion/实验记录.md) |

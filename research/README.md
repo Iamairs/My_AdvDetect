@@ -20,6 +20,7 @@
 | r015_sar_benchmark | MSTAR攻击、基线、CSRD与自适应统一评价 | [入口与复现边界](r015_sar_benchmark/README.md) | `docs/studies/sar_benchmark/` |
 | r016_sar_attack_reproduction | SAR攻击作者代码核验与新版MSTAR复评 | [入口与边界](r016_sar_attack_reproduction/README.md) | `docs/studies/sar_attacks/` |
 | r019_eps_ad | EPS-AD 的 MSTAR score、EPS 与深核适配 | 代码已完成，尚未运行实验 | `docs/methods/eps_ad/` |
+| r047_single_image | 单图方向导数与采样周期 | ResNet18 八项检出 4.01%、11.65%，停止扩展 | [实验记录](r047_single_image/实验记录.md) |
 
 
 通过导入 `advdetect` 复用数据、模型、攻击和评价；不复制公共代码。
