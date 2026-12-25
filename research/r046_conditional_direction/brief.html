@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSTAR 单图检测结果 · r046</title>
+<style>
+:root{--ink:#122f39;--green:#006b60;--soft:#5c707b;--line:#d9e4e5;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f4;color:var(--ink);font:16px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+main{margin:20px auto;padding:clamp(20px,4.1vw,64px);max-width:1430px;background:var(--paper);border-top:5px solid var(--green)}
+header,footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;color:var(--soft);font-size:14px}
+header strong{color:var(--green);letter-spacing:1px}
+h1{font-size:clamp(25px,3vw,38px);line-height:1.4;margin:27px 0 14px}
+h2{margin:38px 0 18px;font-size:24px;line-height:1.4;padding-top:24px;border-top:1px solid var(--line)}
+h3{margin:26px 0 10px;font-size:18px}
+small{font-size:14px;color:var(--soft);font-weight:400;margin-left:10px}
+p{margin:10px 0 15px;max-width:1050px}
+p.small,details p,.panel>p{color:var(--soft);font-size:14px}
+a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}
+.summary{margin:29px 0 26px;display:grid;grid-template-columns:repeat(4,1fr);background:#eef7f4}
+.summary div{border-left:2px solid #d3e5e2;padding:16px 20px;display:flex;flex-direction:column;font-size:14px;color:var(--soft)}
+.summary div:first-child{border-left:3px solid var(--green)}
+.summary strong{font-size:clamp(23px,2.8vw,34px);font-weight:650;font-variant-numeric:tabular-nums;color:var(--ink)}
+.summary div:first-child strong{color:var(--green)}
+input[type=radio]{position:absolute;opacity:0;clip-path:inset(50%)}
+label{display:inline-block;border:1px solid #cadad8;border-radius:5px;cursor:pointer;font-size:14px;color:#3e565a;padding:6px 13px;margin:2px 7px 4px 0}
+input:focus-visible+label{outline:2px solid #226cbb;outline-offset:2px}
+input:checked+label{background:var(--green);color:white;border-color:var(--green)}
+hr{border:0;margin:3px auto;height:0}
+.panel{display:none}
+@@RULES@@
+.scroll{overflow-x:auto;scrollbar-color:#90aba7 #edf4f3;margin:0 -2px 8px}
+table{width:100%;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums;line-height:1.45;border-spacing:2px}
+th,td{padding:9px 12px;text-align:right;border-bottom:1px solid #e8efef}
+th{font-weight:500}
+thead th{background:#f3f6f6;color:var(--soft);font-size:13px}
+th:first-child{text-align:left;position:sticky;left:0;background:#fcfdfd}
+.scores tbody td{min-width:73px}
+.scores td:last-child,.strong,.main th,.main td{font-weight:650}
+.main th{color:var(--green);border-left:3px solid var(--green)}
+tbody tr:hover{background:#edf5f3}
+.muted{color:var(--soft)}
+details{padding:12px 0;border-top:1px dashed var(--line);font-size:14px}
+summary{cursor:pointer;color:var(--green);font-weight:600}
+details[open] summary{margin-bottom:14px}
+footer{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
+@media(max-width:760px){main{margin:0;padding:18px}.summary{grid-template-columns:repeat(2,1fr);gap:1px}.summary div{padding:10px 12px}
+th,td{padding:7px 9px}label{padding:5px 8px;margin-right:4px}body{font-size:15px}table{font-size:13px}}
+@media print{main{margin:0;padding:8px}body{background:white}input:not(:checked)+label{display:none}.scroll{overflow:visible}
+table{font-size:10px}th,td{padding:4px}thead th{font-size:10px}.scores tbody td{min-width:0}table,details{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><strong>MSTAR　/　单图检测</strong><span>r046　·　线性幅度图　·　2026-12-25</span></header>
+<h1>决策方向能区分受扰图，方差标准化未提高检出率</h1>
+<p>每次只给检测器一张图。先加噪再去噪，取估计图前两名分类分差的输入梯度，计算残差沿该单位方向的投影平方。完整方案再除以去噪器估计的方向方差，每张图重复四次取平均。</p>
+<div class="summary">
+<div>标准化投影检出率<strong>75.38%</strong></div>
+<div>未标准化投影检出率<strong>75.57%</strong></div>
+<div>同频谱随机方向检出率<strong>8.27%</strong></div>
+<div>完整方案常规误报率<strong>4.75%</strong></div>
+</div>
+<p class="small">上方数字固定为四模型、八条件等权均值。下方可切换模型和评价指标。统计分母沿用历史缓存的 67,391 次共同成功判定。</p>
+<h2>按模型和条件比较</h2>
+@@PANELS@@
+<h2>方差标准化改变了多少？</h2>
+@@VARIANCE@@
+<p class="small">差值为标准化减未标准化，单位是百分点。固定各自的校准阈值，按采集场景配对重抽样 2,000 次。排序相关用常规正常图上的 Spearman 系数。由对变错统计原本分对的图在去噪后被错分的比例，业务分类仍用原图。</p>
+<p>四模型平均差为 −0.19 个百分点。改按相同的实际误报上限比较，标准化和未标准化分别为 75.65%、75.78%。两者的差值区间覆盖零。当前结果支持保留分类方向，尚无证据说明需要额外计算方向方差。</p>
+<h3>哪些图容易被误报？</h3>
+<p>ResNet18 的 122 次常规误报里有 96 张 ZIL131，全部原本分类正确。额外车辆只有 BMP2 和 T72，无法检验这种偏差在新 ZIL131 上是否仍然存在。</p>
+<p>看到这一结果后，另外用第三折正常图按去噪后的预测类别估计投影均值。先减均值再平方、去掉方差分母，四模型八项检出从 75.57% 升至 78.89%，自然错分误报也从 4.08% 升至 8.24%。这组探索结果需要独立验证。</p>
+@@EXTRAS@@
+<h2>数据与解释范围</h2>
+<p>去噪器使用 1,926 张 17° 正常图训练，412 张独立开发图选尺度。15° 常规图共 2,425 张，按 470 个采集场景分三折，轮流用下一折正常图校准。额外车辆与同场景常规图同时评价。推理无须方位角、同车参考图或原始干净图。</p>
+<p class="small">本轮是既有输出上的探索性验证。重复使用过的数据不构成独立盲测，跨模型结果也不能代替面向检测器的自适应评价。</p>
+<footer><span>本地实验报告　·　不含图像或权重</span><a href="metrics.csv">逐条件计数</a><a href="normal.csv">误报明细</a><a href="intervals.csv">场景区间</a><a href="variance_bins.csv">方差分组</a></footer>
+</main></body></html>
