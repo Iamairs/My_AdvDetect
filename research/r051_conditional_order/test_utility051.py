@@ -7,6 +7,7 @@ from diagnose051 import maximum_edges
 from source051 import majority_bound
 from common051 import P, TAGS
 from evaluate051 import check
+from diagnostic051 import constrained
 
 
 class Controls(unittest.TestCase):
@@ -32,6 +33,15 @@ class Controls(unittest.TestCase):
     def test_two_decisions(self):
         out = intersections([0,1,1,1,0], [1,0,1,0,0])
         self.assertEqual(out, dict(n=5, both=1, primary_only=2, reference_only=1, neither=1))
+
+    def test_common_false_alarm_cap(self):
+        pos = {"p":np.array([3,4,5,6])}
+        neg = {"x":np.array([2,3,3,9]), "y":np.array([1,4,5,5])}
+        cutoff, fp, tp, group = constrained(neg, pos, .25)
+        self.assertEqual(cutoff, 5)
+        self.assertEqual(fp, {"x":.25, "y":0})
+        self.assertEqual(tp["p"], .25)
+        self.assertEqual(group, "y")
 
     def test_class_identity_bound(self):
         groups = np.array([[0,2],[0,3],[0,3],[1,0],[1,0],[1,2]])
