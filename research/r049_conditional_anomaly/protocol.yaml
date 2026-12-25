@@ -1,0 +1,25 @@
+output: outputs/20261225_幅度与特征异常
+base_commit: aa2ccbd
+source: research/r048_feature_anomaly
+source_sha256:
+  base048.py: be745be18bb03e989ecd02ab30d0d823c67263102af6dcfabe4223771bc80a00
+  protocol.yaml: a84a7d9f3c17897cae60b150c0136203e9042d8b9aa3b6b3874feae733c70a59
+  confirm048.py: 05685251a500cc13efcfcf44c20ad2831d6454d610ff0ec07cb8a378157a2a28
+  evaluate048.py: f2f557cc1c23bcc3cb7857a43dc4b90d0294dc0a64e6ad30aad9cc1105a72005
+  uncertainty048.py: 74032bf70abd01435114e80f9f1bd1b430ef2ef0d7f1a91f43d1ef597a97ad63
+  audit048.py: b2f9bcda9ea44bda890a1f1485b53e0723f64938c759779c55123026af11d2e5
+  confirm.yaml: 56a8349e9e46f69d0f64070a7fe8175e977563d67a5de810e70366e28e658486
+  path048.py: d9b1a4b117b0f47d4e0e15a3ceaab2538482017d5b4c19d8ff8f555065c50719
+  geometry048.py: beb2db5d190c96cc09303df6da47874b961c698dfbb3c2807fe09ba9e4d77e71
+  pilot.py: db794b2194b396bc4c9f0ed58f68676d52d781fde97755ae756df626b911b265
+  joint048.py: 3adabf3580fcc410fc60a97b51c0c0837957a50ada6c7d2fb7fe193ba9be64ed
+  compare048.py: 4317ecbcfa21a0e639e2ded1be79309eaa46cb526c5e4dda08e32e4c576f79c1
+reference_fold: 0
+conditions: [mean, median, std, contrast, log_mean, log_median, log_std]
+primary: [a_pos_pred, b_raw_pred, b_pos_pred, md]
+controls: [ordered, soft, extreme]
+floor: 1.0e-12
+seed: 491225
+smoothing: 0.01
+threads: 3
+levels: [0.05, 0.01]

@@ -1,0 +1,11 @@
+# Compare regularization with structure, always on one image.
+layers: [stage3, a_pos, b_raw, b_pos]
+regularization: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0]
+groups: [2, 4, 8, 16]
+primary: [b_raw_class_shape, a_pos_class_shape, b_raw_spectrum_8, a_pos_spectrum_8]
+subspace_ridge: 0.1
+reference: normal
+reference_fold: 0
+"null": 1.0e-12
+small_ridge: 0.01
+random_seed: 4902

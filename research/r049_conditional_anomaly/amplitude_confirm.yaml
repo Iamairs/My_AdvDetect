@@ -1,0 +1,5 @@
+# Chosen after inspecting only pilot_amplitude.csv. Indicators from earlier studies are known.
+curves: [log_median_curve, log_median_random]
+ablation: [a_pos_pred_contrast_curve, b_raw_pred_contrast_curve]
+primary: [a_pos_pred_log_median_curve, b_raw_pred_log_median_curve]
+refs: [a_pos_pred, b_raw_pred, ordered, extreme]
