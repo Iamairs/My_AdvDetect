@@ -1,0 +1,6 @@
+# 两个主骨干 8/255 结果已见，发现在开发集上分类稳定不代表在 15° 稳定。
+# 另一个同时通过两个主模型正常开发集门槛的尺度。所有模型都评价，不回选。
+level: 4
+models: [resnet18, vgg19, mobilenet_v1, vit_tiny_patch16]
+methods: [standard, proj, phase_standard, gap_change, noise_gap, pixel, grad]
+roles: [normal, external, cal17, fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
