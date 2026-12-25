@@ -1,0 +1,7 @@
+# 看过 ResNet18 正常、未见车、FGSM 4/255 后定下的事后诊断。
+# 只改变投影的中心位置，保留同一尺度、加噪、方向、斜率、平方与重复次数。
+methods: [original, global, predicted, raw_predicted, raw]
+# 每折用 f+2 正常图估偏移，再给 f+1 正常图和 f 同一变换。无真值参与拟合。
+# 若某估计类别在拟合折里从未出现，回退拟合折的全局均值。
+conditional_label: den_pred
+reference_class: ZIL131
