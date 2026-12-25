@@ -1,0 +1,6 @@
+# A single covariance model in feature × class probability space. Per-label means, shared scatter.
+features: [b_raw, b_pos, a_pos]
+modes: [soft, hard, ordered, top, ordinary]
+ridge: 0.1
+batch: 384
+floor: 1.0e-12

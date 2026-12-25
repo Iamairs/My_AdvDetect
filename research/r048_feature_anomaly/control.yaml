@@ -1,0 +1,5 @@
+# Logit-only controls and positive-domain feature normality
+shape_floor: 1.0e-8
+maps: [raw, signed_root, signed_log]
+# Spacing before top two logits, unit of the signed log map.
+log_scale: 1.0

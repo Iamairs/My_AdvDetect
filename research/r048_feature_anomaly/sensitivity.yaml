@@ -1,0 +1,4 @@
+# Follow-up to fold 0. Keep the original geometry, labels and weights fixed.
+primary: [force, slope, susceptibility, decision_share]
+compare: [md, grad_margin, grad_logit, force_l1, confidence_cos, force_max, radius, radius_lo, slope_lo, force_lo, md_pred, force_pred]
+floor: 1.0e-12

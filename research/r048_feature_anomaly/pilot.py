@@ -1,8 +1,7 @@
 """Fold 0 only. Descriptive ROC points, no deployment threshold selection."""
-from pathlib import Path
 import numpy as np
 from scipy.stats import rankdata
-from base048 import (P,OUT,TAGS,table,require,baseline)
+from base048 import (P,OUT,TAGS,table,require)
 from capture048 import get
 
 BASE=["md","msp","gap"]
@@ -22,12 +21,14 @@ def threshold(z,deploy=False):
 
 def pilot(loader,keys,tags=TAGS,name="pilot"):
     clean=loader("normal")
+    by_id={j:i for i,j in enumerate(clean["ids"])}
     records=[]
     for tag in tags:
         x=loader(tag)
         use=x["fold"]==P["pilot_fold"]
         ok=use & x["success"]
-        ids=x["ids"][use]
+        ids=np.array([by_id[j] for j in x["ids"][use]])
+        paired=np.array([by_id[j] for j in x["ids"][ok]])
         require((clean["fold"][ids]==P["pilot_fold"]).all(),"fold")
         for k in keys:
             neg=clean[k][ids]
@@ -36,7 +37,7 @@ def pilot(loader,keys,tags=TAGS,name="pilot"):
             records.append(dict(method=k,tag=tag,n=len(neg),success=len(pos),auroc=roc_auc(pos,neg),
                                 tpr5=(pos>cutoff).mean(),fpr=(neg>cutoff).mean(),
                                 tpr1=(pos>np.sort(neg)[len(neg)-int(.01*len(neg))-1]).mean(),
-                                paired=(pos>clean[k][x["ids"][ok]]).mean(),
+                                paired=(pos>clean[k][paired]).mean(),
                                 zshift=(np.median(pos)-np.median(neg))/np.std(neg)))
     df=table(name+"_cells",records)
     t=df.pivot(index="method",columns="tag",values="tpr5")[tags]

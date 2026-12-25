@@ -1,0 +1,13 @@
+# Second set of independent OOD features, chosen after the MD and sensitivity probes.
+stages: [1, 2, 3]
+blocks: [a, b]
+channels: [pos, neg, raw, mean_abs, rate, residual, skip, std]
+primary: [b_pos_given_neg, b_given_skip, b_joint, b_neg]
+pairs:
+  pos_given_neg: [pos, neg]
+  neg_given_pos: [neg, pos]
+  given_skip: [residual, skip]
+  pos_given_rate: [pos, rate]
+  pos_given_std: [pos, std]
+floor: 1.0e-12
+gamma: 0.5

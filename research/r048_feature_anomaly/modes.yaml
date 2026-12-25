@@ -1,0 +1,10 @@
+# Hypothesis: a typical small variation can move some low-variance normal modes strongly.
+# Fit normal 17° chips only. No perturbation is generated or saved.
+features: [a_pos, b_raw, b_pos]
+responses: [decision, random]
+ridge: 0.1
+floor: 1.0e-12
+seed: 481132
+# Normalize each covariance to the same mean whitened energy.
+scale: 1.0
+rank: 32
