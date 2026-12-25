@@ -1,0 +1,2 @@
+# Synchronize each inference batch before reading NVML on this laptop.
+thermal: {limit: 78, interval: 0.06, pause: 0.4}

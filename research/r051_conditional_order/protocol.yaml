@@ -1,0 +1,53 @@
+# 先确定筛选设计，再读取新分数。只用已有 ResNet18 缓存。
+output: outputs/20261226_单图像素排列与决策偏向
+base: aa68406a6b749e42ec9be73ae558caf2e321c70c
+reader: research/r048_feature_anomaly
+reader_sha256:
+  base048.py: be745be18bb03e989ecd02ab30d0d823c67263102af6dcfabe4223771bc80a00
+  protocol.yaml: a84a7d9f3c17897cae60b150c0136203e9042d8b9aa3b6b3874feae733c70a59
+  confirm048.py: 05685251a500cc13efcfcf44c20ad2831d6454d610ff0ec07cb8a378157a2a28
+model: resnet18
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+screen_fold: 0
+calibration_fold: 1
+held_fold: 2
+scene_seed: 5101226
+n_screen: 157
+n_calibration: 811
+n_fit: 1926
+n_dev: 412
+probe:
+  seed: 51027
+  side: 128
+  border: 4
+  counts: [256, 1024]
+  batch: 256
+  min_logit_diff: 0.00002
+  shuffle_seed: 51035
+  priority: [normal, pgd_4_255, deepfool, autoattack_4_255, cw, fgsm_4_255, pgd_8_255, autoattack_8_255, fgsm_8_255, calibration]
+  controls: [gaussian4, speckle, brightness, external]
+train:
+  seed: 51018
+  radius: 3
+  width: 96
+  steps: 3200
+  batch: 2048
+  lr: 0.002
+  final_lr: 0.0001
+  weight_decay: 0.0001
+  scale_floor_255: 1
+  dev_pairs: 1024
+  log_interval: 400
+  bins: 10
+evaluate:
+  primary: corrected_max
+  directional: [corrected_top2, corrected_winner]
+  controls: [raw_max, raw_top2, raw_winner, shuffled_max, surprise, pref_abs, drop, spread, black, gap, a_pos_pred, b_raw_pred]
+  fpr: [0.05, 0.01]
+  high_conf: 0.99
+  match_gap: 0.5
+  seed: 51088
+  bootstrap: 2000
+  gate_pooled: 0.80
+  gate_condition: 0.10
+  gate_correction: 0.03
