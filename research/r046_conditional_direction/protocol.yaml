@@ -1,0 +1,76 @@
+# 在提取新分数之前约定。只读既有 15° 输出，17° 只用正常图。
+output: outputs/20261225_决策方向条件标准化偏差
+base_commit: 81af154d949b29fd0285ab7df9a9dffca024edad
+data: data/mstar_soc_linear_v1
+manifest: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+inventory: research/r036_mstar_aspect_subspace/kernel_weighted_references.yaml
+prior: outputs/20261224_方位关系与位置曲率
+external: outputs/20261223_方位检测判别依据与改进/unseen_serials.json
+external_hash: 436c20f606dd6a3abbe9aef161f35ffc77391386c9fb94eefd005593010b2c75
+context:
+  resnet18: b4ae9d68f3b9d8acf89de78a06aac37067543ad780f4a707d2f7c1aa44e0c915
+  vgg19: ad5301eae6b3e1a8ea4a2ddb4dd1fb865d4af39ea47259369c384a803ccf0375
+  mobilenet_v1: 14a525b8a0b6bd8496c974b486ab9f294f0bad52c523171a1c34a0489a7c27a2
+  vit_tiny_patch16: e7ff6676fee188ee30339bf3c4fca57f555336aae3b059f6ae4504db384de317
+primary: [resnet18, vgg19]
+extensions: [mobilenet_v1, vit_tiny_patch16]
+conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+batch: 16
+device: cuda
+thermal: {limit: 82, interval: 0.35, pause: 1.5}
+source: {seed: 462512, dev_scenes: 83, cal_scenes: 83}
+fold_seed: 20261220
+alpha: 0.05
+probe:
+  fold: 0
+  seed: 461118
+  # 同一底图，按 RMS 配平。再限制半径 >= 0.25 周/像素的能量占比之差。
+  rms_ratio: 1.10
+  high_freq: 0.25
+  high_gap: 0.05
+  smooth_weight: 0.25
+  fit_steps: 3
+  controls: [gaussian, speckle, gain, quantize, phase]
+  cross_roles: [pgd_4_255, autoattack_4_255, cw, deepfool]
+train:
+  seed: 461225
+  sigmas_255: [4, 8, 16]
+  width: 32
+  layers: 7
+  patch: 48
+  batch: 48
+  steps: 6000
+  log_every: 500
+  lr: 0.001
+  min_lr: 0.00005
+  input_scale: 0.15
+  weight_decay: 0.0001
+score:
+  seed: 46012
+  repeats: 4
+  slope_floor: 0.0001
+  grad_floor: 1.0e-12
+  dev_seed: 46201
+  dev_repeats: 6
+  fd_step: 0.003
+  # 在 17° 开发集上选两个主骨干都能保留类别、波动不过大的最大尺度。
+  max_flip_correct: 0.03
+  min_pair_agreement: 0.60
+  max_bad: 0.001
+  mean_range: [0.5, 2.0]
+  bins: 5
+  # 如都不满足，固定中间尺度，仅作否证诊断。
+  fallback_255: 8
+  ordinary: [brightness, gaussian4, speckle, quantize7]
+  ordinary_seed: 21041
+  counter_backbone:
+    resnet18: mobilenet_v1
+    vgg19: resnet18
+    mobilenet_v1: resnet18
+    vit_tiny_patch16: resnet18
+  cross_roles: [pgd_4_255, autoattack_4_255, cw, deepfool]
+  bootstrap_seed: 462345
+  bootstrap_draws: 2000
+  margin_match_ratio: 1.10
+  timing_warmup: 5
+  timing_iterations: 25
