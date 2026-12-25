@@ -8,6 +8,7 @@ from scores051 import read_scores, score_file, score_batch
 from capture051 import load
 from order051 import trained, predict
 from evaluate051 import thresholds, summarize
+from diagnose051 import auc
 
 C = yaml.safe_load((HERE/"checks.yaml").read_text("utf-8"))
 K = max(Q["counts"])

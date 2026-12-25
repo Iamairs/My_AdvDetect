@@ -8,6 +8,7 @@ from ablate051 import magnitudes
 from diagnose051 import maximum_edges, auc
 from evaluate051 import thresholds, matched
 from scores051 import score_batch
+from split051 import split_test
 
 
 class Comparison(unittest.TestCase):
@@ -58,6 +59,15 @@ class Comparison(unittest.TestCase):
     def test_ranking_ties(self):
         p, n = np.array([3, 3, 2]), np.array([1, 4, 3])
         self.assertAlmostEqual(auc(p, n), roc_auc_score([1, 1, 1, 0, 0, 0], np.r_[p, n]))
+
+    def test_second_half_does_not_choose_direction(self):
+        d = np.array([[[0., 1.], [0., 1.], [2., 0.], [2., 0.]]])
+        sample = dict(pred=np.array([1]), label=np.array([0]), runner=np.array([0]))
+        test, full, result = split_test(d, .5*np.ones((1, 4)), sample, np.array([True]))
+        self.assertAlmostEqual(test[0], -1/np.sqrt(2))
+        self.assertEqual(full[0], 0.)
+        self.assertEqual(result["repeat_both"], 0.)
+        self.assertEqual(result["positive"], 0.)
 
 
 if __name__ == "__main__":

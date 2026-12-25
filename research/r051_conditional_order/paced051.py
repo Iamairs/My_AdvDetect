@@ -1,5 +1,6 @@
 """Wait for the preceding GPU batch before checking thermal headroom."""
 import argparse
+import time
 import torch
 import yaml
 
@@ -12,6 +13,8 @@ RUNTIME = yaml.safe_load((HERE/"runtime.yaml").read_text("utf-8"))
 class SynchronousPace(data.Pace):
     def __call__(self):
         torch.cuda.synchronize()
+        time.sleep(RUNTIME["rest_after_batch_s"])
+        self.rest += RUNTIME["rest_after_batch_s"]
         super().__call__()
 
 

@@ -1,0 +1,7 @@
+# Offline, same-model diagnostics. Only reuse the four physically re-ordered chip views.
+source: outputs/20261224_三种检测思路快速验证
+hashes:
+  archive.json: 8a7c9cc8b9bf27c9d9c585c6466980c77209b5a61c2b50e24f028f6f5436c202
+  identity.npz: 78adf03ba3fad278792fa0c1646138e9062ee82f435b5f48116cb322e053abc8
+  scores.npz: 2b504cb16a1ad5c0c06581677e15605adf19d55be65a52416594dd29a98b4eec
+reorders: 4
