@@ -1,0 +1,15 @@
+# Fixed before scoring folds 1/2 for these candidates. See protocol.yaml for the data split.
+focus: [ordered, max_z_gap, b_raw_pred]
+controls: [a_pos_pred, b_pos_pred, md, msp, gap, soft, rank2, onehot_limit, extreme, sorted_half]
+kernel_modes: [ordered, soft, rank2, sorted_half]
+features: [a_pos, b_pos, b_raw]
+scale_reference: 0
+alpha_low: 0.01
+bootstrap_level: 0.95
+pair_refs: [a_pos_pred, md, max_z_gap, ordered, b_pos_pred]
+protocols:
+  confirm: {1: 2, 2: 1}
+  history: {0: 1, 1: 2, 2: 0}
+normal_counts: [796, 811, 818]
+extra_controls: [brightness, gaussian4, speckle, quantize7]
+work_threads: 3

@@ -1,0 +1,7 @@
+# Structural probes on the pilot only. Freeze before viewing folds 1 and 2.
+layer: a_pos
+ridge: 0.1
+temperatures: {half: 0.5, one: 1.0, two: 2.0}
+max_gap: 50.0
+floor: 1.0e-12
+variations: [two, rank2, sorted_half, sorted_two, soft_half, soft_two]
