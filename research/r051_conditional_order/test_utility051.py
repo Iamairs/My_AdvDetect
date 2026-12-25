@@ -5,6 +5,8 @@ from scipy.special import expit
 from utility051 import weight_controls, intersections
 from diagnose051 import maximum_edges
 from source051 import majority_bound
+from common051 import P, TAGS
+from evaluate051 import check
 
 
 class Controls(unittest.TestCase):
@@ -37,6 +39,19 @@ class Controls(unittest.TestCase):
         self.assertEqual(majority_bound(groups[:, :1], y), 4)
         self.assertEqual(majority_bound(groups, y), 6)
         self.assertEqual(majority_bound(groups[:0], y[:0]), 0)
+
+    def test_screen_and_held_do_not_mix(self):
+        base = dict(ids=np.arange(2), scene=np.array(["s1", "s2"]), label=np.array([1, 2]),
+                    fold=np.full(2, P["held_fold"]), historical_pred=np.array([1, 2]))
+        cal = dict(scene=np.array(["s3"]), fold=np.array([P["calibration_fold"]]))
+        sample = dict(base, historical_pred=np.array([2, 1]), success=np.array([True, True]))
+        items = {"normal":base, "calibration":cal, **{t:sample for t in TAGS}}
+        check(items, P["held_fold"])
+        with self.assertRaises(ValueError):
+            check(items)
+        cal["scene"][0] = "s2"
+        with self.assertRaises(ValueError):
+            check(items, P["held_fold"])
 
 
 if __name__ == "__main__":

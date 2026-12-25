@@ -1,0 +1,9 @@
+# Decided after the screen and ordinary changes, before computing any r051 scores in fold 2.
+# No refitting or threshold selection on the held scenes.
+common_scenes: 155
+external_scenes: 156
+all_normal_scenes: 156
+controls: [external, gaussian4, speckle]
+methods: [corrected_max, raw_max, corrected_winner, a_pos_pred, b_raw_pred, surprise, gap]
+contrast: b_raw_pred
+external_class: T72

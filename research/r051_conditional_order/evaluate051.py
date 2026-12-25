@@ -13,14 +13,16 @@ def mean(x):
     return float(np.mean(x)) if len(x) else float("nan")
 
 
-def check(items):
+def check(items, fold=None):
     n, cal = items["normal"], items["calibration"]
     require(not set(n["scene"]) & set(cal["scene"]), "calibration overlap")
-    require(np.all(n["fold"] == P["screen_fold"]), "screen")
+    fold = P["screen_fold"] if fold is None else fold
+    require(fold in (P["screen_fold"], P["held_fold"]) and np.all(n["fold"] == fold),
+            "evaluation fold")
     require(np.all(cal["fold"] == P["calibration_fold"]), "calibration")
     for tag in TAGS:
         a = items[tag]
-        for field in ("ids", "label", "scene"):
+        for field in ("ids", "label", "scene", "fold"):
             require(np.array_equal(n[field], a[field]), tag+" alignment "+field)
         ok = a["success"]
         require((n["historical_pred"][ok] == a["label"][ok]).all(), tag+" initial")
@@ -83,8 +85,8 @@ def control_rows(items, keys):
                            threshold=main, threshold1=strict)
 
 
-def summarize(items, keys, prefix):
-    check(items)
+def summarize(items, keys, prefix, fold=None):
+    check(items, fold)
     n, cal = items["normal"], items["calibration"]
     cols = ("auc", "tpr", "tpr1", "scan5", "scan1")
     rows, results = [], []
@@ -104,8 +106,9 @@ def summarize(items, keys, prefix):
     cells = save_table(prefix+"_cells", rows)
     summary = save_table(prefix+"_summary", results).set_index("method")
     save_table(prefix+"_controls", list(control_rows(items, keys)))
+    panel_name = "held" if fold == P["held_fold"] else "screen"
     save_table(prefix+"_matched", [row for t in TAGS for row in
-               matched(items[t], {"screen": n, "calibration_diagnostic": cal}, t, keys)])
+               matched(items[t], {panel_name: n, "calibration_diagnostic": cal}, t, keys)])
     print(prefix, "successful", sum(int(items[t]["success"].sum()) for t in TAGS))
     print((100*summary[["auc","tpr","fpr","tpr1","fpr1","b4","b8","cw","df","scan5"]]).round(2))
     return cells, summary

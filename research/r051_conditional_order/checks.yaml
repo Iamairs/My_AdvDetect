@@ -1,4 +1,5 @@
 # Additional diagnostics after initial PGD/AA and DeepFool results.
+example_tag: autoattack_4_255  # Illustration only. Lower median score among successes.
 quantized: [pgd_4_255, autoattack_4_255, cw, deepfool]
 margin_controls: [mean_max, mean_winner, student_max, student_winner]
 counts: [64, 128, 256, 512, 1024]
