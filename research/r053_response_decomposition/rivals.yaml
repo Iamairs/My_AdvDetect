@@ -1,0 +1,13 @@
+# Post hoc screen. Freeze class models before accessing the held sample.
+# Use no score or margin from the classifier except the predicted category.
+primary: rival_ratio
+energy: [tail_energy, raw_tail]
+references: [head_rival, tail_shuffled, raw_shuffled, preference, predicted, pooled_energy, kernel_all_share, b_raw_pred, gap]
+source: screen
+reference: calibration
+repeat: held
+threads: 3
+batch: 40
+rank_fraction: 0.5
+min_delta: 0.03
+require_permutation: true
