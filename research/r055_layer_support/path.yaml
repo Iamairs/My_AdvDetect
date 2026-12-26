@@ -1,0 +1,14 @@
+# Geometric candidate proposed after observing fold 0 only.
+main: energy_over_first
+comparison: [energy, first, speed_over_first, relative_margin, support_ratio, pid, confidence, fixed_product, kl]
+nominal_alpha: 0.05
+min_six: 0.94
+min_tpr: 0.93
+max_external: 0.10
+diagnostics: [no_scale, no_center, label_only]
+# Independent auxiliary weights are chosen before score inspection.
+auxiliary: [mobilenet_v1, vit_tiny_patch16]
+primary: resnet18
+secondary: vgg19
+eps: 1.0e-12
+scale: rms_centered

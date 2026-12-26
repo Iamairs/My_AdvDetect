@@ -1,0 +1,36 @@
+base: 908ccd4d2ee58b32f3b51b2f1f427d9499562bfa
+output: outputs/20261226_跨层预测与类别支持
+archive: outputs/20261224_三种检测思路快速验证
+archive_sha256: 8a7c9cc8b9bf27c9d9c585c6466980c77209b5a61c2b50e24f028f6f5436c202
+data_reader: research/r046_conditional_direction
+study_sha256: 32963e5806751d64ef07cfc438772106b2ff7bf9f4813577b31502f7aaad7d77
+reader_config_sha256: c5c75353f8e5ec650a9a5019a61ff766a955f66bb86de3bc145abce2de2ecc6a
+model: resnet18
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+manifest: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+folds: {screen: 0, calibration: 1, held: 2}
+normal_fit: 1926
+normal_dev: 412
+normal_n: [796, 811, 818]
+normal_success: [2245, 2370, 2370, 2309, 2370, 2370, 1825, 1512]
+ridge: 100.0
+seed: 552612
+alpha: 0.05
+bootstrap: 2000
+runtime:
+  batch: 16
+  threads: 2
+  thermal: {limit: 74, interval: 0.03, pause: 0.28}
+  min_rest: 0.012
+  wait_factor: 0.5
+stress: {gaussian_255: 4, speckle: 0.1, brightness: 1.05, seed: 21041}
+screen:
+  # 原折一半采集场景估计筛选用阈值。另一半仅作候选比较。
+  main: [predicted_support, expected_gap, relative_mse, gap_uncertainty]
+  controls: [mse, logit_mse, low_margin, low_confidence, regression_cosine, mse_confidence]
+  tpr: 0.90
+  six: 0.90
+  max_fp: 0.12
+  max_external: 0.15
+  min_delta: 0.03

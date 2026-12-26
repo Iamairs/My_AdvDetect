@@ -1,0 +1,20 @@
+# Same observed amplitude image. Never fetch a matched clean second input.
+sqrt_manifest: data/mstar_soc_sqrt_v3/conversion_manifest.json
+sqrt_hash: 3c1dd57b0a8c029194dbfc7e1ec01007ec9450b0ba0b1986a81ede8d7c0eeb5c
+models:
+  resnet18:
+    sqrt: outputs/mstar_linear_comparison/train_resnet18_sqrt/mstar_resnet18_train_resnet18_sqrt_best.pt
+    weight: 4bdbe87377fabd67e99d4b033bd704cbf4d1009130611b4587d3bb944197f865
+  vgg19:
+    sqrt: outputs/mstar_linear_comparison/train_vgg19_sqrt/mstar_vgg19_train_vgg19_sqrt_best.pt
+    weight: 24dbd03e463f49e2c9bc2f1fc26264169577a4eba27f2a6c08f1c8dee10a4d49
+primary: resnet18
+# Compare square-root representation to an independent auxiliary network on linear intensity.
+linear_comparator: mobilenet_v1
+ridge: 100.0
+feature: pooled
+evaluations: [screen,calibration,held]
+planned: [support, centered_logit, feature_transfer, normalized_transfer]
+max_external: 0.15
+min_tpr: 0.90
+numeric_floor: 1.0e-12

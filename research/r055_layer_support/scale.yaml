@@ -1,0 +1,7 @@
+# Following screen with archived logits. Tune on fold 0 only.
+candidate: [full, half, quarter, eighth, support_ratio, surprise, relative_margin, mean_gap]
+exponents: {full: 1, half: 0.5, quarter: 0.25, eighth: 0.125}
+upper_external: 0.10
+min_six: 0.94
+min_mean: 0.90
+# Choose by development TPR at <=5% empirical normal FPR, show actual frozen FP separately.

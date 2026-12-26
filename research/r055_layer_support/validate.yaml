@@ -1,0 +1,24 @@
+# 2026-12-26. Freeze before reading fold 2 of any new method.
+main_pair: [resnet18, mobilenet_v1]
+pairs:
+  resnet18: [mobilenet_v1, vit_tiny_patch16]
+  vgg19: [mobilenet_v1, vit_tiny_patch16]
+  mobilenet_v1: [resnet18]
+  vit_tiny_patch16: [resnet18]
+weights:
+  resnet18: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+  vgg19: 35cd927b77107238e0e73d916ea4e552247c1b672549667af62a08b571306cc1
+  mobilenet_v1: d9f8a94779128473c07cfec16a8e11a8797f308bb65f7c75084c460fa7b1d315
+  vit_tiny_patch16: 14c4f364c3e50864cf61cf3df31df7e4252b9748b062a3a8bf4aaea6db2a35e1
+control_seeds: {gaussian4: 21042, speckle: 21043}
+ordinary: [external, brightness, gaussian4, speckle]
+quantized: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+alphas: [0.05, 0.01]
+primary: energy_over_first
+primary_controls: [energy, first, pid, confidence, fixed_product, relative_margin]
+goal:
+  tpr: 0.93
+  max_external: 0.10
+  delta: 0.03
+  max_fp: 0.08
+  transfer_tpr: 0.80
