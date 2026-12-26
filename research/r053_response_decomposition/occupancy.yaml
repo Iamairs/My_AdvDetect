@@ -1,0 +1,11 @@
+# Counts and evidence in one pass. No model gradients or fitted prior on test vehicles.
+channels: 512
+locations: 16
+prior_positions: 16
+batch: 24
+ridge: 0.1
+primary: logit_diff
+alternatives: [logit_angle, pair_change, channel_diff, channel_fraction, gate_ridge_error, gate_ridge_angle]
+controls: [kernel_all_share,b_raw_pred,a_pos_pred,gap,ordered,vote,head_flat]
+fit: fit
+check: dev
