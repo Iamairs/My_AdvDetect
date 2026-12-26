@@ -1,0 +1,7 @@
+# Follow up the two-iteration location control. All inputs, thresholds and fitting folds unchanged.
+replication_seed: 563334
+replication: [replicated, constant]
+extra: [fgsm_4_255, pgd_4_255, autoattack_4_255, noise_4, speckle, gaussian4, brightness]
+norm: l1_l2
+constant_rule: median_of_normal_fit
+reference: permuted

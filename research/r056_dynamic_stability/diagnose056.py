@@ -308,4 +308,11 @@ def noise_thresholds(data, tags, folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--five", action="store_true")
-    run(parser.parse_args().five)
+    parser.add_argument("--control-noise", nargs="+", choices=["random", "fixed", "joint"])
+    args = parser.parse_args()
+    if args.control_noise:
+        for mode in args.control_noise:
+            d = dataset(mode, FIVE, ["external"])
+            noise_thresholds(d, FIVE, "checks/" + mode + "_")
+    else:
+        run(args.five)
