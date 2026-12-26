@@ -11,7 +11,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
-from base056 import P, OUT, check
+from base056 import P, OUT, check, config
 from capture056 import E, I, get, noise_group
 
 PAPER = E["paper"]
@@ -20,6 +20,7 @@ READ = E["readout"]
 MAIN = I["primary"]
 SOURCE = PAPER["source"]
 REPORT = OUT / "report"
+NORMS = config("norms056.yaml")
 
 
 def save(name, df):
@@ -114,6 +115,11 @@ def current_predictions(data, tags):
 def select_features(a, variant="full", norm=MAIN, steps=None):
     steps = I["loops"] if steps is None else steps
     check(1 <= steps <= I["loops"], "prefix")
+    if norm == NORMS["combined"]:
+        check(variant in NORMS["variants"], "unknown joint readout")
+        return np.concatenate(
+            [select_features(a, variant, distance, steps) for distance in NORMS["order"]], axis=1
+        )
     x = a["features"][:, :steps, :, :, I["norms"].index(norm)]
     if variant == "full":
         v = x

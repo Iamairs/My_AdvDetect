@@ -1,0 +1,16 @@
+# Sensitivity checks added after inspecting the first five groups. Never overwrite the L2 result.
+combined: l1_l2
+order: [l1, l2]
+compare: [l2, l1, l1_l2]
+variants: [full, first, last, pixels, logits, composed, generated]
+prefixes: [2, 3, 5]
+# Fixed models throughout. The 15-degree calibration scenes do not enter training.
+bootstrap:
+  targets: [first, steps_2, steps_3, steps_5, last, fixed, random, joint, raw_logits, logits, pixels]
+  protocols: [matched, fgsm_8_255, pooled]
+  fpr: 0.05
+# Optional robustness analysis. Use the normal images alone, or add benign uniform noise.
+noise_calibration:
+  noise: noise_8
+  alpha: 0.05
+  variants: [l2, l1, l1_l2]

@@ -12,6 +12,7 @@ from readout056 import (
     PROJECT,
     READ,
     MAIN,
+    NORMS,
     SOURCE,
     current_predictions,
     dataset,
@@ -30,15 +31,20 @@ def runs(mode):
     for step in READ["steps"]:
         if step not in (1, I["loops"]):
             yield "full", MAIN, step, "steps_" + str(step)
-    if mode == "signed":
-        for norm in READ["norms"]:
-            if norm != MAIN:
-                yield "full", norm, I["loops"], "full_" + norm
+    if mode == "signed" and "linf" in READ["norms"]:
+        yield "full", "linf", I["loops"], "full_linf"
+    for norm in NORMS["compare"]:
+        if norm == MAIN:
+            continue
+        for variant in NORMS["variants"]:
+            yield variant, norm, I["loops"], variant + "_" + norm
+        for step in NORMS["prefixes"]:
+            yield "full", norm, step, "steps_" + str(step) + "_" + norm
 
 
 def training_sets(tags, mode):
     for source in PROJECT["refit"]:
-        if mode != "signed" and source not in ("matched", SOURCE):
+        if mode != "signed" and source not in ("matched", SOURCE, "pooled"):
             continue
         if source == "matched":
             for t in tags:
@@ -50,7 +56,7 @@ def training_sets(tags, mode):
             yield source, source, tags
 
 
-def serialize(head, cuts, mode, source, context):
+def serialize(head, cuts, mode, source, context, norm):
     # Decision thresholds are preferable to rounded probabilities for saturated logits.
     payload = dict(
         model=NET,
@@ -58,10 +64,10 @@ def serialize(head, cuts, mode, source, context):
         weight=P["weight"],
         repair=digest(WEIGHTS),
         implementation=digest(DSS_FILE),
-        readout=signed("readout056.py", "report056.py", "evaluation.yaml"),
+        readout=signed("readout056.py", "report056.py", "evaluation.yaml", "norms056.yaml"),
         loops=I["loops"],
         rate=P["mask_fraction"],
-        norm=MAIN,
+        norm=norm,
         source=source,
         mode=mode,
         threshold_log_odds=cuts,
@@ -72,7 +78,7 @@ def serialize(head, cuts, mode, source, context):
         input_packs=context,
         parameters=head,
     )
-    write(OUT / "detectors" / (source + ".json"), payload)
+    write(OUT / "detectors" / norm / (source + ".json"), payload)
 
 
 def descriptive(data, tags):
@@ -136,22 +142,21 @@ def benchmark(data, tags, mode, folder, release=True):
                             fold=f, variant=label, training=training, dimension=v["normal"].shape[1]
                         )
                     paper_rows.extend(rows)
-            if training not in ("matched", SOURCE) and label not in (
-                "full",
-                "logits",
-                "pixels",
-                "first",
+            if training not in ("matched", SOURCE) and variant not in (
+                *NORMS["variants"],
                 "raw_logits",
             ):
                 continue
             rows, _, head, cuts = project_result(data, v, targets, source, variant)
             if (
                 release
-                and label == "full"
+                and variant == "full"
+                and num == I["loops"]
+                and norm in NORMS["compare"]
                 and mode == "signed"
                 and training in ("matched", "pooled")
             ):
-                serialize(head, cuts, mode, source, context)
+                serialize(head, cuts, mode, source, context, norm)
             for r in rows:
                 r.update(variant=label, training=training, dimension=v["normal"].shape[1])
             project_rows.extend(rows)
