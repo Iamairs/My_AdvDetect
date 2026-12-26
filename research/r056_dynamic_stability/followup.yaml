@@ -1,0 +1,30 @@
+# Post-hoc sensitivity checks. The primary result always uses the original pixel-only weights.
+source: https://arxiv.org/src/2411.06666
+source_sha256: b504ebedbbd62e37a69522bc6b3a827f2dd5ea6469f90c9b15da02bcee679c62
+extra_training:
+  seed: 562227
+  epochs: 20
+  batch: 16
+  early_stop: 5
+  lr: 0.0001
+  min_lr: 0.000005
+  loss: original_pixel_plus_ce
+  true_weight: 0.5
+  predicted_weight: 0.5
+  objective_scale: initial_train_means
+  min_average: 0.00001
+  monitor: dev_objective
+  initial: inpainting
+  masks: [signed, random]
+  target: generated
+  # Focus on conditions common to the paper and the project. No 4/255 extension here.
+  tags: [normal, fgsm_8_255, noise_8, pgd_8_255, autoattack_8_255, cw, noise_cw, deepfool, noise_deepfool, external]
+  # Same inference batch and thermal policy as protocol.yaml, with extra rest between batches.
+  sleep_factor: 0.44
+analysis:
+  feature_checks: [l1_l2, sorted_raw, centered_raw, raw_mean, raw_std, sorted_plus_dss]
+  diagnostic_only: true
+  fixed_check_n: 32
+  sample_seed: 560427
+  audit_samples_per_tag: 16
+  timing: {batch: 16, warmup: 2, repeats: 6}
