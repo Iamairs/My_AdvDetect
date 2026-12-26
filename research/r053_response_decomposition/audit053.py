@@ -361,12 +361,56 @@ def verify_pilots():
     return dict(pilot_methods=n,rank_cases=len(ranks),train=len(truth))
 
 
+def natural_cases(items):
+    """Independent AUROC and class/scene comparisons using the reported positive lists."""
+    from natural053 import SPEC
+    from itertools import product
+    detail = csv("errors/natural")
+    macro = csv("errors/natural_macro")
+    keys = ["reference", "method", "match"]
+    expected = set(product(SPEC["references"], SPEC["methods"], SPEC["matches"]))
+    require(len(macro) == len(expected) and set(map(tuple, macro[keys].values)) == expected,
+            "natural summary coverage")
+    grouped = detail.groupby(keys)
+    require(set(grouped.groups) == expected, "natural group coverage")
+    for r in macro.itertuples():
+        rows = grouped.get_group((r.reference, r.method, r.match))
+        same(sorted(rows.tag), sorted(TAGS[:6]))
+        same(r.conditions, len(rows))
+        close([r.auc, r.equal_case], [rows.auc.mean(), rows.equal_case.mean()])
+    for r in detail.itertuples():
+        a, u = items[r.tag], items[r.reference]
+        # The six saved success masks have no status changes on re-evaluation.
+        i = np.flatnonzero(a["success"])
+        j = np.flatnonzero(u["pred"] != u["label"])
+        require((a["pred"][i] != a["label"][i]).all(), "success drift")
+        if r.match == "all":
+            close(roc(a[r.method][i], u[r.method][j]), r.auc)
+            close(r.auc, r.equal_case)
+            same([r.positives, r.negatives, r.pairs], [len(i), len(j), len(i) * len(j)])
+        else:
+            require(r.match == "confusion_other_scene", "pair rule")
+            by_case = []
+            used = set()
+            for p in i:
+                q = j[(u["label"][j] == a["label"][p]) & (u["pred"][j] == a["pred"][p])
+                      & (u["scene"][j] != a["scene"][p])]
+                if len(q):
+                    used.update(q)
+                    by_case.append(.5 + .5 * np.sign(a[r.method][p] - u[r.method][q]))
+            values = np.concatenate(by_case)
+            same([r.positives, r.negatives, r.pairs], [len(by_case), len(used), len(values)])
+            close([r.auc, r.equal_case], [values.mean(), np.mean([v.mean() for v in by_case])])
+        same([r.n, r.errors], [len(i), len(j)])
+    return dict(natural_rows=len(detail), natural_averages=len(macro))
+
+
 def main(check_images):
     items=records()
     packs=verify_full(items,check_images)
     print("verified fold 2 records",len(packs),flush=True)
     checks={}
-    for fn in (check_cases,control_checks,panels_and_limits):
+    for fn in (check_cases,control_checks,panels_and_limits,natural_cases):
         checks.update(fn(items))
     del items
     print("verified comparisons",checks,flush=True)

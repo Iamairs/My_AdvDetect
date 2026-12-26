@@ -188,8 +188,59 @@ def disagreement():
     plt.close(fig)
 
 
+def natural():
+    """Keep the same natural-error references for each of the eight conditions."""
+    from natural053 import SPEC
+    first = csv("errors/natural")
+    first = first[(first.method == BASE) & (first.match == "all")].set_index(["tag", "reference"])
+    last = csv("errors/separation")
+    last = last[(last.method == BASE) & (last.subset == "still") &
+                (last.outcome == "wrong")].set_index(["tag", "reference"])
+    tags = SPEC["tags"] + ["cw", "deepfool"]
+    labels = ["FGSM   4/255", "PGD   4/255", "AutoAttack   4/255", "FGSM   8/255",
+              "PGD   8/255", "AutoAttack   8/255", "CW", "DeepFool"]
+    fig, ax = plt.subplots(figsize=(12.7, 7.25), dpi=145)
+    fig.subplots_adjust(left=.221, right=.748, top=.745, bottom=.20)
+    fig.text(.033, .918, "只和自然错分图比较，卷积参数响应仍能区分前六组受扰图",
+             color=INK, fontsize=17.5, weight="bold")
+    fig.text(.034, .853, "MSTAR   /   ResNet18　　同一个响应占比分数。只计原图分对、受扰后复算仍分错的样本。数字为 AUROC。",
+             color=SUB, fontsize=10.8)
+    plain(ax)
+    y = np.arange(len(labels))
+    ax.set(xlim=(40, 101.5), ylim=(7.55, -.55), yticks=y, yticklabels=labels,
+           xticks=[40, 50, 60, 70, 80, 90, 100])
+    ax.xaxis.set_major_formatter(PercentFormatter(100, decimals=0))
+    ax.grid(axis="x", color=GRID, lw=.75)
+    ax.axvline(50, color=SUB, ls=(0, (3, 3)), lw=1.15)
+    ax.axhspan(5.5, 7.55, color="#F5F7FA", zorder=-2)
+    ax.axhline(2.5, color=GRID, lw=.8)
+    ax.axhline(5.5, color=GRID, lw=.8)
+    ax.text(-.027, 1.055, "受扰图", transform=ax.transAxes, color=SUB, ha="right", size=10)
+    ax.text(.01, 1.055, "虚线表示随机排序", transform=ax.transAxes, color=SUB, size=10)
+    for j, (ref, name, color, marker) in enumerate([
+            ("normal", "普通图中错分", TEAL, "o"), ("external", "未见车中错分", OCHRE, "s")]):
+        col = 1.102 + .209 * j
+        sizes = [first.loc[t, ref].errors for t in tags[:6]] + [last.loc[t, ref].negative for t in tags[6:]]
+        require(len(set(sizes)) == 1, "common negative group")
+        ax.text(col, 1.049, f"{name}\n{int(sizes[0])} 张", color=color, fontsize=10.4,
+                transform=ax.transAxes, weight="bold", ha="center", linespacing=1.45)
+        values = [first.loc[t, ref].auc for t in tags[:6]] + [last.loc[t, ref].auroc for t in tags[6:]]
+        ax.scatter(100 * np.array(values), y + (j - .5) * .31, color=color, marker=marker,
+                   s=39, linewidth=0, zorder=3)
+        for i, q in enumerate(values):
+            ax.text(col, i, f"{q:.2%}", color=color, ha="center", va="center", size=10.8,
+                    transform=ax.get_yaxis_transform())
+    fig.text(.034, .078, "前六组共有 4,694 次错分，部分底图重复使用。CW 为 604 次，DeepFool 为 494 次。所有行都与右上方的两批图分别比较。",
+             color=SUB, fontsize=10.2)
+    fig.text(.034, .034, "未见车辆只提供自然错分对照。这个比较不能说明换车后受扰图的检出率。图中没有用分类分差，也没有重新选择阈值。",
+             color=SUB, fontsize=10.2)
+    fig.savefig(OUT / "只和自然错分比较.png")
+    plt.close(fig)
+
+
 if __name__=="__main__":
     fonts()
     performance()
     selection()
     disagreement()
+    natural()

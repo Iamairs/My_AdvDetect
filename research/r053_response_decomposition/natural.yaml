@@ -1,0 +1,6 @@
+# Post hoc. Only previously saved fold 2 scores, without new fitting or threshold selection.
+tags: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255]
+references: [normal, external]
+methods: [kernel_all_share, relative, gap, b_raw_pred]
+matches: [all, confusion_other_scene]
+# Use the scene bootstrap settings in errors.yaml. Reuse one set of weights across conditions.
