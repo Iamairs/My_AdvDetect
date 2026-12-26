@@ -16,6 +16,7 @@
 | 类条件局部证据匹配 | [详细研究设计](local_evidence_matching/研究设计.md)、[设计与实验记录](local_evidence_matching/实验记录.md) | 设计阶段，尚无可执行配置 | 尚未实现；建议独立研究目录，见设计文档 |
 | 部分可靠编码证据（候选） | [研究设计与成立条件](verified_code_evidence/研究设计.md)、[组合检查记录](verified_code_evidence/实验记录.md) | `configs/experiments/methods/verified_code_evidence/` | `research/r012_verified_code_evidence/`；仅组合条件核对，无图像模型 |
 | EPS-AD MSTAR 适配 | [研究设计](eps_ad/研究设计.md) | `configs/experiments/methods/eps_ad/` | `research/r019_eps_ad/` |
+| DSS MSTAR 适配 | [实验记录](../../research/r056_dynamic_stability/实验记录.md)、[运行说明](../../research/r056_dynamic_stability/运行说明.md) | [训练参数](../../research/r056_dynamic_stability/protocol.yaml)、[评价参数](../../research/r056_dynamic_stability/evaluation.yaml) | [逐轮检测](../../src/advdetect/detectors/baselines/dss.py)、[部分卷积修复](../../src/advdetect/detectors/baselines/dss_repair.py) |
 
 两方法联合P0/P1、后续消融和诊断见[研究实验索引](../studies/README.md)。方法文档不与跨方法研究报告混放。
 
