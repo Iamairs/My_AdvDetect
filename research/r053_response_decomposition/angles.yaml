@@ -1,0 +1,10 @@
+# A margin-free check using matrices already evaluated. No refit of the normal subspace.
+primary: angle_max
+secondary: [angle_mean, angle_volume, angle_shape]
+controls: [shuffled_max, shuffled_mean, energy_max, centered, kernel_all_share, gap, b_raw_pred]
+screen: screen
+stability:
+  min_relative_eigenvalue: 1.0e-10
+  max_gram_error: 1.0e-8
+# Apply the original screen requirements with no relaxation for alternative statistics.
+use_original_screen: true
