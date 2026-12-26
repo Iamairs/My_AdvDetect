@@ -1,6 +1,8 @@
 # 研究实验索引
 
-> **2026-11-09：**MSTAR v1矩形切片存在解码错误，旧MSTAR性能结论暂停使用，CIFAR实验不受影响。当前启用平方根幅度v3，见[新版数据与分类器](mstar_data_integrity/平方根幅度数据与分类器.md)；几何修复及旧结果处理见[数据修复说明](mstar_data_integrity/修复说明.md)。
+[对抗检测研究回顾](对抗检测研究回顾.md) 归纳 CIFAR、MSTAR、共同参考、方位与单图检测的主要结果。各方法在同一批图上的排序和报警差异见[历史分数复核](../../research/r054_history_review/实验记录.md)。
+
+> MSTAR 早期矩形切片存在解码错误，旧版性能结论停用，CIFAR 实验不受影响。2026 年 11 月 9 日[修复几何错误](mstar_data_integrity/修复说明.md)后，先后使用[平方根幅度 v3](mstar_data_integrity/平方根幅度数据与分类器.md)和[线性幅度版](mstar_data_integrity/线性与平方根对照实验.md)。引用结果时请标明版本。
 
 | 研究问题 | 报告 | 实验记录 |
 |---|---|---|
