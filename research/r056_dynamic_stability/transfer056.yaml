@@ -1,0 +1,16 @@
+# Post-hoc evaluation of the frozen representation only, no new inpainting runs.
+train_excluding: [one_condition, one_family]
+families:
+  linf: [fgsm_8_255, pgd_8_255, autoattack_8_255]
+  l2: [cw, deepfool]
+fpr: 0.05
+controls: [raw_logits, sorted_raw]
+also_fit_all_project_conditions: true
+fold_rotation:
+  # Fit and calibrate on distinct 15-degree scenes. The first assignment is the headline split.
+  - [0, 1, 2]
+  - [1, 2, 0]
+  - [2, 0, 1]
+  - [0, 2, 1]
+  - [1, 0, 2]
+  - [2, 1, 0]
