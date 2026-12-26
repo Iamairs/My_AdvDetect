@@ -1,0 +1,9 @@
+# Added after seeing fold 0. Readouts below were already computed by score052.
+focus: [kernel_flat, kernel_all_flat, gain_all_flat, kernel_all_share, kernel_corr, kernel_loss, kernel_clc]
+compare: [kernel_total, kernel_random, kernel_diagonal, kernel_all_total, kernel_all_random, kernel_all_random_share, gain_all_random, gain_all_total, head_flat, head_share, head_corr, b_raw_pred, a_pos_pred, ordered, gap, vote]
+refs: [kernel_random, head_flat, b_raw_pred, vote, ordered]
+ordinary: [normal, external, gaussian4, speckle]
+# Maximum negative score cutoff required by any of these four screen controls, applied unchanged.
+secondary: kernel_all_share
+# Extra controls use the first panel only. No scores for modified images enter the fitted basis.
+quantized: [pgd_4_255, autoattack_4_255, cw, deepfool]

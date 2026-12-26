@@ -1,0 +1,5 @@
+# Added after both panels were examined. No best-seed selection.
+extra_seeds: [525203, 525204]
+roles: [calibration, normal, external, gaussian4, speckle, fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+diagnostics: [kernel_flat, kernel_all_share, kernel_all_random_share, centered, diagonal, layer_only, smallest_diagonal]
+historical: [black, surprise, raw_max]
