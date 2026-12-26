@@ -1,0 +1,41 @@
+# Mechanism analyses on the same frozen ResNet18. All attack arrays predate the study.
+base_commit: 25720f8540c0615a95e56d8f9ed4c37694fd7837
+output: outputs/20261226_卷积响应来源与类别分差
+reader: research/r052_parameter_response
+archive: outputs/20261226_正常图约束下的卷积参数响应
+basis: b58bb74c43fd63479752e5f0858e7e7a4f14223f9adb4aa38826362589dd5409
+model: resnet18
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+ordinary: [normal, external, gaussian4, speckle]
+paired_controls: [gaussian4, speckle, brightness]
+budget_matched:
+  seed: 530070
+  roles: [pgd_4_255, autoattack_8_255, cw, deepfool]
+  sub_sample: 64
+  phase_repeats: 1
+  rms_tol: 0.001
+runtime:
+  batch: 24
+  cpu_threads: 4
+  thermal: {limit: 74, interval: 0.03, pause: 0.3}
+metrics:
+  fpr: [0.05, 0.01]
+  bootstrap: 2000
+  seed: 530026
+  floor: 1.0e-24
+  min_gap: 1.0e-6
+  min_average: 0.80
+  min_small_gain: 0.10
+  min_large: 0.90
+  max_control: 0.08
+  min_same_fpr_gain: 0.03
+initial:
+  primary: pair_share
+  tests: [pair_share, pair_relative, weight_instability, relative_instability, all_relative_instability]
+  controls: [kernel_all_share, kernel_margin_flat, kernel_margin, kernel_flat, kernel_all_random_share, gap, b_raw_pred, head_flat, ordered, vote]
+  match_gap: 0.5
+  gap_quantile: 0.10
+  confidence: 0.99
+  check_tags: [cw, deepfool, pgd_4_255, autoattack_4_255]
+  pilot: screen
+  confirm: held
