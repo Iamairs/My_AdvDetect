@@ -1,0 +1,18 @@
+# Does the trace of the quiet response lose class-specific information?
+# A single output family per image. No labels or probabilities in scoring except the predicted index.
+primary: predicted
+variants: [preference, pooled_energy, conditional_tail]
+comparisons: [permuted, permuted_preference, permuted_tail, head_predicted, head_preference, head_pooled_energy, head_conditional_tail, kernel_all_share, centered, b_raw_pred, gap]
+shrink_global: 0.5
+permutation_seed: 530388
+tail_fraction: 0.5
+epsilon: 1.0e-12
+fit: fit
+check: dev
+pilot: screen
+held: held
+runtime: {chunks: 64, threads: 3}
+# Gate in addition to the first screening rule. Do not treat a class-blind or
+# permuted score as evidence of class specificity.
+avg_gain: 0.03
+max_validation_error: 0.00005
