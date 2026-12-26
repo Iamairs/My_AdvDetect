@@ -1,0 +1,44 @@
+# 只重读历史分数，不重新训练、生成样本或选择阈值。
+output: outputs/20261226_历史检测信号同图对照
+model: resnet18
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+dataset: mstar_soc_linear_v1_20261214
+manifest: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+fold: 2
+archived_fpr: 0.05
+external_classes: {1: BMP2, 7: T72}
+six: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255]
+supplement: [cw, deepfool]
+normal_counts: [818, 27, 648, 21]
+historical: [755, 791, 791, 775, 791, 791, 604, 499]
+still_wrong: [755, 791, 791, 775, 791, 791, 604, 494]
+also_wrong_q8: [430, 193]
+seed: 20261226
+draws: 2000
+paths:
+  r039: outputs/20261216_aspect_cw_deepfool_detectors
+  r041: outputs/20261223_方位检测判别依据与改进
+  r043: outputs/20261224_三种检测思路快速验证
+  r045: outputs/20261224_方位变化与扰动的跨层传播
+  r046: outputs/20261225_决策方向条件标准化偏差/scores/resnet18
+  r047: outputs/20261225_单图导数与采样周期/scores
+  r048: outputs/20261225_单图特征异常检测/confirm
+  r053: outputs/20261226_卷积响应来源与类别分差
+fixed:
+  r039/binding.json: 8b9c473f21ecc8d5774afe8db52110203dba58d379124c08ee843becfecc6b28
+  r041/comparator_inputs.json: 922cbb5ef23122a152c18128ac9974f4b2cd20670bd9cde6e828ee4ee5b5ef7d
+  r041/resnet18_info.npz: 8240923e8ebda22d7d03bd68a7cb1d3420d2c6c9558700227b7c05bfbe4993c9
+  r041/resnet18_self.npz: a400334387b3bd54d00be5a9b8809bc9b52394d66f1aeeec7256641826f72590
+  r043/archive.json: 8a7c9cc8b9bf27c9d9c585c6466980c77209b5a61c2b50e24f028f6f5436c202
+  r043/scores.npz: 2b504cb16a1ad5c0c06581677e15605adf19d55be65a52416594dd29a98b4eec
+  r043/calibration_scores.npz: 21ebd2dc787ac477a4df44ecd18e98578de4f9c30c3c6fca156c88ea4809d678
+  r045/resnet18_single.npz: 5d6e484c30de06d0801d4cd864378cc2b2db8cf6858225c98f7ba9126430be27
+  r053/verification.json: 1bc8e6f9ff965b170e294055e624e1270899b5675887cbcdcf87d09d7a16e77e
+scores:
+  r041: [original, self_consensus]
+  r043: [masked_prob, direction, shuffle, feature_mse]
+  r045: [ratio, late]
+  r046: [standard, proj]
+  r047: [derivative, period, maha]
+  r048: [a_pos_pred, b_raw_pred, ordered]
+  r053: [gap, kernel_all_share, kernel_all_random_share, relative, directional_removed]
