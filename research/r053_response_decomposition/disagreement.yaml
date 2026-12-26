@@ -1,0 +1,9 @@
+# Post hoc question on screen data. Does changing the cheapest class beat simply rejecting
+# the same number of calibration chips with smallest classifier margin?
+source: screen
+rule: rival_ratio
+neutral_ratio: 1.0
+comparisons: [gap, head_rival, b_raw_pred, kernel_all_share, raw_tail, preference]
+margin_controls: [calibration, normal, external]
+margin_methods: [rival_ratio, gap, raw_tail, b_raw_pred, preference, head_rival, kernel_all_share]
+focus: [cw, deepfool]

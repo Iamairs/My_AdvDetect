@@ -1,0 +1,19 @@
+# Frozen diagnostic only. No threshold sweep, score selection, or expansion to six other attacks.
+# Check if the subset missed by a confidence baseline is also recovered on held scenes.
+scene: held
+check: screen
+roles: [normal, external, cw, deepfool]
+quantization: [cw, deepfool]
+fit: fit
+draws: 2000
+seed: 530481
+bounds: [0.025,0.975]
+compare: [gap, b_raw_pred, kernel_all_share, relative, directional_removed, ordered]
+# Count of disagreements in 811 calibration images. Match the single-score alarm budget.
+expected_count: 10
+diagnostic: disagreement
+# Test whether difference survives selecting a point to bound the same number of unseen-car mistakes.
+groups: [normal, external]
+# No new deployment threshold. Upper limit diagnostic on both controls combined uses worst group.
+rate: 0.05
+runtime: {threads: 3, chunk: 96}
