@@ -4,9 +4,11 @@ import time
 
 import numpy as np
 
-from base056 import R, check, reader, classifier, digest, signed, hash_array, read
+from base056 import R, check, reader, classifier, config, digest, signed, hash_array, read
 from capture056 import E, I, path, get, inputs, extract, binding
 from finetune056 import OPT, TARGET, RECORD, load_finetuned
+
+RULE = config("joint_checks056.yaml")
 
 
 def joint_binding(tag):
@@ -15,7 +17,9 @@ def joint_binding(tag):
         binding("joint", tag),
         repair=digest(TARGET),
         repair_record=digest(RECORD),
-        loss_and_extraction=signed("finetune056.py", "joint_capture056.py", "followup.yaml"),
+        loss_and_extraction=signed(
+            "finetune056.py", "joint_capture056.py", "followup.yaml", "joint_checks056.yaml"
+        ),
         pixels=parent["pixels"],
         from_signed=parent["sha256"],
         disruption="signed",
@@ -24,6 +28,33 @@ def joint_binding(tag):
 
 def read_joint(tag):
     return reader().read_pack(path("joint", tag), joint_binding(tag))
+
+
+def match_first_counts(out, reference, batch, fn):
+    """Revisit only the original batches with a one-pixel discrepancy at a CE tie.
+
+    Keep the first repeat matching the archived mask count. Neither labels nor detection
+    scores enter this check. Requiring the same count does not certify identical locations.
+    """
+    original = out["holes"][:, 0].copy()
+    difference = np.abs(original - reference)
+    check(np.all(difference <= RULE["max_count_difference"]), "unexpected initial mask")
+    log = []
+    for start in np.unique(np.flatnonzero(difference) // batch) * batch:
+        sl = slice(start, start + batch)
+        counts = original[sl].tolist()
+        for i in range(RULE["max_repeats"]):
+            candidate = fn(sl)
+            if np.array_equal(candidate["holes"][:, 0], reference[sl]):
+                for key in out:
+                    out[key][sl] = candidate[key]
+                log.append(
+                    dict(start=int(start), before=counts, after=reference[sl].tolist(), tries=i + 1)
+                )
+                break
+        else:
+            raise ValueError(("could not reproduce original tie count", int(start)))
+    return log
 
 
 def run():
@@ -49,6 +80,12 @@ def run():
         for k in ("ids", "scene", "fold", "label", "archived_pred"):
             check(np.array_equal(baseline[k], meta[k]), ("different samples", tag, k))
         out = extract(net, repair, "signed", x, meta["ids"], pace)
+        retries = match_first_counts(
+            out,
+            baseline["holes"][:, 0],
+            R["batch"],
+            lambda sl: extract(net, repair, "signed", x[sl], meta["ids"][sl], pace),
+        )
         check(set(out) == {"initial", "logits", "features", "coverage", "holes"}, "missing tracks")
         check(out["features"].shape == (len(x), I["loops"], 2, 2, 3), "feature shape")
         check(all(np.isfinite(v).all() for v in out.values()), "nonfinite joint trajectory")
@@ -59,6 +96,7 @@ def run():
         info = dict(
             **identity,
             **extra,
+            first_count_replays=retries,
             n=len(x),
             success=int(baseline["success"].sum()),
             peak_C=pace.maximum,

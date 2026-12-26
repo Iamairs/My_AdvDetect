@@ -10,13 +10,43 @@ from torch import nn
 from PIL import Image
 
 from advdetect.detectors.baselines.dss import observe
-from infer056 import JointDistanceMonitor, read_image
+from infer056 import JointDistanceMonitor, read_image, reference_input
 from intervals056 import draw, expand, quantile, rates
+from joint_capture056 import match_first_counts
 from overlap056 import masks, orders
 from readout056 import decision, scan, select_features, threshold
 
 
 class CheckControls(unittest.TestCase):
+    def test_repeat_only_affected_batch_at_tie(self):
+        before = np.full((7, 2), 492.0)
+        before[[3, 6], 0] = 493
+        item = dict(holes=before, other=np.arange(7))
+        ref = np.full(7, 492.0)
+
+        def rerun(sl):
+            n = len(ref[sl])
+            return dict(holes=np.full((n, 2), 492), other=np.full(n, -1))
+
+        logs = match_first_counts(item, ref, 3, rerun)
+        self.assertEqual([entry["start"] for entry in logs], [3, 6])
+        np.testing.assert_array_equal(item["other"], [0, 1, 2, -1, -1, -1, -1])
+        self.assertEqual(match_first_counts(item, ref, 3, rerun), [])
+        item["holes"][0, 0] = 494
+        with self.assertRaisesRegex(ValueError, "unexpected"):
+            match_first_counts(item, ref, 3, rerun)
+
+    def test_reference_size_contains_no_other_image(self):
+        from base056 import R
+
+        x = torch.rand(1, 1, 32, 32)
+        actual = reference_input(x, "reference")
+        self.assertEqual(len(actual), R["batch"])
+        torch.testing.assert_close(actual, x.expand_as(actual))
+        self.assertIs(x, reference_input(x, "native"))
+        with self.assertRaises(ValueError):
+            reference_input(actual, "reference")
+
     def test_permuted_masks_keep_counts_including_ties(self):
         order = orders(5, 64)
         h = np.array([[7, 6], [7, 7], [7, 8], [8, 7], [7, 7]])

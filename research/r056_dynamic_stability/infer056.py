@@ -94,16 +94,25 @@ def read_image(file):
     return torch.from_numpy(x)
 
 
-def infer(file, source, alpha, device, norm):
+def reference_input(x, batch_mode):
+    """Match the CUDA kernel shape of a full evaluation batch using only the supplied image."""
+    check(batch_mode in {"native", "reference"} and len(x) == 1, "invalid single-image call")
+    if batch_mode == "native":
+        return x
+    return x.repeat(R["batch"], 1, 1, 1)
+
+
+def infer(file, source, alpha, device, norm, batch_mode="reference"):
     monitor, cut = load(source, alpha, device, norm)
-    x = read_image(file).to(device)
-    log_odds = monitor.decision(x)
+    x = reference_input(read_image(file).to(device), batch_mode)
+    log_odds = monitor.decision(x)[:1]
     check(torch.isfinite(log_odds).all(), "nonfinite decision")
     return dict(
         source=source,
         norm=norm,
         alpha=alpha,
         device=device,
+        computation_batch=len(x),
         log_odds=log_odds.item(),
         threshold_log_odds=cut,
         score=torch.sigmoid(log_odds).item(),
@@ -115,6 +124,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("png", help="path to a linear-amplitude chip, relative to project root")
     parser.add_argument("--source", choices=["pooled", *TAGS], default="pooled")
+    parser.add_argument(
+        "--batch-mode",
+        choices=["reference", "native"],
+        default="reference",
+        help="repeat the input to reproduce the original batch shape, or compute in a batch of one",
+    )
     parser.add_argument("--norm", choices=DISTANCES["compare"], default=P["inference"]["primary"])
     parser.add_argument(
         "--alpha", type=float, choices=config("evaluation.yaml")["project"]["fpr"], default=0.05
@@ -123,4 +138,9 @@ if __name__ == "__main__":
         "--device", choices=["cpu", "cuda"], default="cuda" if torch.cuda.is_available() else "cpu"
     )
     args = parser.parse_args()
-    print(json.dumps(infer(args.png, args.source, args.alpha, args.device, args.norm), indent=2))
+    print(
+        json.dumps(
+            infer(args.png, args.source, args.alpha, args.device, args.norm, args.batch_mode),
+            indent=2,
+        )
+    )

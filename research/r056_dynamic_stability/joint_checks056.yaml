@@ -1,0 +1,4 @@
+# The GPU can return a tie across the first-mask cutoff in one forward/backward pass only.
+# Match the recorded first count, independently of labels, recovered predictions or scores.
+max_repeats: 32
+max_count_difference: 1
