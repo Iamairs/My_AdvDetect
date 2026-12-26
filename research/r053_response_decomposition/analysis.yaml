@@ -1,0 +1,20 @@
+# Supplementary diagnostics after seeing both subsamples. All fitted thresholds use fold 1.
+# The screen and the retrospective scans are separate from the main calibration.
+single_pass: [head_flat, b_raw_pred, a_pos_pred]
+additional: [ordered, kernel_all_random_share]
+compare_union: [fixed, equal, small]
+normal_groups: [normal, external, gaussian4, speckle]
+match:
+  # Compare case-control pairs at similar decision margins, and show actual coverage.
+  references: [calibration, normal, external]
+  max_gap_difference: 0.5
+  relative_max_ratio: 1.10
+  small: 0.5
+  keys: [kernel_all_share, centered, relative, isotropic, directional_removed, gap, b_raw_pred, ordered]
+  confidence: 0.99
+  min_valid_margin: 1.0e-6
+report:
+  confidence_bounds: [0.025, 0.975]
+  union_batch: 128
+  verify_methods: [relative, isotropic, directional_removed, kernel_all_share, b_raw_pred, ordered, gap, pooled, small]
+  show: [relative, kernel_all_share, small, isotropic, directional_removed, pooled, random_relative, gap, head_flat, head_flat_scaled, b_raw_pred, b_raw_pred_scaled, ordered]
