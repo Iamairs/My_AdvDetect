@@ -1,0 +1,7 @@
+# Diagnostic on all available chips from held scenes. No new classifier, fit or threshold.
+fold: 2
+ordinary: [normal, external, gaussian4, speckle]
+scores: [kernel_flat, kernel_all_flat, kernel_all_share, kernel_corr, kernel_loss, kernel_all_random_share, head_flat, gain_all_flat]
+reference: [a_pos_pred, b_raw_pred, ordered, gap]
+n: {normal: 818, external: 1013, gaussian4: 818, speckle: 818, fgsm_4_255: 818, pgd_4_255: 818, autoattack_4_255: 818, fgsm_8_255: 818, pgd_8_255: 818, autoattack_8_255: 818, cw: 648, deepfool: 648}
+success: [755, 791, 791, 775, 791, 791, 604, 499]

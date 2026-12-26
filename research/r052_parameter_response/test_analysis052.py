@@ -4,6 +4,8 @@ import unittest
 import numpy as np
 
 from audit052 import threshold, binary
+from coverage052 import positions, join
+from report052 import scene_mean
 from diagnose052 import compare
 from evaluate052 import cut, K
 from repeat052 import controls
@@ -64,6 +66,22 @@ class Checks(unittest.TestCase):
         self.assertEqual(cut(controls,.05,False),9)
         self.assertAlmostEqual(binary(pos,controls)[1],1/3)
         self.assertAlmostEqual(binary(np.ones(10),np.ones(20))[0],.5)
+
+    def test_reuse_scores_by_id(self):
+        ids=np.array([41,2,55,1,90])
+        ix=positions(ids,[90,2])
+        old={"pred":np.array([8,1]),"value":np.array([.8,.1])}
+        fresh={"pred":np.array([0,2,3]),"value":np.array([.0,.2,.3])}
+        out=join(ix,old,fresh)
+        np.testing.assert_array_equal(out["pred"],[0,1,2,3,8])
+        np.testing.assert_array_equal(out["sampled"],[False,True,False,False,True])
+        np.testing.assert_allclose(out["value"],out["pred"]*.1)
+
+    def test_scene_balance(self):
+        flag=np.array([True,True,True,False,False])
+        scenes=np.array(["b","b","b","b","a"])
+        self.assertAlmostEqual(scene_mean(flag,scenes),.375)
+        self.assertTrue(np.isnan(scene_mean(flag[:0],scenes[:0])))
 
 
 if __name__=="__main__":

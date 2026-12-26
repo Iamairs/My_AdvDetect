@@ -12,7 +12,7 @@ from common052 import (P, E, K, R, F, OUT, HERE, ROOT, TAGS, Dataset, source, da
                        fingerprint, signatures, require, MODEL)
 from fit052 import BASIS, load_fit
 from score052 import metadata, read
-from evaluate052 import H, inputs, scores, FOLDS, FOCUS
+from evaluate052 import H, inputs, scores, FOLDS
 
 close = np.testing.assert_allclose
 
@@ -74,7 +74,7 @@ def provenance():
                     key=kind+"_"+suffix
                     require((a[key+"total"]>0).all(), key)
                     close(a[key+"share"],a[key+"flat"]/a[key+"total"],rtol=1e-12)
-            if t in F["groups"] and (split=="screen" or t=="dev"):
+            if t in F["groups"] and split=="screen":
                 validate_finite(t,x)
             if split=="dev":
                 validate_finite("dev",x)
@@ -198,7 +198,84 @@ def check_repeats(items):
     return len(rows)
 
 
-def main(repeats):
+def check_coverage(cal):
+    from coverage052 import C, ROLES, KEYS, load, positions, DEST
+    items={t:load(t) for t in ROLES}
+    n=items["normal"]
+    rows=csv("coverage/cells")
+    master=csv("coverage/summary").set_index("method")
+    desc=csv("coverage/equal_fpr")
+    transfer=csv("coverage/screen_threshold").set_index("method")
+    screen=csv("screen/four_groups").set_index("method")
+    controls=csv("coverage/controls")
+    names=np.asarray(data.manifest()["class_names"])
+    counts={}
+    for tag,a in items.items():
+        info=data.read(DEST/(tag+".json"))
+        require(len(a["ids"])==C["n"][tag] and a["sampled"].sum()==info["reused"],tag)
+        counts[tag]={k:info[k] for k in ("n","reused","peak_C","changed","changed_success","sha256","images")}
+    for key in KEYS:
+        g=master.loc[key]
+        cutoff=threshold(cal[key],E["fpr"][0])
+        real=rows[(rows.method==key)&(rows.status=="success")].set_index("tag")
+        require(g.success==sum(C["success"]) and g.hits==real.alerts.sum(),key+" success")
+        for t in C["ordinary"]:
+            close(g["fp_"+t],(items[t][key]>cutoff).sum())
+            close(g[t],(items[t][key]>cutoff).mean())
+        for tag in TAGS:
+            a=items[tag]
+            ix=positions(n["ids"],a["ids"])
+            s=a["success"]
+            require((n["historical_pred"][ix[s]]==a["label"][s]).all(),tag)
+            p,x=a[key][s],n[key][ix]
+            result=real.loc[tag]
+            close([result.n,result.negative_n,result.alerts,result.rate,result.auc],
+                  [len(p),len(x),sum(p>cutoff),(p>cutoff).mean(),binary(p,x)[0]],atol=1e-12)
+        close([g.auc,g.tpr,g.six,g.cw,g.deepfool],
+              [real.auc.mean(),real.rate.mean(),real.loc[TAGS[:6],"rate"].mean(),
+               real.loc["cw","rate"],real.loc["deepfool","rate"]])
+        close(g.auc_six,real.loc[TAGS[:6],"auc"].mean())
+        tr=transfer.loc[key]
+        close(tr.threshold,screen.loc[key,"threshold"],rtol=1e-12)
+        close(tr.average,np.mean([(items[t][key][items[t]["success"]]>tr.threshold).mean() for t in TAGS]))
+        close(tr.worst,max((items[t][key]>tr.threshold).mean() for t in C["ordinary"]))
+        for r in rows[rows.method==key].itertuples():
+            a=items[r.tag]
+            ix=positions(n["ids"],a["ids"])
+            if r.status=="initial_and_final_correct":
+                sel=(n["historical_pred"][ix]==a["label"]) & (a["historical_pred"]==a["label"])
+            elif r.status=="still_wrong":
+                sel=a["success"] & (a["pred"]!=a["label"]) & (n["pred"][ix]==a["label"])
+            elif r.status=="remaining":
+                sel=a["success"] & ~a["sampled"]
+            else:
+                sel=a["success"]
+            before=n[key][ix[sel]]>cutoff
+            after=a[key][sel]>cutoff
+            close([r.n,r.alerts,r.original_alerts,r.new_alerts,r.resolved],
+                  [sel.sum(),after.sum(),before.sum(),(after&~before).sum(),(before&~after).sum()])
+        for r in controls[controls.method==key].itertuples():
+            a=items[r.tag]
+            good=a["label"]==a["pred"]
+            use={"all":np.ones_like(good),"correct":good,"wrong":~good}[r.outcome]
+            if r.group=="remaining":
+                use=use&~a["sampled"]
+            elif r.group.startswith("serial_"):
+                use=use&(a["serial"]==r.group.removeprefix("serial_"))
+            elif r.group!="all":
+                use=use&(names[a["label"]]==r.group)
+            close([r.n,r.scenes,r.alerts],[use.sum(),len(set(a["scene"][use])),(a[key][use]>cutoff).sum()])
+        for row in desc[desc.method==key].itertuples():
+            control=C["ordinary"] if row.rule=="all_four" else ["normal"]
+            thresholds=[sorted(items[t][key],reverse=True)[floor(len(items[t][key])*E["fpr"][0])]
+                        for t in control]
+            t=max(thresholds)
+            tp=[(items[u][key][items[u]["success"]]>t).mean() for u in TAGS]
+            close([row.threshold,row.average,row.six],[t,np.mean(tp),np.mean(tp[:6])],rtol=1e-12)
+    return counts
+
+
+def main(repeats,coverage):
     screens={s:inputs(s) for s in FOLDS}
     counts={}
     for s,a in screens.items():
@@ -207,20 +284,23 @@ def main(repeats):
     counts["quant"]=check_quant(screens["screen"])
     if repeats:
         counts["seeds"]=check_repeats(screens["held"])
+    full=check_coverage(screens["held"]["calibration"]) if coverage else {}
+    counts["coverage_packs"]=len(full)
     roles=provenance()
     revision=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,encoding="utf-8").strip()
     files={p.name:data.digest(p) for p in HERE.iterdir() if p.suffix in (".py",".yaml")}
     products={p.relative_to(OUT).as_posix():data.digest(p) for p in OUT.rglob("*")
               if p.suffix in (".csv",".npz",".png")}
-    data.write(OUT/("verification.json" if repeats else "core_verification.json"),
+    data.write(OUT/("verification.json" if repeats and coverage else "core_verification.json"),
                dict(base=P["base_commit"],checked_from=revision,checks=counts,roles=roles,
-                    sources=files,products=products,weight=P["weight"]))
+                    sources=files,products=products,weight=P["weight"],coverage=full))
     print("verified",counts,"packs",len(roles),"peak",max(a["peak_C"] for a in roles),flush=True)
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--repeats",action="store_true")
+    parser.add_argument("--coverage",action="store_true")
     args=parser.parse_args()
     with threadpool_limits(R["cpu_threads"]):
-        main(args.repeats)
+        main(args.repeats,args.coverage)
