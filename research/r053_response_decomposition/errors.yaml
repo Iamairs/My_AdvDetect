@@ -1,0 +1,11 @@
+# Follow-up on whether class disagreement is a generic error detector.
+# Use only the two conditions with a screening effect and all held clean errors.
+inputs: [normal, external, deepfool, cw, q8_deepfool, q8_cw]
+methods: [disagreement, feature_class, linear_class, gap, kernel_all_share, relative, directional_removed, b_raw_pred, ordered]
+conflicts: [disagreement, feature_class, linear_class]
+focus: deepfool
+compare: [gap, relative, feature_class, linear_class]
+md_ridge: 0.1
+alignment: 0.00002
+bootstrap: {seed: 530669, draws: 2000, bounds: [0.025, 0.975]}
+threads: 3
