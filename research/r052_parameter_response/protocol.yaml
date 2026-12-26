@@ -1,0 +1,57 @@
+# Pre-specified screen. No detector-driven attacks, no retraining of the classifier.
+base_commit: 571598ae40a4d832cbd300b7488891001b6db123
+output: outputs/20261226_正常图约束下的卷积参数响应
+reader: research/r051_conditional_order
+reader_hashes:
+  common051.py: 0c8ff6e26e24447f063c5ee5524e3ec4d73f3af0d593d53a390e34e3504ecb8c
+  held051.py: e7c1852c78e56772fa10d6519c6a48f69ef0ccd1ce7682f87d5428550b36814a
+  held.yaml: 6c530568e8900e6e7b05ed8e09c4a24414b8584ab5644dec6e0cf0baccf67495
+  protocol.yaml: 1c4263a224cd9662f0f37a29dec9b7fe47ea36bfe01006cd6aa9e731f6415431
+  scores051.py: ddc6b340f176b1c1510bb64e191a7b80f6423b7b00323b4cd1a18d54cc1bce23
+  held_report051.py: 8931007ac734484c218a20e76bd8c47560be0e5d83770276ef7d254bb11ccd9f
+  evaluate051.py: abdd58b3b11e8b6d563e31f7cbf2b184c29bea610eef2b894c804fd18cc58613
+model: resnet18
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+source: {fit: 1926, dev: 412}
+screens: {screen: 157, calibration: 811, held: 155}
+controls: [external, gaussian4, speckle, brightness]
+kernel:
+  layers: [layer1.0.conv2, layer1.1.conv2, layer2.0.conv2, layer2.1.conv2, layer3.0.conv2, layer3.1.conv2, layer4.0.conv2, layer4.1.conv2]
+  channels: [64, 64, 128, 128, 256, 256, 512, 512]
+  basis_seed: 525201
+  permutation_seed: 525202
+  quiet_fraction: 0.5
+  quiet_fractions: [0.25, 0.5, 0.75]
+  floor: 1.0e-24
+  classes: 10
+runtime:
+  batch: 24
+  cpu_threads: 4
+  thermal: {limit: 74, interval: 0.03, pause: 0.28}
+  wait_factor: 1.7
+  min_rest: 0.025
+  max_rest: 0.45
+  initial_rest: 0.13
+finite:
+  seed: 525250
+  draws: 16
+  amplitude: 0.01
+  small: 0.001
+  sample: 32
+  groups: [dev, normal, pgd_4_255, autoattack_4_255, fgsm_4_255, cw, deepfool]
+  stability_rms: 0.50
+  agreement: 0.80
+evaluate:
+  primary: kernel_flat
+  candidates: [kernel_flat, kernel_share, kernel_all_flat, kernel_corr, kernel_loss, kernel_clc, kernel_flat_corr, gain_flat, gain_share, gain_corr]
+  baseline: [a_pos_pred, b_raw_pred, ordered, gap, vote]
+  fpr: [0.05, 0.01]
+  seed: 525255
+  bootstrap: 2000
+  min_mean: 0.8
+  min_delta: 0.03
+  min_single: 0.1
+  match_gap: 0.5
+  match_distance_fraction: 0.1
+  high_confidence: 0.99
+  quantization: [pgd_4_255, autoattack_4_255, cw, deepfool]
