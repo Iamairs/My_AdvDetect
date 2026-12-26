@@ -1,0 +1,51 @@
+# Fixed before looking at any DSS features on attack data.
+paper:
+  train_fraction: 0.8
+  folds: 5
+  primary_fold: 0
+  seed: 560512
+  holdout_unit: parent_scene
+  negatives: [clean, noisy]
+  positive: success
+  source: fgsm_8_255
+  matched: [fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+project:
+  train: 0
+  calibrate: 1
+  test: 2
+  fpr: [0.05, 0.01]
+  refit: [matched, fgsm_8_255, fgsm_4_255, pooled]
+  pooled: [fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+  external: [BMP2, T72]
+readout:
+  solver: lbfgs
+  C: 1.0
+  max_iter: 3000
+  tolerance: 1.0e-8
+  primary: full
+  steps: [1, 2, 3, 5, 10]
+  variants: [full, pixels, logits, composed, generated, last, first, label_change, raw_logits, confidence, margin]
+  norms: [l2, l1, linf]
+  seed: 560325
+noise:
+  seed_4: 560004
+  seed_8: 560008
+  seed_cw: 560111
+  seed_deepfool: 560112
+  linf: uniform
+  l2: isotropic_gaussian
+  bisection_steps: 28
+  absolute_tolerance: 0.00001
+  controls: [noise_4, noise_8, noise_cw, noise_deepfool]
+  additional:
+    speckle: {sigma: 0.10, seed: 21043}
+    gaussian4: {sigma_255: 4, seed: 21042}
+    brightness: {gain: 1.05}
+disruption:
+  random_seed: 564412
+  controls: [random, fixed]
+  tags: [normal, external, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool, noise_8, noise_cw, noise_deepfool]
+bootstrap:
+  draws: 2000
+  seed: 562612
+  percentiles: [0.025, 0.975]
