@@ -1,0 +1,19 @@
+# After exploratory screen distribution summaries, before computing these new readouts.
+# The original classifier uses temperature one. Alternatives only describe scale sensitivity.
+primary: relative
+temperatures: [0.5, 1.0, 2.0]
+main_temperature: 1.0
+minimum_separation: 1.0e-6
+margin_reference: 0.5
+# Reference tests use separate primary-calibration upper tails allocation, not refitted on target.
+small_tail: 0.01
+target_tail: 0.05
+compare: [centered, relative, directional_removed, isotropic, isotropic_only, unprojected, random_relative, simple, half, twice, pooled]
+baseline: [kernel_all_share, gap, b_raw_pred, ordered, vote]
+compute_full_if:
+  average_delta: 0.05
+  six: 0.88
+  small_gain: 0.25
+  same_four_delta: 0.03
+  max_control: 0.12
+minimum_direction_increment: 0.03

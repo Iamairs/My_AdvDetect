@@ -1,0 +1,17 @@
+# Set after the contrast screen and before the first new score on fold 2.
+# Read all scores in the same frozen batches as r052. Do not replace the classifier or fit.
+screen: screen
+test: held
+calibration: calibration
+primary: relative
+control: kernel_all_share
+light: pooled
+split_reference: small
+refs: [isotropic, directional_removed, pooled, kernel_all_share, b_raw_pred, ordered, gap]
+quantized: [pgd_4_255, autoattack_4_255, cw, deepfool]
+extra_controls: [brightness]
+zero_clip: 1.0e-6
+logit_shift_sigma: 3
+bootstrap: 2000
+seed: 530221
+panels: [normal, external, gaussian4, speckle, fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
