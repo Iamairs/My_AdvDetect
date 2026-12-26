@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from base056 import check
+from base056 import TAGS as ALL_TARGETS, check
 from capture056 import E
 from readout056 import (
     SOURCE,
@@ -87,19 +87,19 @@ def prepare(data):
     return Resample(fit, cal, test, expand(a, n["scene"][cal]), expand(b, n["scene"][test]), b)
 
 
-def evaluate(data, pack, training, variant, norm):
+def evaluate(data, pack, training, variant, norm, conditions=TAGS):
     key = "full" if variant in OTHER_MODES else variant
     steps = None
     if key.startswith("steps_"):
         steps, key = int(key.split("_")[1]), "full"
     x = representation(data, key, MAIN if key == "raw_logits" else norm, steps)
     if training == "matched":
-        jobs = [([t], [t]) for t in TAGS]
+        jobs = [([t], [t]) for t in conditions]
     elif training == "pooled":
-        jobs = [(PROJECT["pooled"], TAGS)]
+        jobs = [(PROJECT["pooled"], conditions)]
     else:
         check(training == SOURCE, "unexpected protocol")
-        jobs = [([SOURCE], [t for t in TAGS if t != SOURCE])]
+        jobs = [([SOURCE], [t for t in conditions if t != SOURCE])]
     result = {}
     for fit_tags, targets in jobs:
         z, _, _ = scores(data, x, pack.fit, fit_tags, key)
@@ -146,6 +146,25 @@ def report(result, training, norm):
     return rows
 
 
+def project8():
+    """Compare full, early and non-iterated scores on the eight conditions under one shared head."""
+    data = dataset("signed", ALL_TARGETS, ["external"])
+    pack = prepare(data)
+    rows = []
+    for norm in NORMS["compare"]:
+        result = {
+            v: evaluate(data, pack, "pooled", v, norm, ALL_TARGETS)
+            for v in VARIANTS
+            if v not in OTHER_MODES
+        }
+        for values in result.values():
+            for name, conditions in (("low", ALL_TARGETS[:3]), ("high", ALL_TARGETS[3:6])):
+                values[name] = np.mean([values[t] for t in conditions], axis=0)
+            values["high_minus_low"] = values["high"] - values["low"]
+        rows.extend(report(result, "pooled", norm))
+    save("checks/intervals8", pd.DataFrame(rows))
+
+
 def run(modes, subset):
     # Each mode uses identical scene and image IDs, including the paired successful cases.
     data = {mode: dataset(mode, TAGS, ["external"]) for mode in ["signed", *modes]}
@@ -190,5 +209,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--controls", nargs="+", choices=OTHER_MODES, default=OTHER_MODES)
     parser.add_argument("--norms", nargs="+", choices=NORMS["compare"], default=NORMS["compare"])
+    parser.add_argument("--project-only", action="store_true")
     args = parser.parse_args()
-    run(args.controls, args.norms)
+    project8()
+    if not args.project_only:
+        run(args.controls, args.norms)

@@ -12,10 +12,24 @@ from PIL import Image
 from advdetect.detectors.baselines.dss import observe
 from infer056 import JointDistanceMonitor, read_image
 from intervals056 import draw, expand, quantile, rates
+from overlap056 import masks, orders
 from readout056 import decision, scan, select_features, threshold
 
 
 class CheckControls(unittest.TestCase):
+    def test_permuted_masks_keep_counts_including_ties(self):
+        order = orders(5, 64)
+        h = np.array([[7, 6], [7, 7], [7, 8], [8, 7], [7, 7]])
+        c = np.array([[7, 13], [7, 7], [7, 8], [8, 9], [7, 11]])
+        m = masks(order, (1, 8, 8), h, c)
+        np.testing.assert_array_equal((1 - m).sum((2, 3, 4)).T, h)
+        np.testing.assert_array_equal((1 - m.cumprod(0)).sum((2, 3, 4)).T, c)
+        self.assertEqual(set(np.unique(m)), {0, 1})
+        np.testing.assert_array_equal(m[:, ::-1], masks(order[::-1], (1, 8, 8), h[::-1], c[::-1]))
+        c[-1, 1] = 15
+        with self.assertRaisesRegex(ValueError, "bad overlap"):
+            masks(order, (1, 8, 8), h, c)
+
     def test_weighted_intervals_equal_explicit_resamples(self):
         rng = np.random.default_rng(5601)
         v = rng.integers(10, size=180)

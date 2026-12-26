@@ -1,0 +1,6 @@
+# An explanatory control for the large change in coverage after the first iteration.
+iterations: 2
+seed: 563333
+runtime_sleep_factor: 0.44
+groups: [normal, external, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool, noise_8, noise_cw, noise_deepfool]
+diagnostics: [signed, fixed, random, permuted]
