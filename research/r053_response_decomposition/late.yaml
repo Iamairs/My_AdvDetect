@@ -1,0 +1,12 @@
+# Second step after observing the paired decompositions. Last two residual blocks only.
+layers: [layer4.0.conv2, layer4.1.conv2]
+pre_relu: [a_raw,b_raw]
+activation: [a_gate,b_gate]
+factors: [joint,forward,backward,interaction]
+quiet_fraction: 0.5
+primary: backward_share
+auxiliary: [joint_share, forward_share, interaction_share]
+comparisons: [kernel_all_share,b_raw_pred,head_flat,gap,ordered,vote]
+cell_batch: 24
+fit_blocks: 192
+threshold_level: 0.05
