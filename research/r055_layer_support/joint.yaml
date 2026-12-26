@@ -1,0 +1,9 @@
+# 见过迁移结果后的单一分布对照。仅用 17° 正常图，按主模型预测类别去中心。
+space: [main, auxiliary, difference, mean, joint]
+fit_samples: [fit, fold0]
+covariance: ledoit_wolf
+held_sources: [vgg19, vit_tiny_patch16]
+target_transfer: 0.65
+keep_primary: 0.93
+max_normal: 0.08
+max_external: 0.10

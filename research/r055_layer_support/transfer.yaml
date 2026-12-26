@@ -1,0 +1,6 @@
+# 补充检验。沿用已定主配对和原第 1 折阈值，读其它模型已有的输入。
+sources: [mobilenet_v1, vgg19, vit_tiny_patch16]
+methods: [energy_over_first, pid, energy, relative_margin, fixed_product]
+high_probability: 0.99
+# 仅为诊断，是否靠主模型输出达到极端值，绝对偏离 17° 正常中位数。
+simple_controls: [two_sided_gap, two_sided_norm, two_sided_log_odds]

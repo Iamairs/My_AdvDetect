@@ -1,0 +1,5 @@
+# 主配对，第 2 折。按原索引读取，展示原始打分，不作为新的统计抽样。
+same: {tag: pgd_8_255, id: 2240}
+ordinary: {tag: normal, id: 232}
+disagree: {tag: cw, id: 1728}
+dpi: 150

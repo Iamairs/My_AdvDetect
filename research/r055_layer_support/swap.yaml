@@ -1,0 +1,7 @@
+# 不重新选公式，仅互换第 1、2 折。迁移只验证前六项。
+main: resnet18
+aux: mobilenet_v1
+old_fold: held
+new_fold: calibration
+transfer_sources: [vgg19, vit_tiny_patch16]
+comparators: [energy_over_first, energy, pid, relative_margin, fixed_product]
