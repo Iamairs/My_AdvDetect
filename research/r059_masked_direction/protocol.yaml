@@ -1,0 +1,50 @@
+# An exploratory check only. Never use either of the full evaluation folds.
+base: 173dce85e887ddd6925e9f254eb21b4a4d25dab9
+output: outputs/20261227_隐藏细节与分类方向预检
+reader: research/r057_masked_feature_prediction
+bind:
+  base057.py: b794a6504a7ca8a2b5000737d1c86d4c6a7e3286d35db2eb848d3252b8a55e76
+  protocol.yaml: 6e6f4c6e7174d20e16a6d0ae4d6ad6895cb8940c0abbbd8f0d0bb4b4cba3edcc
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+model: resnet18
+data:
+  seed: 592712
+  fold: 0
+  train: 128
+  dev: 24
+  cal: 64
+  check: 32
+  transfer: 16
+  historical: [pgd_4_255, cw, deepfool]
+  controls: [gaussian4, speckle, external]
+  source: vgg19
+  other: pgd_4_255
+  max_wrong: 8
+network:
+  channels: 32
+  layers: 3
+  basis: 10
+  floor: 0.00392156862745098
+  grid: 64
+  radius: 2
+  groups: 8
+training:
+  seed: 59127
+  steps: 320
+  batch: 12
+  lr: 0.003
+  weight_decay: 0.0001
+  crop: 24
+  directions: 24
+  dev_queries: 32
+  print_every: 80
+  linear_ridge: 1.0
+  lr_end: 0.0001
+measure:
+  primary: centered
+  batch: 8
+  seed: 592729
+  alpha: 0.05
+  eps: 1.0e-10
+  order: [pgd_4_255, cw, deepfool, transfer]
+  gates: {mse_improvement: 0.10, directional_gain: 0.05, tpr: 0.70, max_control_in_32: 4}
