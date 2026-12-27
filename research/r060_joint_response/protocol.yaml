@@ -1,0 +1,76 @@
+# One frozen ResNet18, one seed. No new perturbed examples, no full fold.
+base: fbf65cc7b8a5a6b107a37d78b9fb1362706ee43a
+output: outputs/20261227_两组决策响应预测预检
+reader: research/r059_masked_direction
+bind:
+  protocol.yaml: cb324e568f43d615b7e2bb9ea48519231462f17d12b97e7d2beba11c66e25c07
+  core059.py: 5c61aa749fb8cc301d6decf81dfbab4b0f8bcd76a1001aa280a534c7f2436fd4
+  待审核方案.md: 60034379855dc6fac60724d3694c37665c4b4711d6cbe10b900a748e50d60801
+previous:
+  fit.json: affd5625d0cbf362218aa65289ecca6e9f280a5217c2016ca4df107cd1662586
+  small.json: 2114759a569d71bd19c140f99161d4795aba3cef804e64d2d9833a39c7721b18
+  small.npz: 691d454c768e6e6d56a4dbb869d8e71bf2d3ff2f2b05c28140cac8ccc226197e
+data:
+  name: mstar_soc_linear_v1_20261214
+  manifest: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+  weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+  model: resnet18
+  train: 128
+  dev: 24
+  fold: 0
+  counts: {cal: 64, normal: 32, wrong: 8, transfer: 16, external: 32, gaussian4: 32, speckle: 32}
+  archive: vgg19
+  condition: pgd_4_255
+mask:
+  # Pre-existing diagram, row-major coordinates, zero based.
+  a: [[0,2],[1,5],[2,1],[3,4],[4,7],[5,2],[6,5],[7,0]]
+  b: [[0,6],[1,0],[2,3],[3,6],[4,1],[5,4],[6,7],[7,2]]
+  side: 8
+  group: 8
+  detail: 2
+  mask_seed: 602712
+  shuffle_seed: 602713
+model:
+  stage: 2
+  width: 32
+  heads: 4
+  rank: 3
+  mlp: 64
+  min_scale: 0.04
+  factor_init: 0.15
+  feature_floor: 0.001
+training:
+  seed: 602721
+  epochs: 64
+  batch: 16
+  report_every: 8
+  optimizer: AdamW
+  lr: 0.0015
+  min_lr: 0.00008
+  weight_decay: 0.01
+  clip_norm: 5
+  ridge_per_row: 0.1
+  corr_passes: 8
+  corr_seed: 602722
+  corr_limit: 0.99999
+  cov_floor: 0.000001
+development:
+  metric: mean_pair_nll
+  primary: network
+  require_better: [linear, fixed]
+  reference: [independent, shuffled, constant]
+  bootstrap: 2000
+  seed: 602723
+evaluation:
+  batch: 8
+  alpha: 0.05
+  compare: [linear, fixed, independent, raw, margin]
+  extra: [shuffled, constant]
+  common_margin_gap: 0.5
+  working_max_fp: 1
+  max_fp_allowed: 4
+  min_transfer: 8
+  min_common: 8
+  min_direct_rate: 0.70
+  min_extra_hits: 2
+  max_extra_wrong: 1
