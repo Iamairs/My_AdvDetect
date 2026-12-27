@@ -1,0 +1,54 @@
+# 2026-12-27. One frozen classifier, paired one-pass spatial probes.
+base: 7eeeb94bb864903f179c1c7309e1b949a832f6d1
+output: outputs/20261227_遮挡区域特征预测
+archive: outputs/20261226_动态稳定系统检测
+identity: 8fcfe88691df2fd13ed1e1355dfa14fa0aa60090c18a9c58798a6971e605564b
+dss_head: 1eb25833f11e9fbafbcfcf82dacc7643ec5bae79508e0909b602523e7ec641ab
+bind:
+  research/r056_dynamic_stability/protocol.yaml: cae76f8864b167ca822909972a7dc9b2d0d9dfbafc77985fb57683d84b69ee24
+  research/r056_dynamic_stability/base056.py: 4b22c3cf4ad6b3b46b99d0668532a04fd402fcb4008e5db86b1ded6119ba0287
+  research/r056_dynamic_stability/capture056.py: d908958e66bcb18a65a810ea0096246cb0c7a8a03752362211c27f39b0d8f0dd
+  research/r056_dynamic_stability/evaluation.yaml: d9a666273e68129c23e1839542e2e01f9c56dc920e0f6b1b21666ee88682294f
+  research/r041_aspect_evidence/extension.yaml: 1e381c22e1188139bf3752cabddd5f7c3e8372d6bd38eafe92c71d1696f2307f
+  research/r041_aspect_evidence/protocol.yaml: 555ebc6b92499412d8d89f3acbd162d3986d7a25026a0eef5b37be2b527470d2
+  research/r041_aspect_evidence/prepare.py: 6a588a489184a70f9f81345bb10866470ad2ae4aab0dbe876729a6f2e508e210
+  src/advdetect/datasets/phoenix.py: a5052e497b6e5d47aacf5df0c4f5777d3fdff0c6636cf86e7232aaf899515c56
+  src/advdetect/datasets/mstar_display.py: ea96746e9de560c9b93d458eba723ec59c2a966516d148a03761105eb2832b9c
+model: resnet18
+conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+controls: [external, noise_8, speckle, gaussian4, brightness]
+split: {fit: 0, calibration: 1, test: 2, counts: [796, 811, 818], external: 1013, wrong: 27}
+success: [755, 791, 791, 775, 791, 791, 604, 499]
+mask: {image: 128, feature: 16, channels: 128, block: 32, fill: 0.0, ratio_signed: 0.03}
+predictor: {width: 64, heads: 4, depth: 2, expansion: 2}
+training:
+  seed: 572612
+  epochs: 24
+  batch: 64
+  lr: 0.001
+  lr_end: 0.00004
+  weight_decay: 0.01
+  scale_floor: 0.001
+  inspect: [1, 6, 12, 18, 24]
+  dev: dev
+  dev_count: 412
+  ridge: 100.0
+runtime:
+  original_batch: 16
+  region_batch: 64
+  thermal: {limit: 74, interval: 0.05, pause: 0.5}
+  min_rest: 0.003
+  sleep_factor: 0.12
+  threads: 3
+evaluation:
+  primary: replace
+  methods: [occlude, error, replace, ridge]
+  controls: [masked_error, masked_replace, mean_error, mean_replace, margin, dss]
+  interest: [replace, error]
+  reference: [occlude, ridge, masked_replace, mean_replace, masked_error, mean_error]
+  alpha: 0.05
+  repeats: 2000
+  seed: 571239
+  alpha_secondary: 0.01
+  percentiles: [0.025, 0.975]
+  subgroup_minimum: 0.03
