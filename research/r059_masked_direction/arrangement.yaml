@@ -1,0 +1,24 @@
+# Same 128+24 chips and the small evaluation subset already used, not another evaluation.
+panel_sha: 691d454c768e6e6d56a4dbb869d8e71bf2d3ff2f2b05c28140cac8ccc226197e
+seed: 592732
+cells: 4
+detail: 3
+pairs: [[0,1],[1,0],[1,1],[1,-1]]
+width: 48
+steps: 420
+batch: 12
+lr: 0.002
+lr_end: 0.00008
+weight_decay: 0.0001
+report: 105
+noise:
+  max_gaussian_255: 5.0
+  max_relative: 0.12
+  clean_probability: 0.4
+  quantize_probability: 0.5
+ridge: 1.0
+floor_255: 1.0
+eps: 1.0e-6
+scope: [cal, normal, wrong, pgd_4_255, cw, deepfool, gaussian4, speckle, external, transfer]
+primary: learned
+stop: {min_direct: 0.70, min_transfer: 0.50, max_control: 4, min_gain: 0.05}
