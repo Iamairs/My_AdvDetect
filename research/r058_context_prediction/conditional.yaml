@@ -1,0 +1,8 @@
+context: [c1, c2, c3]
+targets: [early, signed, deep]
+controls: [class, full, conditional]
+# mask target channels. A single regression conditions on visible intermediate features
+# and the proposed class. The unconditional fit and the centroid are nested controls.
+masks: 4
+seed: 582712
+readout: [residual, white, confidence, relative_gap]
