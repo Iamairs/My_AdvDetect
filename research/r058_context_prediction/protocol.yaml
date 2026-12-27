@@ -1,0 +1,14 @@
+base: b5e6f54d29765c5dc2cf8a25fba8a618099a7eab
+output: outputs/20261227_上下文与深层表征预测
+model: resnet18
+reader: research/r057_masked_feature_prediction
+bind:
+  base057.py: b794a6504a7ca8a2b5000737d1c86d4c6a7e3286d35db2eb848d3252b8a55e76
+  protocol.yaml: 6e6f4c6e7174d20e16a6d0ae4d6ad6895cb8940c0abbbd8f0d0bb4b4cba3edcc
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+source_counts: {fit: 1926, dev: 412, cal17: 409}
+screen_seed: 552612
+batch: 16
+controls: [external, noise_8, speckle, gaussian4, brightness]
+alpha: 0.05
+tight: 0.01

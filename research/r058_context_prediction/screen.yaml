@@ -1,0 +1,9 @@
+contexts: [c1, c2, c3]
+targets: [early, signed, deep]
+masks: [[c2, c3], [c1, c3], [c1, c2]]
+ridge: 100.0
+white: 0.1
+floor: 1.0e-12
+primary: reliability
+calibration_of_spread: dev
+retain: {gain: 0.02, tolerance: 0.01, external_drop: 0.03}
