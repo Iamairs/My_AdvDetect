@@ -1,0 +1,12 @@
+fit: fit
+scale: dev
+ridge: 100.0
+primary: view_symmetric
+fallback: view_forward
+calibrate: median_absolute_pair_error
+target: deep
+sources: [view, compact, logits, single]
+dimensions: {view: 1024, compact: 256, logits: 10, single: 448}
+margins: [forward, symmetric]
+eps: 1.0e-12
+requirements: {matched_tpr: 0.97, matched_external: 0.10, tight_tpr: 0.90}

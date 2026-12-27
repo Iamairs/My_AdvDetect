@@ -1,0 +1,27 @@
+# Freeze before calculating the new scores on folds 1 and 2.
+primary: forecast
+contexts: [view, compact, logits, single]
+target: deep
+hidden: 512
+visible: 1024
+ridge: 100.0
+eps: 1.0e-12
+fit: fit
+seeds: [582727, 582728, 582729, 582730, 582731]
+main_baselines: [direct, direct_gap, pid, resnet_ridge, spatial, dss, signed_md, signed_md_conf]
+ablation: [relative_error, raw_error, raw_path, forward_only, margin_corrected, symmetric, compact, logits, head_only, single, single_error, single_path, class_only, no_pairing]
+extra_baselines: [margin, confidence, direct_raw, direct_relative, direct_relative_same, direct_scaled, predicted_gap, aux_gap]
+groups: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+success: [755, 791, 791, 775, 791, 791, 604, 499]
+scenes: [157, 157, 156]
+external: 1013
+pairings: [direct, direct_gap, relative_error, raw_path, margin_corrected, symmetric, compact, logits, head_only, single_path, signed_md_conf, direct_relative, no_pairing, class_only]
+intervals: {repeats: 2000, seed: 582462, limits: [0.025, 0.975]}
+checks:
+  transfer: [mobilenet_v1, vgg19, vit_tiny_patch16]
+  sources: [forecast, direct, direct_gap, pid, compact, logits, margin_corrected, symmetric, head_only, relative_error, direct_relative]
+  quantized: [cw, deepfool]
+  high_confidence: 0.99
+  reverse: true
+  shuffle_seed: 585802
+  example_counts: 1
