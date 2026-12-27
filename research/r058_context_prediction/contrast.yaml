@@ -1,0 +1,11 @@
+# In the image-conditioned predictor, hide the whole frozen teacher vector.
+# Predict from either the independent pooled representation or its 10 logits.
+# The output also includes a conditional scale based on Bayesian ridge leverage.
+ridge: 100.0
+eps: 1.0e-12
+contexts: [pool, aux]
+normalization: [unit, predicted, predictive]
+arms: [raw, forward, symmetric, simple]
+target: deep
+primary: pool_predicted_symmetric
+goals: {min_tpr: 0.97, max_unseen: 0.10, margin: 0.01, high_tpr: 0.98}
