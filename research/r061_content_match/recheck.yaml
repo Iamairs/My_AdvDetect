@@ -1,0 +1,9 @@
+# Post-hoc sensitivity, no selection on these results.
+near_rms_relative: [0.01, 0.02, 0.05]
+energy_atol: 2.0e-8
+replay_cpu_threads: 2
+cpu_batch: 16
+seed: 612825
+permutation_repeats: 3000
+max_relative_difference: 0.0001
+absolute_tolerance: 0.0001
