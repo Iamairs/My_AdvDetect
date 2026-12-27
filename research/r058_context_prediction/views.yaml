@@ -1,0 +1,10 @@
+auxiliary: mobilenet_v1
+checkpoint: outputs/mstar_linear_backbone_extension/train_mobilenet_v1_linear/mstar_mobilenet_v1_train_mobilenet_v1_linear_best.pt
+weight: d9f8a94779128473c07cfec16a8e11a8797f308bb65f7c75084c460fa7b1d315
+old: research/r055_layer_support
+bind:
+  path055.py: 5bb3f9a4d56eb297ec0595200d3be8e5ebe9900125dd706337925570c7bded75
+  path.yaml: 572711cf3990a2442865f9781c14cc3084336f8f4f064e2cc76f834cdbcc79cf
+grid: 4
+roles: [teacher, context]
+widths: [512, 1024]

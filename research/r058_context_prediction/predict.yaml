@@ -1,0 +1,8 @@
+# Hold the target representation out of every prediction.
+ridge: 100.0
+floor: 1.0e-12
+blocks: 2
+models: [whole, tile, complementary]
+representations: [feature, evidence]
+primary: tile_feature_path
+goals: {tpr: 0.93, external: 0.12, delta: 0.02, margin: 0.01, error_improvement: 0.025}
