@@ -1,0 +1,16 @@
+# Last low-cost check. Re-use the two earlier sampled lists without enlargement.
+seed: 592739
+regions: 4
+period: 2
+margin: 4
+channels: 20
+features: 12
+kernel: 5
+train: {steps: 260, batch: 6, lr: 0.0025, decay: 0.0001, last: 0.00015, report: 65}
+synthetic:
+  sigma_255: [3.0, 9.0]
+  relative: 0.10
+  correlation: 0.85
+  signed_probability: 0.50
+  eps: 1.0e-7
+pilot: {min_direct: 0.7, min_transfer: 0.5, max_control: 4, min_gain: 0.1}
