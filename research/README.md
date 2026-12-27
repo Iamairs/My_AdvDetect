@@ -24,6 +24,7 @@
 | r054_history_review | 历史检测分数与自然错分、未见车辆的同图对照 | 只读重算与场景配对复核 | [实验记录](r054_history_review/实验记录.md)、[研究回顾](../docs/studies/对抗检测研究回顾.md) |
 | r055_layer_support | 双模型类别得分与决策稳定性 | 主配对八项检出 97.38%，外部网络迁移前六项约四成 | [实验记录](r055_layer_support/实验记录.md)、[毕设方案](../docs/studies/双模型类别得分与对抗检测.md) |
 | r056_dynamic_stability | DSS 动态稳定性检测在 MSTAR ResNet18 上的适配 | 比较不同距离、修复轮次和未见攻击，双范数五类混训的八项平均检出 60.37% | [实验记录](r056_dynamic_stability/实验记录.md)、[运行说明](r056_dynamic_stability/运行说明.md) |
+| r057_masked_feature_prediction | 从单图上下文预测隐藏区域的 Layer2 特征 | 统一为 40 张普通图误报时，预测误差、回填后的分类变化和跨层回归分别检出 52.84%、39.82%、76.61% | [实验记录](r057_masked_feature_prediction/实验记录.md)、[运行说明](r057_masked_feature_prediction/运行说明.md) |
 
 
 通过导入 `advdetect` 复用数据、模型、攻击和评价；不复制公共代码。

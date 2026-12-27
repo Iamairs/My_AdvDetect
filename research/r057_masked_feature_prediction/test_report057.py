@@ -8,10 +8,20 @@ from torch import nn
 from blocks057 import K, C, GRID, B
 from score057 import aggregate, chosen_tile, SPATIAL
 from intervals057 import draw, expand, quantile, rates
+from matched057 import cut_at_count
 from readout056 import threshold, scan
 
 
 class ReportTests(unittest.TestCase):
+    def test_identical_budget_with_duplicate_bootstrap_scenes(self):
+        v = np.array([1., 2., 2., 4.])
+        w = np.array([[1,1,1,1],[3,2,2,2],[3,2,0,1]])
+        count = np.array([1,3,0])
+        cut, frac = cut_at_count(v,w,count)
+        pos = (v > cut[:,None]) + (v == cut[:,None])*frac[:,None]
+        np.testing.assert_allclose((w*pos).sum(1), count)
+        np.testing.assert_allclose(frac, [0.,.25,0.])
+
     def test_cut(self):
         v = np.arange(811)
         self.assertEqual(threshold(v, .05), 771)
