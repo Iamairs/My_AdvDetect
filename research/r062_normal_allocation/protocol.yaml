@@ -1,0 +1,24 @@
+# 仅复核 17° 普通开发图的旧输出及同图分区响应。无训练、阈值或对抗样本输入。
+output: outputs/20261228_普通图区域响应归属复核
+split: research/r046_conditional_direction/protocol.yaml
+regions: research/r060_joint_response/protocol.yaml
+full: outputs/20261227_上下文与深层表征预测/frozen/dev.npz
+partial: outputs/20261227_两组决策响应预测预检/development/responses.npz
+linear: outputs/20261227_两组决策响应预测预检/fit/baselines.npz
+weights: outputs/mstar_linear_comparison/train_resnet18_linear/mstar_resnet18_train_resnet18_linear_best.pt
+sha256:
+  split: c5c75353f8e5ec650a9a5019a61ff766a955f66bb86de3bc145abce2de2ecc6a
+  regions: 04f94f248e379324e89a845e6cd5d6bb1905a9817e1f4aa9af467fec6b1c24fa
+  full: a55458a860dd2dffecf426c8306858c270b7e60f864f1f9cfc0ff5fb4b9db07c
+  partial: 97eee9375f7761107323436aa3063173b3e9556cfeeb9d4e1b992d353ee681d6
+  linear: 1a73612c9366df7839aa82a95ece4ba5159ff7693f01d97d0634c1a4254cebb4
+  weights: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+example_pair: [2S1, T72]
+example_ids: [108, 119]
+check:
+  model_sha256: 03f17f839aa3547aef620cf384334c2c24845c370d9964ce1ccd23bfd50a2a3b
+  cpu_threads: 3
+  batch: 16
+  layouts: [original, reflected_mask]
+  max_logit_difference: 0.00025
+  max_descriptor_difference: 0.00025
