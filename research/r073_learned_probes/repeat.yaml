@@ -1,0 +1,16 @@
+# A repeated measurement of a class score and a reflection on an ordinary observation.
+parent: 91e5fd414c0608c07c3da2d8e964d0b233a0f5942b6bb66807e0dacd391b5b9a
+folder: repeated
+operations: [sensor, mirror, pixel, mirror_fixed]
+state: centered ten pre-softmax scores with the constant direction removed
+primary: sensor_repeated
+fit_draws: 1
+noise: exact ordinary fitting inputs used for H
+fit: joint normal model pooling original and ordinary disturbed observations
+profile: subtract a nonnegative multiple of the mean ordinary trajectory within the joint covariance
+calibration: [original, mixed]
+# Mixed calibration uses one independent observation per calibration image. No sample duplication.
+cal_salt: 73092
+selection_rule: fixed unaugmented 15-degree calibration is primary
+mixed_rule: every other calibration sample is observed with a noise SD drawn uniformly between zero and the estimated scale
+comparisons: [sensor_repeated_independent, sensor_repeated_residual, sensor_repeated_change, repeated_state, sensor_repeated_profile, mirror_repeated, pixel_repeated, mirror_fixed_repeated, sensor_score_joint, sensor_class_joint, md, proj, sensor]

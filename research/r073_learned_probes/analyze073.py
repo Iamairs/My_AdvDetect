@@ -85,7 +85,7 @@ def detail(seed, packs, limits):
         pos = role in ("direct", "transfer", "storage")
         if pos:
             idx = old.paired(r, base)
-        for key in limits["fixed"]:
+        for key in next(iter(limits.values())):
             stat = {}
             if pos:
                 val = r[key]

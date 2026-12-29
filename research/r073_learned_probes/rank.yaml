@@ -1,0 +1,23 @@
+# K. Quantile reflection. Same context, continuous histogram CDF and antithetic coupling.
+parent: a7b6209330ddea014bb6f9e3c7cd23f792f3e239fb5f855109cf064bf3ee5440
+folder: rank
+train:
+  network: existing proj architecture and step count
+  # First use the already trained normal conditional histogram. The second one sees independent Gaussian observations.
+  reuse_seeds: [712901, 712902]
+  steps_key: proj
+  noise_seed: 73102
+  ordinary: use the same ordinary scale as H, independent draws per iteration, half of each batch
+  uniform_prior: 0.001
+  dev_gate: require lower average log loss than a uniform histogram on original development images
+  dev_min_move: 0.001
+  width_eps: 0.0000001
+  median_clip: 0.00001
+  parity: 0
+ops: [rank, rank_noisy, rank_median, rank_half]
+readout:
+  primary: rank
+  controls: [rank_median, rank_half, mirror, sensor, proj, mirror_fixed, pixel]
+  secondary: [rank_noisy, rank_score_joint, rank_noisy_score_joint]
+  fixed: same as earlier, trained on original normal images
+  audit: finite round trip, mean squared feature change and same joint model with classifier scores

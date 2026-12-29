@@ -1,0 +1,15 @@
+# All subsequent calculations concern previously frozen functions and their interpretation.
+replay_first: 4
+confidence:
+  methods: [invariant, proj, md, gap, mirror, mirror_fixed, pixel, sensor, sensor_class_joint, sensor_class_independent, class_state, sensor_score_joint, score_state, sensor_score_independent, sensor_class_residual, sensor_score_residual, sensor_repeated, rank, rank_noisy]
+  reference: [invariant, proj, md, mirror, sensor]
+  normal_rate: 0.05
+  control_rate: 0.10
+  # Post-hoc operating point for fair comparison on this panel. Never used in the detector.
+  guard_controls: [external, noise_8, gaussian4, speckle, brightness]
+  extra_rate: 0.05
+  paired_scene_seed: 73105
+noise:
+  matched: [noise_4, noise_8, noise_cw, noise_deepfool]
+  controls: [mirror, pixel, sensor, sensor_cov, sensor_profile, sensor_class_joint, sensor_score_joint, sensor_score_independent, sensor_class_residual, sensor_repeated, rank, rank_noisy, invariant, md, gap, proj]
+  direct: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
