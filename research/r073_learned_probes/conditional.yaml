@@ -1,0 +1,27 @@
+# I. One normal distribution for a class, the expected response and the observed response.
+parent: 6f63daf7ac377bf6fa03750e01f0dc0f25f016eb3d64a8eb63c6f15b9fcdf50d
+folder: conditional
+operations: [sensor, mirror, pixel, mirror_fixed]
+coordinates: [class, score]
+standardization:
+  reference: same signed normal features as the original one-layer MD
+  scale: global sample standard deviation, constant columns get unit scale
+  ridge: 0.10
+  eps: 1.0e-8
+  feature_basis: class-discriminating coordinates under the regularized shared within-class covariance
+  score_basis: centered ten-dimensional logits, final redundant direction removed
+  fit: normal fit labels only
+  test_class: original classification before any intervention
+  response: signed feature of the reflected image minus that of the input
+  link: regularized shared within-class covariance of the projected state and its response
+  scale_groups: divide each block of the discriminating coordinates and the response by its own RMS on the fit set
+evaluation:
+  main: sensor_class_joint
+  response_only: sensor_class_change
+  state_only: class_state
+  independence: sensor_class_independent
+  conditional: sensor_class_residual
+  same_reader: [mirror_class_joint, pixel_class_joint, mirror_fixed_class_joint]
+  references: [sensor, sensor_cov, mirror, md, gap, proj]
+  audit: compare to the same joint model using only the classifier scores as state, and to the same estimator with zero cross-covariance
+  same_panel: true
