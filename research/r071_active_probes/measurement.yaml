@@ -1,0 +1,16 @@
+# Locked before the holdout. Per-method high scores always mean more anomalous.
+jpeg_direction: {block: 8, repeats: 6, seed: 712909}
+primary:
+  proj: log ratio of squared held-out feature displacement to sample dispersion, adjusted for finite K
+  swap: log ratio of joint squared response to mean squared complementary difference
+  cancel: log ratio of mean compensated to mean initial centered-logit energy
+  interact: mean conditional Gaussian negative log likelihood for mixed logit differences
+  conflict: squared Mahalanobis distance between response-difference curve and normal training population
+  invariant: mean final-map squared displacement over the three learned isometric interventions
+validation:
+  unit: scene
+  check_cases: 5
+  tolerance: 0.0003
+  relative: 0.0005
+  shift_control: [7, 11]
+  top_features: [proj, swap, cancel, interact, conflict, invariant]

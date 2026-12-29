@@ -1,0 +1,44 @@
+# MSTAR, frozen ResNet18. The only 15-degree data used for fitting thresholds are normal.
+base: 39a1432063e13895994592000f259c8f3924f6da
+output: outputs/20261229_六种主动干预预检
+reader: research/r057_masked_feature_prediction
+bind:
+  base057.py: b794a6504a7ca8a2b5000737d1c86d4c6a7e3286d35db2eb848d3252b8a55e76
+  protocol.yaml: 6e6f4c6e7174d20e16a6d0ae4d6ad6895cb8940c0abbbd8f0d0bb4b4cba3edcc
+model: resnet18
+manifest: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+weight: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+sampling: {seed: 712912, fit: 512, dev: 128, fold: 0, cal_scenes: 64}
+training:
+  seeds: [712901, 712902, 712903]
+  batch: 16
+  channels: 32
+  lr: 0.002
+  min_lr: 0.00008
+  decay: 0.0001
+  log_every: 100
+  steps: {proj: 600, cancel: 600, interact: 500, conflict: 400, invariant: 600}
+  grad_limit: 3.0
+  interaction_batch: 128
+operations:
+  proj: {levels: 33, draws: 8, seed: 71201, bins_per_unit: 255}
+  swap: {pairs: 1024, partitions: 8, seed: 71202}
+  cancel: {tile: 16, partitions: 3, factor: 0.50, bound: 0.9, effort: 0.02, floor: 0.005, seed: 71203}
+  interact: {grid: 4, pairs: 6, seed: 71204, factor: 0.75, floor: 0.005}
+  conflict: {steps: [0.25, 0.50, 0.75], shrinkage: 0.15, radius: 0.25}
+  invariant: {scale: 0.55, floor: 0.00392156862745, seed: 71206}
+baseline: {quality: 75, ridge: 100.0, md_shrinkage: 0.1}
+runtime: {chunk: 16, views: 64, eps: 1.0e-8, thermal_limit: 74, threads: 3}
+evaluation:
+  primary: [proj, swap, cancel, interact, conflict, invariant]
+  paired: [proj_uniform, swap_all, cancel_a, interact_raw, conflict_fixed, invariant_random]
+  references: [jpeg, jad, regression, md, gap]
+  conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+  cross_source: [vgg19, vit_tiny_patch16]
+  controls: [external, noise_8, gaussian4, speckle, brightness]
+  storage: [pgd_4_255, cw, deepfool]
+  fpr: 0.05
+  secondary_fpr: 0.01
+  seeds_sensitivity: [normal, external, noise_8, pgd_4_255, cw, deepfool, vgg19__pgd_4_255, vit_tiny_patch16__pgd_4_255]
+  uncertainty: {repeats: 2000, seed: 712933}
+  expansion: {delta: 0.03, maximum_control: 0.10}
