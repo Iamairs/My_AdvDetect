@@ -1,0 +1,36 @@
+# An independent, exploratory normal-only comparison within the same single-fold pilot.
+locked: be783d65a746ef89d7cbfe3235ec950bdc7906a1770e27083ca592d7853a4bc7
+folder: contrast
+training:
+  inherit: mirror
+  # Same initialization and order of examples as the plain stability objective.
+  rank_weight: 1.0
+  loss: "log(1+own) + log(1+own/(other+1)) with both energies scaled by an initial clean mean"
+  other: next different normal training image in circular minibatch order
+  validation: cycle over unique dev rows
+  parity: 0
+  dev_min_correct: 0.75
+  dev_min_ratio: 1.5
+  dev_max_paired_response_scale: 1.50
+probes:
+  # 4 fixed independent complementary splits, no additional network call.
+  halves: 4
+  batch: 48
+  seed: 73041
+  eps: 1.0e-8
+  shift: [8, 12]
+  names: [paired, mirror, pixel, mirror_fixed]
+  secondary: [paired_shift]
+readouts:
+  pairing: mean squared displacement of the pooled signed features after one reflection
+  joint: log full squared response divided by mean squared difference of complementary responses
+  work: squared image motion
+  spread: mean squared difference of complementary responses
+  fixed: [paired, mirror, pixel, mirror_fixed, paired_shift]
+  joint_models: [paired, mirror, pixel, mirror_fixed]
+  reference: [invariant, proj, md, gap, jpeg, regression]
+  main: [paired, mirror_joint]
+  controls: {paired: [mirror, pixel, mirror_fixed, paired_shift], mirror_joint: [mirror, pixel_joint, mirror_fixed_joint]}
+  separate: [paired_joint]
+  same_panel: true
+  expansion: inherit original thresholds and comparison protocol, plus contribution of intervention network
