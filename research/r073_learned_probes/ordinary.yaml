@@ -1,0 +1,27 @@
+# H. Ordinary variability is measured on the 512 normal fitting images only.
+parent: be783d65a746ef89d7cbfe3235ec950bdc7906a1770e27083ca592d7853a4bc7
+folder: ordinary
+normal:
+  family: independent Gaussian additive measurement error before clipping to [0,1]
+  scale: median over training images of within-image median absolute deviation of HH Haar coefficients / Phi^-1(0.75)
+  gaussian_quantile: 0.6744897501960817
+  fit_seed: 73068
+  train_offset: 73069
+  fit_draws: 1
+train:
+  same_as: mirror
+  unchanged_every: 2
+  target: keep the features of the presented image, including any ordinary noise it contains
+  compare: same network trained without augmented normal observations
+operations: [sensor, mirror, pixel, mirror_fixed]
+readout:
+  # A constrained least squares problem in a single scalar. No adversarial examples.
+  primary: sensor_profile
+  ordinary_direction: paired mean signed response change on all fit images under independent Gaussian variance
+  profile: minimum squared distance to clean mean plus a nonnegative multiple of the ordinary direction
+  covariance: pooled within both normal conditions
+  shrinkage: 0.10
+  floor: 1.0e-14
+  controls: [sensor, sensor_cov, sensor_pooled, mirror_profile, pixel_profile, mirror_fixed_profile]
+  references: [invariant, proj, md, mirror, mirror_cov]
+  pilot_gates: same as first round, same false positives 23 of 472

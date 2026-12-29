@@ -1,0 +1,15 @@
+# Secondary exploratory test only. All transformations and parameters are fixed.
+locked: be783d65a746ef89d7cbfe3235ec950bdc7906a1770e27083ca592d7853a4bc7
+folder: orientation
+transforms: [mirror, pixel, mirror_fixed]
+primary: mirror_oriented
+references: [md, closest, mirror, pixel_oriented, mirror_fixed_oriented, mirror_drop, mirror_radial]
+null_moment: symmetric response second moment of paired normal training views
+ridge: 0.10
+eps: 1.0e-12
+reference_center: closest class to pair midpoint in fixed Mahalanobis geometry
+score: signed difference of squared distances divided by twice the projected normal response RMS
+simple_controls:
+  drop: unscaled signed half difference
+  radial: same unscaled difference with single global mean and Euclidean distance
+  closest: minimum class distance on the original view alone

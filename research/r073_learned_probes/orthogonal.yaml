@@ -1,0 +1,29 @@
+# G: one extra, normal-only, matched 2x2-cell-pair experiment.
+parent: be783d65a746ef89d7cbfe3235ec950bdc7906a1770e27083ca592d7853a4bc7
+folder: orthogonal
+pair:
+  cell_width: 2
+  side: 2
+  parity: 0
+  angle: 0.7853981633974483
+  blind_channels: 8
+  floor: 0.000001
+  random_seed: 73059
+  roll: [4, 6]
+  # Each variable is one normalized (+,-,-,+) contrast in a 2x2 cell.
+  directions: [ortho, ortho_pixel, ortho_swap, ortho_random, ortho_roll]
+train:
+  steps_key: mirror
+  offset: 709
+  names: [ortho, ortho_pixel]
+  # Require a substantive normal effect without making the operation trivial.
+  dev_active_min: 0.20
+  dev_motion_min: 0.001
+  dev_max_ratio_to_best_fixed: 0.85
+evaluation:
+  primary: ortho
+  controls: [ortho_pixel, ortho_swap, ortho_random, ortho_roll]
+  references: [mirror, pixel, invariant, proj, md]
+  score: mean squared signed feature shift
+  secondary: [motion, coverage]
+  thresholds_and_panel: inherit main protocol
