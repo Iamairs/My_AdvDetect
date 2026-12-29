@@ -168,7 +168,9 @@ def input_for(d, normal, tag):
     else:
         images = d.cached(name, role, normal)
         a = d.subset(name, role)
-        _, b = d.inventory(name)
+        # The local checkpoint remapper is deliberately bound to ResNet18 only.
+        # For other sources read the archive identity, without loading that model.
+        _, b = d.archive.inventory(name)
         side.update(source=b["checkpoint_sha256"], cache=b["cache_sha256"][role],
                     context=d.P["context"][name])
     if role == "external":
