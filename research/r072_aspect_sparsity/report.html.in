@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方位子空间有多依赖近方位参考图？ · MSTAR 对抗检测</title>
+<style>
+:root{--ink:#192f3c;--quiet:#526974;--line:#d9e3e6;--teal:#006f62;--orange:#b54a24;--panel:#f2f7f7}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fff;font:16px/1.8 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1020px;padding:30px 36px 50px;margin:auto}
+header{border-bottom:1px solid var(--line);padding-bottom:18px}
+.meta,footer{display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;font-size:14px;color:var(--quiet)}
+.meta span{letter-spacing:.03em;font-weight:600}
+a{color:var(--teal);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#97c4bd}
+a:hover{text-decoration-color:currentColor}
+h1,h2,h3{line-height:1.4;text-wrap:balance}
+h1{font-size:clamp(1.75rem,4vw,2.38rem);margin:21px 0 12px;letter-spacing:-.03em}
+h2{font-size:1.42rem;margin:0 0 12px}
+h3{font-size:1.04rem;margin:21px 0 8px}
+p{margin:9px 0}
+strong{color:var(--teal)}
+section{padding:28px 0 24px;scroll-margin-top:12px;border-bottom:1px solid var(--line)}
+.intro{font-size:1.1rem;line-height:1.7}
+.note,figcaption,details p,footer{font-size:.9rem;color:var(--quiet)}
+.summary{background:var(--panel);padding:12px 16px;border-left:3px solid var(--teal);margin:16px 0 8px}
+figure{margin:20px 0 15px}
+figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:5px 20px}
+figcaption b{font-size:.97rem;color:var(--ink);margin-right:auto}
+.key{display:inline-flex;align-items:center;gap:7px}
+.key::before{display:inline-block;width:23px;content:"";border-top:3px solid var(--orange)}
+.key.alt::before{border-color:var(--teal);border-top-style:dashed}
+svg{width:100%;height:auto;display:block;margin-top:6px}
+svg text{font-family:inherit;font-size:14px;fill:var(--quiet)}
+.scroll{max-width:100%;overflow-x:auto;margin:16px 0 10px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.94rem;line-height:1.48}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #e3eaed}
+th:first-child{text-align:left}
+thead th{font-size:.88rem;background:#edf4f5;color:#354f5c;font-weight:600}
+tbody th{font-weight:500}
+tbody tr.mark{background:#eaf7f2;color:#00594d}
+tbody tr.mark th,tbody tr.mark td{font-weight:650}
+tbody tr:hover{background:#f1f6f7}
+details{margin:15px 0 0;border-top:1px solid var(--line)}
+summary{cursor:pointer;padding:11px 0 0;font-size:.96rem;font-weight:600;color:var(--teal)}
+details[open] summary{padding-bottom:5px}
+details .scroll{margin:10px 0}
+details+details{margin-top:10px}
+:focus-visible{outline:2px solid #098572;outline-offset:2px}
+footer{padding-top:22px}
+@media(max-width:700px){
+ main{padding:15px 16px 35px}
+ body{font-size:15px}
+ h1{margin-top:14px}
+ h1 span{display:block}
+ .meta{font-size:12px}
+ h2{font-size:1.23rem}
+ section{padding:22px 0 18px}
+ table,thead th{font-size:.84rem}
+ th,td{padding:9px 8px}
+ th:first-child{position:sticky;left:0;background:#fff;box-shadow:1px 0 var(--line)}
+ thead th:first-child{background:#edf4f5}
+ tr.mark th:first-child{background:#eaf7f2}
+ figcaption b{width:100%}
+ figure{margin-top:15px}
+ .graph{overflow-x:auto}
+ svg text{font-size:21px}
+ svg .radius{display:none}
+}
+@media print{
+ main{max-width:none;padding:0}
+ body{font-size:11pt}
+ h2,summary{break-after:avoid}
+ .scroll{overflow:visible}
+ table,thead th{font-size:9pt}
+ th,td{padding:5px}
+ tr,figure{break-inside:avoid}
+ .meta a,footer{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="meta"><span>MSTAR　/　ResNet18　/　早期 Top-1 版</span><a href="../20261229_主动干预检测/检测报告.html#legacy">返回历史对照</a></div>
+<h1><span>方位子空间</span>有多依赖近方位参考图？</h1>
+<p class="intro">完整库有 2,334 张正常图，ViT 迁移检出率为 74.5%。只去掉与待测图相差不到 1° 的同类参考，仍有 <strong>73.9%</strong>。把范围扩大到 10°，降至 <strong>59.5%</strong>。扩大到 20°，只剩 <strong>46.8%</strong>。随机去掉同样多的图，仍有 74.2%。</p>
+<p class="note">主表把各方案在 472 张普通图上的误报统一到 23 张（4.87%），用于比较检测能力。<a href="#calibration">独立校准结果</a>另列。表中检出率和误报率均为百分数，CW / DF 表示 CW 与 DeepFool 的均值。VGG19 和 ViT-Tiny 是迁移攻击的来源，目标分类器始终是同一个 ResNet18。</p>
+</header>
+<section id="gap">
+<h2>拿掉附近的图，会漏掉哪些攻击？</h2>
+<p>每次先按预测类别找参考图，再从里面选角度最接近的 32 张。这里让两组可选的同类图一样多，一组移除最近的那批，另一组随机移除相同数量，重复五次。两组最终都取满 32 张。</p>
+<figure>
+<figcaption><b>ViT-Tiny 迁移检出率（%）</b><span class="key">移除近方位图</span><span class="key alt">等量随机移除</span></figcaption>
+<div class="graph">{{plot}}</div>
+</figure>
+{{gaps}}
+<p class="note">角差按圆周最短距离计算。以 20° 为例，每张普通图平均少了 25.8 张同类参考，约占该类的 11%。表中前三列检出率对应移除近方位图，最后一列是 ViT 的随机对照。</p>
+<p>移除 20° 内的图，直接攻击中的 FGSM、PGD、AutoAttack 六项平均仍能检出 99.4%。CW 和 DeepFool 只剩 30.6%。完全不看方位、直接用该类所有图时，这两项是 29.4%。</p>
+<details><summary>查看完整角差范围、随机对照与动态近邻</summary>
+{{all_gaps}}
+<p>角差小于表中数值的参考图全部排除，等于该数值的保留。0° 表示正常检索。1° 至 4° 是主实验后补做的检查。窗口按每张待测图的真实方位移动。随机对照对每张图匹配移除数量。</p>
+{{dynamic_gaps}}
+<p>当 20° 内确实没有参考图时，再减少近邻数也无济于事。动态规则此时通常只取 4 张，ViT 检出率降至 37.1%。</p></details>
+<details><summary>角度标错和缺少参考图有什么差别？</summary>
+<p>保留完整库，给检索方位统一加一个偏差。正负方向分别校准再平均。偏差 10° 时，全部普通图仍能在 32 张里找到真实角差小于 5° 的参考，ViT 迁移检出率为 75.4%。偏差 30° 时，只有 37.6% 的普通图仍有这种近邻。这里模拟固定偏差，未测逐图随机的估角误差。</p>
+{{bias}}
+<p>打乱同一类别里的参考方位，仍取 32 张，五次平均在 CW 与 DeepFool、VGG19、ViT 上分别检出 26.9%、55.4%、39.0%。</p>
+</details>
+</section>
+<section id="neighbors">
+<h2>只有 512 张图时，近邻该取多少？</h2>
+<p>本轮随机抽的 512 张是十个类别的总数，每类只有 51 或 52 张。如果每次仍取 32 张，最远一张与查询方位格中心的角差中位数会从完整库的 24° 增至 111°。动态规则先取与方位格中心相差不超过 20° 的图，最多 32 张，不足 4 张就从近到远补齐，平均每次取 5.9 张。</p>
+{{near}}
+<p class="note">表中是八次随机抽库的平均值。“每库固定”对每个参考库只定一次数量，取该库十类、72 个方位格上动态近邻数的中位数。512 张时各库固定取 5 或 6 张。</p>
+<p>和固定取 32 张相比，动态版在 CW 与 DeepFool、VGG19、ViT 上分别多检出 10.7、6.3、8.8 个百分点，未见车辆误报也上升了 5.0 个百分点。固定取 8 张的检出率略高，未见车辆误报也更高。</p>
+<details><summary>查看 512 张的全部规则、上轮原库和八次抽库波动</summary>
+{{all_near}}
+<p>动态 10°、20°、30° 只改变角度窗口。20° 不补齐版在窗口空时取最近一张。每类不够指定数量时全取，实际 K 小于 4 时只保留 K−1 个局部方向。</p>
+{{old}}
+<p>上轮的 512 张是另一批图，其中各类有 40 到 65 张，PCA 也由那组图重估。它的动态版在 ViT 上检出 64.2%。本轮八个随机库分别为 48.0% 到 62.3%，均值 55.9%。</p>
+{{pairs}}
+<p>差值以百分点计。区间按 93 个父场景配对重抽 2,000 次。每张图先对八组差值求均值，重抽时保持阈值、模型和这批参考库固定。种子范围另外反映换库后的波动。区间没有对多重比较作校正。</p></details>
+</section>
+<section id="size">
+<h2>参考库能缩到多小？</h2>
+<p>以完整库固定取 32 张为基准，预先约定直接八项、CW 与 DeepFool 均值、VGG19 迁移、ViT 迁移这四项检出率各自最多下降 5 个百分点。按动态规则，随机库缩到 1,600 张时，八次均值仍在范围内，逐次看有 5 次达标。1,024 张时，两种迁移分别下降 6.3 和 7.4 个百分点，八次都没达标。两档之间没有测，不能据此给出精确的最低张数。</p>
+{{sizes}}
+<p class="note">首行是完整库固定取 32 张，其余各行都是动态 20° 规则。“需补图”指普通图在 ±20° 内找不够 4 张、实际用到了窗口外参考图的比例。这里只缩小检索库，PCA 仍由全部 2,334 张图拟合。</p>
+<p>随机库每类剩 16 张时，动态检索比不看方位多检出 7.0 个百分点的 VGG19 迁移和 9.4 个百分点的 ViT 迁移。到每类 8 张时，差值只剩 −0.3 和 +0.6 个百分点。每类 4 张及以下时，动态版取走同类全部参考，方位不再改变选图结果。</p>
+<details><summary>同样的预算，把参考方位排均匀能补多少？</summary>
+<p>保持每类图数不变，把目标角度等间隔放在圆周上，再从原库里一一匹配最接近的图。起始角度随机，做八次。表内两组都使用动态 20° 规则。</p>
+{{uniform}}
+<p>512 张时，均匀选图把需要到 ±20° 外补图的普通查询从 14.9% 降至 0%。ViT 平均多检出 3.1 个百分点，未见车辆多误报 1.7 个百分点。不同抽库下增益有正有负。</p></details>
+<details><summary>如果拟合 PCA 的正常图也减少呢？</summary>
+<p>两组逐次使用相同参考图和动态规则，只有 PCA 的拟合数据不同。512 张时，重估 PCA 对两个迁移均值的影响都不到 0.3 个百分点。160 张时，ViT 再少检出 4.5 个百分点。少于 33 张无法保留每层 32 个独立主成分。</p>
+{{refit}}
+</details>
+<details><summary>逐档比较固定数量、动态窗口和不使用方位的结果</summary>
+<p>每格依次给出 CW 与 DeepFool 的均值、VGG19 迁移检出率、ViT 迁移检出率。百分数按条件等权平均，均用完整库 PCA。</p>
+{{matrix}}</details>
+</section>
+<section id="calibration">
+<h2>真正使用时会误报多少？</h2>
+<p>每种设定分别用 324 张正常图定阈值，目标误报率 5%，再看另外 472 张普通图和 570 张未见车辆。这里的误报率由独立留出图实测，不再人为对齐。</p>
+{{fixed}}
+<p>完整库固定取 32 张，普通图误报 16/472，未见车辆误报 167/570。即使只看分类正确的未见车辆，也有 118/492 被误报。检测器容易把没见过的车辆当成异常。</p>
+<div class="summary">如果校准时库很完整，到现场才缺图，沿用原阈值，普通图误报率会从 3.4% 升到 10.6%（缺 20° 内的图）或 23.5%（缺 45° 内的图）。</div>
+<details><summary>逐档查看原阈值下的普通误报，以及更严格的误报预算</summary>
+{{drift}}
+<p>原阈值来自完整库固定取 32 张时的正常校准。重新校准列使用同一批校准图，在相应的缺图条件下重新确定阈值。最右一列是在 472 张普通图中只允许误报 4 张时的 ViT 迁移检出率，供事后比较。</p>
+{{benign}}
+<p>这张表回到统一 23 张误报的比较。自然错分只有 10 张，小样本比例容易波动。均匀噪声、高斯噪声、散斑及亮度扰动各 472 张。</p></details>
+</section>
+<section id="attacks">
+<h2>逐攻击结果和统计口径</h2>
+<p>只统计底图原来判对、攻击后 ResNet18 误判的样本。迁移条件还要求在来源模型上攻击成功。直接八项共 3,374 次，VGG19 迁移 851 次，ViT-Tiny 迁移 455 次。相同底图可以出现在不同条件里。先算每种条件的检出率，再等权平均。</p>
+<details><summary>查看 20 个攻击条件的检出率和样本数</summary>
+<p>统一 23 张普通误报。表头的 32、8 指每次取图上限，512 张的结果为八次抽库均值。“缺 20°”来自完整库，仍取 32 张。预算数字 4 和 8 分别对应 4/255 和 8/255。</p>
+{{attacks}}</details>
+<details><summary>查看 AUROC 和独立校准的逐攻击检出率</summary>
+<p>AUROC 以 472 张普通图作负类，表内乘以 100。各攻击条件等权。</p>
+{{auroc}}
+<p>以下检出率使用独立正常图校准的 5% 目标阈值。</p>
+{{deploy}}</details>
+<details><summary>检测器怎样计算分数？哪些结论还不能外推？</summary>
+<p>从 ResNet18 的 layer1.0、layer2.1、layer4.1 分别取通道均值，每层 PCA 降至 32 维并标准化。先用待测图的第一预测类别定位参考库，再按真实方位最近的 5° 网格检索同类参考。取局部变化最大的三个方向。垂直于这些方向的偏差、沿这些方向超出两个标准差的部分都计入分数，平方和除以 96。</p>
+<p>拟合和定阈值只用正常图。独立校准时，分数升序取第 309 个，严格超过才报警。事后统一误报用 472 张普通图的第 449 个分数。随机库各档八次，训练图按类无放回抽取，同次的小库包含在大库内。均匀选图和 1° 到 4° 的排除对照另行冻结，属于补充诊断。</p>
+<p>结论限于单一目标分类器、早期 Top-1 版与已有非自适应攻击。当前方法依赖真实方位元数据。缺少元数据、换成方位预测网络或采用前两候选加权版时，效果尚未验证。</p>
+</details>
+</section>
+<footer><span>2026 年 12 月 30 日　·　MSTAR 方位子空间实验</span><a href="../../../research/r072_aspect_sparsity/实验记录.md">实验记录与复查方法</a></footer>
+</main>
+</body>
+</html>
