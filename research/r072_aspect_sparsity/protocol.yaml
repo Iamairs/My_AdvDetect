@@ -1,0 +1,33 @@
+# 单个目标分类器的离线诊断，评价只读 r071 的原始入选图。全表报告，不根据攻击效果筛选参数。
+base: c80e8cd297d2f9f164325ce27326c20347c5d42d
+output: outputs/20261230_方位子空间参考稀疏性
+legacy: research/r071_active_probes
+bindings:
+  legacy071.py: 29f40b61ef6c0ddf7fce54c84cb01a40dcde0a6fc0bba2f4b3c5ef9fb8c86eb9
+  legacy071.yaml: 481abbf7730036051e167cce2039784c706e7b791624b474eb086ac7eab3d8da
+  frozen.json: 047c9f15e8eb94acb4f28b84e6c077ea9d4f08b40f02ed2366ecfaa4064939a3
+  replay.json: a90b6c0c269e122c81d1ca935d09d0e8d57d9dd537133e6a8efd06fe94bed13d
+# 对照原 r037、r071 的两组结果。原图按冻结分类器 Top-1 选类。
+projection: {dimensions_per_layer: 32, rank: 3, sigma: 2.0, grid: 5, floor: 1.0e-5}
+gallery:
+  sizes: [1600, 1024, 768, 512, 320, 160, 80, 40, 20, 10]
+  seeds: [723001, 723002, 723003, 723004, 723005, 723006, 723007, 723008]
+  # 每个重复内，各类随机无放回，先固定顺序再取前缀，各类数量最多相差一张。
+  # 固定 PCA 主实验还保留完整 2334 张库。小样本再拟合仅用于每层支持 32 维的情况。
+  refit: [1024, 512, 320, 160, 80, 40]
+  neighbors: [1, 2, 4, 8, 16, 32, 64]
+  adaptive: {min: 4, max: 32, degrees: [10, 20, 30], primary: 20}
+  # 在固定特征空间中，以真实查询方位为圆心禁用近方位图。对照每张查询同类随机删掉同样多的图。
+  exclusions: [5, 10, 20, 30, 45, 60, 90, 120, 135]
+  gap_neighbors: [8, 32]
+  placebo_seeds: [723041, 723042, 723043, 723044, 723045]
+  # 与完全没有查询方位做区分，偏移是给定角度不准，正负方向分别校准。
+  angle_biases: [5, 10, 20, 30, 45, 60, 90, 135, 180]
+  shuffle_seeds: [723071, 723072, 723073, 723074, 723075]
+evaluation:
+  nominal_fpr: [0.05, 0.01]
+  controls: [normal, external, noise_8, gaussian4, speckle, brightness]
+  bootstrap: {repeats: 2000, seed: 723093}
+  # 相对完整库固定 32 张，按相同 23 张误报比较。结果仅用于描述，不用于选择部署参数。
+  acceptable_drop_points: 5.0
+  verification: {per_group: 5, atol: 1.0e-8, rtol: 1.0e-8}
