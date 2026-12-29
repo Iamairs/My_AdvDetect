@@ -2,7 +2,7 @@
 
 这是一次前置比较。固定线性幅度版 MSTAR 的一个 ResNet18，输入始终是单张图。检测器不接收原始未受扰图、真实类别、方位、其他车辆或同时到达的一批待测图。训练和校准只用普通样本。外部模型只提供早已存在的评价图。检测分数越高越可疑。
 
-[实验记录](实验记录.md) · [预设参数](protocol.yaml) · [主分数](measurement.yaml) · [运行目录](../../outputs/20261229_六种主动干预预检/)
+[检测指标](检测指标.md) · [实验记录](实验记录.md) · [预设参数](protocol.yaml) · [主分数](measurement.yaml) · [运行目录](../../outputs/20261229_六种主动干预预检/)
 
 ## 六个方法究竟做了什么
 
@@ -28,7 +28,15 @@ JPEG 质量 75，取压缩前后末阶段完整特征图的欧氏距离，JAD �
 
 跨层回归输入前三阶段的空间均值，用岭回归预测第四阶段的空间均值。类别距离对分类器末次 ReLU 前的有符号通道均值做标准化，以正常训练图的类中心与共享协方差计算预测类的马氏距离。另列第二名减第一名的原始分类得分差。五个基线全部重算。探测网络没有另一个分类器，只有类别距离基线拟合时需要车型标签。
 
-在项目的 cv_env 中依次运行以下命令。训练入口可单独传入预设的种子，已有完整且匹配的阶段会进行摘要核验。若改变方案，应另建输出目录并记录变更，避免混用旧模型与新分数。
+[detect071.py](detect071.py) 可以单独测一张图。输入与本轮图像处理一致的 128×128 线性幅度灰度 PNG 或 NPY，不接受自动缩放和逐图归一化。浮点数组取值应在 [0, 1]，8 位灰度自动除以 255。返回冻结分类器的预测和六个独立的分数、阈值、报警标志，默认用 15° 的 5% 误报目标。传入 `--strict` 可查看事先校准的 1% 目标。六个输出互不投票。
+
+```powershell
+python -X utf8 research/r071_active_probes/detect071.py "data/mstar_soc_linear_v1/test/2S1/HB14936.png"
+```
+
+输出中的 `proj`、`swap`、`cancel`、`interact`、`conflict`、`invariant` 依次对应上面的六种方法。`score` 严格大于 `threshold` 时，`alarm` 为真。单张输入和批量计算可能存在浮点尾差。
+
+切换到项目根目录，在 cv_env 中依次运行以下命令。训练入口可单独传入预设的种子，已有完整且匹配的阶段会进行摘要核验。暂停后可以再次执行 evaluate，已完整保存的组会先校验再跳过。若改变方案，应另建输出目录并记录变更，避免混用旧模型与新分数。
 
 ```powershell
 python -X utf8 research/r071_active_probes/test071.py -v
@@ -36,11 +44,16 @@ python -X utf8 research/r071_active_probes/fit071.py
 python -X utf8 research/r071_active_probes/stages071.py calibrate
 python -X utf8 research/r071_active_probes/stages071.py evaluate
 python -X utf8 research/r071_active_probes/analyze071.py
+python -X utf8 research/r071_active_probes/recheck071.py
+python -X utf8 research/r071_active_probes/report071.py
 python -X utf8 research/r071_active_probes/audit071.py
 python -X utf8 research/r071_active_probes/audit071.py --replay
-python -X utf8 research/r071_active_probes/show_inputs071.py
 ```
 
 运行依赖 F 盘已归档的 MSTAR 数据、分类器、r041 至 r057 缓存、NVIDIA 显卡和本机 Python 环境。训练用 FP32，关闭 TF32，冻结分类器。单图打分在 [score071.py](score071.py)，训练与变换在 [fit071.py](fit071.py)、[probes071.py](probes071.py)。[stages071.py](stages071.py) 先固定三次训练的权重与正常阈值并写入摘要，只有三组都固定才进入历史样本评价。结果以主种子 712901 为准，另外两组只查预先列出的八个数据组。重复组的固定分数不按表现做选择。
 
 只比较标准历史样本。在不同来源仍使 ResNet18 判错的图中，条件和底图可能不同，另按相同图号取交集对比。8 位检查只在取整后仍误判且原浮点版本也误判的同一组上比较。各条件检出率等权。AUROC 的普通侧包含全部普通图，另存自然错分、普通分对和同底图版本。独立阈值比较与事后同误报曲线各占一列，后者不能当作部署结果。场景重抽保留同图不同版本之间的相关性，主区间固定原阈值，不能代表换数据集或换攻击的波动。
+
+[分析程序](analyze071.py) 汇总原始计数、成组重抽区间、迁移交集和保存为 8 位后的结果。[分类恢复检查](recheck071.py) 只对第一种方法原样重放，不训练网络。[报告程序](report071.py) 写中文 CSV 和检测指标。只需八项直接攻击结果时，可加 `--direct`。[独立检查](audit071.py) 用另一种排序方式计算阈值，按原始分数重新求计数、AUROC、经验 ROC 各点和配对结果。加 `--replay` 后从原图重新打分，检查冻结的 JAD 对照以及单图调用和批量调用的差异。
+
+主方法单独运行时，每张图依次需要 9、18、7、19、7、4 个分类器输入，均已计入未处理的原图。这里按输入张数计，多个版本可以并行。研究代码同时测许多简化对照，有额外计算，未做推理速度优化。
