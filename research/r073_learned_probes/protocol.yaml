@@ -1,0 +1,40 @@
+# Single-fold pilot. No detector receives a clean counterpart, a second classifier or an attack label.
+base: c80e8cd297d2f9f164325ce27326c20347c5d42d
+output: outputs/20261230_学习稳定干预方向预检
+previous: research/r071_active_probes
+previous_lock: c60e955cc4d37a5e0b6cebca9670ff6d2adc1da00f6f06e767f288d0066fa5fe
+previous_seed: 712901
+reader_sha: 7716834a2aec00552f0d8162e016ae2de26bca882ab31ae07aaed1191f6043a3
+training:
+  seed: 73031
+  batch: 16
+  channels: 32
+  lr: 0.002
+  min_lr: 0.00008
+  weight_decay: 0.0001
+  clip: 3.0
+  steps: {turn: 450, mirror: 450, pixel: 450, hidden: 550, local: 550}
+  log_interval: 100
+  feature_loss: squared displacement of spatially pooled signed output just before final ReLU
+  repeat_seed: 73032
+  repeat_groups: [normal, external, noise_8, pgd_4_255, cw, deepfool, vgg19__pgd_4_255, vit_tiny_patch16__pgd_4_255]
+probes:
+  turn: {attenuation: 0.5, random_seed: 73004, eps: 1.0e-6}
+  mirror: {log_odds_bound: 4.0, width_floor: 1.0e-7}
+  hidden: {keep: 128, bottleneck: 96, floor: 0.0001, random_seed: 73006}
+  original: {sign_seed: 73005, repeat: 3, dev_examples: 64}
+  shift_control: [7, 11]
+  ridge: 0.10
+  tiny: 1.0e-8
+  batch_views: 48
+evaluation:
+  # Three main tests have the same readout. The secondary tests use no labels.
+  main: [turn, mirror, hidden]
+  baselines: {turn: [turn_random, turn_roll, shrink], mirror: [mirror_fixed, pixel], hidden: [hidden_fixed, local]}
+  previous_scores: [invariant, invariant_random, invariant_shuffled, proj, md, jpeg, regression, gap]
+  references: [normal, external, noise_8, gaussian4, speckle, brightness]
+  targets: [0.05, 0.01]
+  bootstrap: {count: 2000, seed: 73499}
+  threshold: {min_gain_points: 3, max_control: 0.10, min_direct8: 0.80, min_transfer6: 0.40}
+  replay_count: 4
+  diagnosis: [margin, pixel_rms, local_detail_ratio, input_move, frozen_feature_response, unchanged_decision]
