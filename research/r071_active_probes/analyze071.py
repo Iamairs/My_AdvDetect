@@ -215,6 +215,59 @@ def transfer_same(packs, limits):
     return rows
 
 
+def matched_features(packs, cuts):
+    """Inspect the same successful chips under both sources without changing decisions."""
+    normal = packs["normal"]
+    rows = []
+    for source,tags in TRANSFER.items():
+        for tag, name in zip(tags,DIRECT[:6]):
+            if tag not in packs:
+                continue
+            a, b = packs[name], packs[tag]
+            ids, i, j = np.intersect1d(a["ids"],b["ids"],return_indices=True)
+            k = np.searchsorted(normal["ids"],ids)
+            check(np.array_equal(normal["ids"][k],ids),source)
+            check(np.array_equal(a["label"][i],b["label"][j]),tag)
+            if not len(i):
+                continue
+            for label,data,ix in (("normal",normal,k),("direct",a,i),("transfer",b,j)):
+                row = dict(source=source,group=name,kind=label,n=len(i),
+                           direct_larger=int((a["proj_raw"][i]>b["proj_raw"][j]).sum()))
+                for m in ("proj","proj_raw","proj_spread","proj_rms","md"):
+                    row[m] = np.median(data[m][ix])
+                row["top_gap"] = np.median(-data["gap"][ix])
+                row["alarms"] = int((data["proj"][ix]>cuts["proj"]).sum())
+                rows.append(row)
+    return rows
+
+
+def paired_predictions(packs, cuts):
+    """Post-hoc subgroups only. No detector, evaluation set or threshold changes."""
+    rows = []
+    limits = np.quantile(-packs["cal"]["gap"], [0.25, 0.50, 0.75])
+    for source, tags in TRANSFER.items():
+        for tag, key in zip(tags, DIRECT[:6]):
+            a, b = packs[key], packs[tag]
+            ids, i, j = np.intersect1d(a["ids"], b["ids"], return_indices=True)
+            check(np.array_equal(a["scene"][i], b["scene"][j]), tag)
+            same = a["pred"][i] == b["pred"][j]
+            u, v = -a["gap"][i], -b["gap"][j]
+            band = np.searchsorted(limits, u) == np.searchsorted(limits, v)
+            for name, take in (("all", np.ones(len(ids), bool)), ("same_class", same),
+                               ("same_quartile", band), ("both", same & band)):
+                for method in ("proj", "md"):
+                    x = a[method][i[take]] > cuts[method]
+                    y = b[method][j[take]] > cuts[method]
+                    rows.append(dict(source=source, group=key, method=method, subset=name,
+                                     n=len(x), scenes=len(set(a["scene"][i[take]])),
+                                     direct=int(x.sum()), transferred=int(y.sum()),
+                                     direct_only=int((x & ~y).sum()), transfer_only=int((~x & y).sum()),
+                                     direct_gap=np.median(u[take]) if len(x) else np.nan,
+                                     transfer_gap=np.median(v[take]) if len(x) else np.nan,
+                                     q1=limits[0], q2=limits[1], q3=limits[2]))
+    return rows
+
+
 def storage_checks(packs, cuts):
     rows = []
     for qname, name in zip(STORAGE, E["storage"]):
@@ -267,6 +320,49 @@ def bootstrap(packs, thresholds):
                     lo, hi = np.nanpercentile(sample, [2.5, 97.5])
                     rows.append(dict(method=m, reference=ref, rule=rule, group=subject,
                                      value=estimate, lo=lo, hi=hi, valid=int(np.isfinite(sample).sum())))
+    return rows
+
+
+def calibration_sensitivity(packs, cutoffs):
+    """Post-hoc sensitivity only: resample whole calibration scenes, keep all test rows fixed."""
+    spec = E["uncertainty"]
+    calibration = packs["cal"]
+    groups, idx = np.unique(calibration["scene"],return_inverse=True)
+    random = np.random.default_rng(spec["seed"])
+    weights = random.multinomial(len(groups),np.full(len(groups),1/len(groups)),size=spec["repeats"])
+    obs = weights[:,idx]
+    sizes = obs.sum(axis=1)
+    subjects = {**{k:[k] for k in CONTROLS}, **GROUPS}
+    rows = []
+    for rule, alpha in (("fixed",E["fpr"]),("strict",E["secondary_fpr"])):
+        pos = np.ceil((sizes+1)*(1-alpha)).astype(int)
+        check(np.all(pos<=sizes),"too few calibration observations")
+        measurements = {}
+        for key in MAIN + ["md","jpeg","proj_raw"]:
+            order = np.argsort(calibration[key])
+            ranks = obs[:,order].cumsum(axis=1)
+            j = (ranks >= pos[:,None]).argmax(axis=1)
+            cut = calibration[key][order[j]]
+            for i in (0, len(cut)//2, len(cut)-1):
+                sample = np.repeat(calibration[key],obs[i])
+                k = len(sample)-math.floor((len(sample)+1)*alpha)
+                check(cut[i]==np.sort(sample)[k], ("calibration resample",rule,key))
+            batch = np.r_[cutoffs[rule][key],cut]
+            res = {}
+            for tag,p in packs.items():
+                if tag in ("cal","cal17"):
+                    continue
+                sorted_scores = np.sort(p[key])
+                res[tag] = 1-np.searchsorted(sorted_scores,batch,side="right")/len(sorted_scores)
+            for subject,tags in subjects.items():
+                if set(tags).issubset(res):
+                    measurements[key,subject] = np.mean([res[t] for t in tags],axis=0)
+        for (method,subject), values in measurements.items():
+            for ref in (("none","md","proj_raw") if method=="proj" else ("none",)):
+                sample = values if ref=="none" else values-measurements[ref,subject]
+                lo,med,hi = np.percentile(sample[1:],[2.5,50,97.5])
+                rows.append(dict(rule=rule,method=method,reference=ref,group=subject,
+                                 observed=sample[0],lo=lo,median=med,hi=hi,n=len(sample)-1))
     return rows
 
 
@@ -334,8 +430,11 @@ def main():
     t = limits[SEEDS[0]]
     save(comparisons(a,t), "overlap")
     save(transfer_same(a,t["fixed"]), "source_match")
+    save(matched_features(a,t["fixed"]), "matched_features")
+    save(paired_predictions(a,t["fixed"]), "paired_predictions")
     save(storage_checks(a,t["fixed"]), "storage")
     save(bootstrap(a,t), "intervals")
+    save(calibration_sensitivity(a,t), "cal_sensitivity")
     save(diagnostics(a,t["fixed"]), "diagnostics")
     save(stability(panels,limits), "stability")
     matrix = summary_df[(summary_df.seed == SEEDS[0]) & (summary_df.rule == "fixed")]
