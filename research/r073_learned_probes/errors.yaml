@@ -1,0 +1,7 @@
+# Offline interpretation only. Neither images nor scores from this analysis enter the detector.
+calibration: fixed
+# Compare one error to all natural errors whose predicted class is identical
+# and whose top-two log odds differ by at most half a natural-log unit.
+max_gap_difference: 0.5
+controls: [normal, external]
+methods: [invariant, mirror, sensor, score_state, sensor_score_joint, sensor_score_independent, sensor_class_joint, md, proj, gap]

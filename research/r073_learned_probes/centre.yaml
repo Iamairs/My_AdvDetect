@@ -1,0 +1,11 @@
+# L. Frozen ablation of the same blind centre, with no network updates.
+parent: 91e5fd414c0608c07c3da2d8e964d0b233a0f5942b6bb66807e0dacd391b5b9a
+folder: centre
+operations: [sensor, mirror, pixel, mirror_fixed]
+primary: [sensor, sensor_score_joint]
+control: set the free coordinate to the fixed point of the trained log-odds reflection
+protocol: same two sets of weights, classifier, data and original operating rules
+parity: 0
+aggregation: same 512-coordinate mean squared change and joint distance with 9 centered logits
+bootstrap: paired scene draws, recompute exploratory operating points in each sample
+stop: no alternative strength, retraining, selection, or new threshold in this ablation

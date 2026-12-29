@@ -1,0 +1,5 @@
+warmup_images: 16
+split: dev
+include: [classifier, mirror, sensor, sensor_score_joint]
+rule: fixed
+# One call at a time, normal images only. Timings exclude thermal pauses and data decoding.
