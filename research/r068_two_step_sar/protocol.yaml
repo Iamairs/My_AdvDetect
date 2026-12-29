@@ -1,0 +1,18 @@
+output: outputs/20261229_两步式SAR检测
+dataset: data/mstar_soc_linear_v1
+checkpoint: outputs/mstar_linear_comparison/train_resnet18_linear/mstar_resnet18_train_resnet18_linear_best.pt
+validation_split: outputs/mstar_linear_comparison/validation_split.json
+archive_index: outputs/mstar_linear_comparison/attack_completion_100steps.json
+seed: 6801
+batch_size: 32
+epochs: 12
+learning_rate: 0.001
+momentum: 0.9
+weight_decay: 0.0005
+adversarial_fraction: 0.5
+minimum_clean_accuracy_drop: 0.03
+attack:
+  epsilon: 0.020
+  step_size: 0.002
+  steps: 10
+target_fpr: 0.05
