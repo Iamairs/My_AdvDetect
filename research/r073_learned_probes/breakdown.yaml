@@ -1,0 +1,4 @@
+# Post-hoc interpretation of frozen false alarms only.
+methods: [invariant, mirror, sensor, sensor_score_joint, sensor_class_joint, sensor_score_independent, score_state, md, proj]
+rule: fixed
+groups: [normal, external, noise_8, gaussian4, speckle, brightness]

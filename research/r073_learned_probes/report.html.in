@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>一次图像反射能检出多少对抗样本 · MSTAR 单折预实验</title>
+<style>
+:root{--ink:#122d33;--muted:#51686f;--accent:#006d62;--bright:#c6efdc;--line:#dce3df;--soft:#f0f6f4;--paper:#fbfcfa;--warn:#964515;--neutral:#8a9ba1;--navy:#143d44;--neg:#a33c27}
+*{box-sizing:border-box}
+html{scroll-padding-top:1.2rem}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.7 "Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer,.wrap{width:min(1240px,93%);margin-inline:auto}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:4px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:13px}
+nav,.topline{display:flex;align-items:center;flex-wrap:wrap;gap:9px 22px}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover{text-decoration:underline}
+.brand,.over,.num{font:600 12px/1.4 Consolas,monospace;letter-spacing:.1em;color:var(--accent)}
+.brand{display:inline-flex;gap:10px;align-items:center;font-size:13px}
+.symbol{width:22px;height:22px;display:grid;grid-template-columns:1fr 1fr;gap:2px;transform:rotate(0deg)}
+.symbol i{background:var(--accent)}
+.symbol i:nth-child(2),.symbol i:nth-child(3){opacity:.28}
+h1,h2,h3,p{margin:0}
+.hero{padding:36px 0 24px;display:grid;grid-template-columns:1fr 320px;align-items:end;gap:30px}
+h1{font-size:clamp(27px,3vw,42px);font-weight:680;letter-spacing:-.035em;line-height:1.35;margin:10px 0 13px}
+h2{font-size:clamp(21px,2vw,27px);letter-spacing:-.02em;line-height:1.45;font-weight:680}
+h3{font-size:18px;line-height:1.5}
+p{max-width:78ch}
+.hero p{font-size:16px;line-height:1.85}
+.eyebrow{font-size:13px;color:var(--accent);font-weight:600}
+.note{font-size:13px;color:var(--muted);line-height:1.8}
+.aside{border-left:2px solid #85bdac;padding:3px 0 3px 18px}
+.aside strong{font-size:14px;display:block;margin-bottom:5px}
+section{padding:34px 0;border-block-start:1px solid var(--line)}
+#compare{padding-top:0;border:none}
+.barbox{background:var(--navy);color:#fff;border-radius:14px;padding:24px 28px}
+.tools{display:flex;align-items:end;flex-wrap:wrap;gap:14px}
+.tools label,.inputs label{font-size:13px;display:block;line-height:1.5;font-weight:500}
+.tools label{flex:1 1 225px;color:#d6ede8}
+button,select{font:inherit;cursor:pointer;border:1px solid #bfcfca;border-radius:7px;color:var(--ink);background-color:white;min-height:38px;padding:7px 11px;max-width:100%}
+select{margin-top:5px;width:100%;font-size:14px}
+select:hover,button:hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #dc8a33;outline-offset:3px}
+button{font-size:14px}
+.tools select{height:41px;background:#f9fdfb;padding-inline:12px;color:#173d41;border:none}
+#swap{min-width:42px;height:41px;background:#295159;color:#fff;border-color:#6c898d;font-size:18px;line-height:1}
+.plot{display:grid;grid-template-columns:1fr 1fr 1fr .9fr;gap:27px;margin:26px 0 18px}
+.plot .title{font-size:13px;color:#f4fffb}
+.metric{font:600 clamp(24px,2.7vw,36px)/1.4 "Segoe UI",sans-serif;letter-spacing:-.02em;color:#b3f1d9;margin:4px 0}
+.metric small{font-size:16px}
+.plot article:last-child{padding-left:25px;border-left:1px solid #48696f}
+.plot article:last-child .metric{color:#ffd5a8}
+.run{height:7px;background:#33575d;border-radius:3px;margin-bottom:5px;overflow:hidden}
+.run b{display:block;height:100%;background:#a7e4ce}
+.run.muted b{background:#87a5ad}
+.plot article:last-child .run:not(.muted) b{background:#fdc895}
+.ref{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:12px;color:#d1e1e3;margin-top:6px}
+.ref strong{font-weight:600;color:white}
+.subtitle{color:#d2e6e4;font-size:13px;line-height:1.8;border-top:1px solid #48696f;padding-top:14px}
+.subtitle strong{color:#fff}.subtitle strong.warning{color:#ffd5a8}
+.scroll:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.inputs label{max-width:100%}
+#evidence .inputs label,#sensitivity .inputs label{min-width:0}
+.inputs select{max-width:min(355px,100%)}
+#evidence .subhead{margin:27px 0 12px}
+#evidence .scroll{max-height:485px}
+#evidence .head h2{max-width:none}
+h1,h2{text-wrap:balance}h1 span{display:inline-block}
+section>.rates,section>.note,section>.fine,section>.pairname,section>details>p{max-width:100%}
+section>details>p:not(.note){max-width:85em}
+#summary td.bad{color:var(--warn)}
+.change-auc{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 12px}
+.change-auc select{margin:0;width:auto;font-size:13px;min-height:34px}
+.change-auc label,.change-auc span{font-size:13px;color:var(--muted)}
+.change-auc select{font:inherit}
+#mixedBox .inputs label{max-width:100%}
+#mixedBox .inputs{margin-top:10px}
+#mixedBox .scroll{margin-bottom:10px}
+@media(min-width:1030px){.hero p{max-width:54em}}
+@media(max-width:740px){.head h2{max-width:18em}.change-auc{font-size:13px}}
+
+#errors td:first-child,#physics td:first-child{overflow-wrap:anywhere}
+.tools label{min-width:0}
+@media(min-width:741px) and (max-width:910px){.tools label:last-child{max-width:38%}}
+
+main .subhead{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px;margin:25px 0 13px}
+.subhead p,.head p{margin-top:5px}
+.inputs{display:flex;flex-wrap:wrap;gap:9px 13px;align-items:end}
+.inputs label{min-width:145px}
+.inputs select{min-height:39px}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;background:white;width:100%;max-height:600px;isolation:isolate}
+table{border-spacing:0;width:100%;border-collapse:separate;white-space:nowrap;text-align:right;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid #e7ecea;line-height:1.55}
+th{background:#edf2f0;color:#445b62;font-size:13px;font-weight:600;position:sticky;top:0;z-index:2}
+td{background-color:white}
+tbody tr:hover td{background-color:#f4f8f6}
+table tr>*:first-child{text-align:left;position:sticky;left:0;z-index:1;border-right:1px solid #e3ebe7}
+table tr>th:first-child{z-index:3}
+tr:last-child td{border-bottom:0}
+td small{font-size:12px;color:var(--muted);margin-left:8px}
+.name{min-height:0;padding:0;background:transparent;color:inherit;border:0;text-align:left;line-height:1.5;display:block}
+.name:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#summary td:first-child{max-width:280px;min-width:166px;white-space:normal}
+.focus td{background-color:#e5f5ed;color:#075b50;font-weight:600}
+.focus .name{font-weight:650}
+.base-row td:first-child{box-shadow:inset 3px 0 var(--neutral)}
+.emph{color:var(--accent);font-weight:600}
+.bad{color:var(--warn);font-weight:600}
+.pos{color:var(--accent)}
+.neg{color:var(--neg)}
+.tf td{font-weight:600;background:#eff5f3}
+.footnote{display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:13px}
+.fine{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:16px 0 13px}
+.subnav button{background:transparent;border-color:transparent;min-height:36px}
+.subnav button[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}
+.subnav button:hover{border-color:var(--accent)}
+.head{display:flex;gap:10px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:13px}
+.head .num{margin-bottom:5px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px 42px}
+.text p{line-height:1.9;color:#2f494f;margin:12px 0}
+.block{padding:20px 0 0}
+.block>p{color:var(--muted);margin-top:9px}
+.step{padding:1px 1px 1px 15px;border-left:3px solid #90beac;margin-bottom:21px}
+.step p{margin:6px 0 0}
+.example{background:#edf4f0;border-radius:12px;display:flex;flex-direction:column;justify-content:center;padding:23px 25px;gap:14px}
+.demo{display:flex;gap:15px;align-items:center;justify-content:center;margin:6px 0}
+.demo>span{font-size:24px;color:var(--accent)}
+.matrix{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:min(148px,37%);text-align:center;font-weight:600}
+.matrix div{aspect-ratio:1.13;display:grid;place-items:center;background:#fff;border-radius:5px;font-size:18px}
+.matrix div:nth-child(1),.matrix div:nth-child(4){background:#c1e8da;color:#155649}
+.matrix div:nth-child(5){grid-column:1/-1;display:block;font-size:12px;aspect-ratio:auto;margin-top:5px;background:transparent;font-weight:400}
+details{border-block-start:1px solid var(--line);padding:13px 0;margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:10px;max-width:91ch}
+abbr{text-decoration:none}
+.flexline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.pairname{color:var(--accent);font-weight:600;line-height:1.65}
+#detail td:first-child{font-weight:500}
+.inline{font-size:13px;color:var(--muted)}
+.rates{background:#f0f4f2;padding:12px 16px;border-radius:8px;line-height:1.8;font-size:14px;margin-top:12px}
+#sensitivity .scroll{margin-top:15px}
+#evidence .scroll{margin-top:16px}
+#evidence .split{margin-top:16px}
+footer{padding:18px 0 46px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+code{font-size:12px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:950px){
+.hero{grid-template-columns:1fr;gap:16px;padding-top:24px}
+.aside{max-width:80ch}
+.plot{gap:18px}
+.plot article:last-child{padding-left:14px}
+.tools label{flex-basis:180px;min-width:0}
+.split{gap:22px}
+#summary td:first-child{min-width:148px}
+}
+@media(max-width:740px){
+body{font-size:14px}
+main,header,footer{width:92%}
+header{gap:13px;padding:15px 0}nav{gap:9px 15px}
+.hero p{font-size:15px}
+.barbox{padding:16px 15px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.tools label:nth-of-type(2),.tools label:last-child{grid-column:1/-1}
+.tools label:nth-of-type(1){grid-row:1}
+.tools button{grid-row:1;grid-column:2}
+.plot{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
+.plot .title{font-size:12px}
+.plot article:last-child{padding:0;border:none}
+.ref{flex-wrap:wrap;font-size:12px}
+.split{grid-template-columns:minmax(0,1fr)}
+.inputs{width:100%}
+.inputs label{flex:1 1 160px}
+select,button{min-height:42px}
+th,td{padding:9px 10px;font-size:13px}
+#summary td:first-child,#summary th:first-child,table tr>*:first-child{max-width:138px;min-width:110px;white-space:normal}
+table tr>*:first-child{min-width:116px}
+.name{font-size:13px;min-height:31px}
+section{padding:26px 0}
+.example{padding:19px 15px}
+.demo{gap:12px}
+.subnav{gap:4px}
+.subnav button{font-size:13px;padding:6px 9px}
+h3{font-size:17px}
+}
+@media print{
+body{font-size:11px;background:#fff}
+main,header,footer{width:100%}
+nav,button:not(.name),.inputs,.subnav,.tools{display:none!important}
+.barbox{background:#fff;color:#000;border:1px solid #ccc;padding:12px}
+.barbox *{color:#000!important}
+.plot{grid-template-columns:repeat(4,1fr);gap:12px}
+.metric{font-size:19px}
+.scroll{max-height:none;overflow:visible;border:0}
+th,td,.name,table,.note,.fine{font-size:10px!important;white-space:normal;padding:3px}
+th,table tr>*:first-child{position:static;min-width:auto!important}
+table,section{break-inside:auto}
+tr,.step,.example,h2,h3{break-inside:avoid}
+@page{size:A4 landscape;margin:10mm}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span class="symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></span> MSTAR / 073</div>
+<nav aria-label="报告目录"><a href="#compare">方法对比</a><a href="#by-attack">逐项检出</a><a href="#process">反射流程</a><a href="#evidence">同图证据</a><a href="#sensitivity">校准与复核</a></nav>
+</header>
+<main>
+<div class="hero">
+<div><div class="eyebrow">主动干预 06　/　学习稳定干预　·　2026 年 12 月 30 日</div>
+<h1>一次图像反射<span>能检出多少对抗样本？</span></h1>
+<p>原版干预让普通图和受扰图都变得稳定。换成局部细节反射并调整特征读法，直接八项平均检出从 40.01% 升到 92.20%。用普通噪声做训练增强，再加入原图分类得分，检出升到 95.81%。未见车和均匀噪声的误报仍超过 10%。</p></div>
+<div class="aside"><strong>单折预实验 · 冻结 ResNet18</strong><div class="note">一张 128 × 128 的线性幅度图。仅用普通图训练和校准。直接误判 3,374 次，来自 VGG19 和 ViT-Tiny 的成功迁移分别有 851、455 次。相同底图会重复出现。</div></div>
+</div>
+<section id="compare">
+<div class="barbox">
+<div class="tools">
+<label>查看方法<select id="focus"></select></label>
+<button id="swap" aria-label="交换查看方法和参照方法" title="交换两种方法">⇄</button>
+<label>参照方法<select id="reference"></select></label>
+<label>阈值与误报标准<select id="rule">
+<option value="fixed">15° 校准 · 目标误报 5%</option><option value="source">17° 校准 · 目标误报 5%</option>
+<option value="strict">15° 校准 · 目标误报 1%</option><option value="source_strict">17° 校准 · 目标误报 1%</option>
+<option value="same_fp">事后 · 普通图最多误报 23 张</option><option value="same_fp1">事后 · 普通图最多误报 4 张</option>
+<option value="guard">事后 · 普通 ≤5%，其他各 ≤10%</option><option value="all5">事后 · 所有普通对照各 ≤5%</option>
+</select></label>
+</div>
+<div class="plot" id="plot" aria-live="polite"></div>
+<div class="subtitle" id="subtitle"></div>
+</div>
+<div class="subhead">
+<div><h2>检出和误报放在一起看</h2><p class="note">点选表内方法名可查看逐项结果。绿色行是当前方法，左侧灰线标出参照。</p></div>
+<div class="inputs"><label>比较范围<select id="family">
+<option value="short">主要方法与基线</option><option value="three">第一轮三种改法</option>
+<option value="network">反射网络与训练目标</option><option value="ablate">去掉不同信息后的结果</option>
+<option value="centre">反射与直接回填中心</option><option value="readout">不同读数与分位反射</option><option value="all">所有读数与对照</option></select></label>
+<button id="exportAll">导出这张表</button></div>
+</div>
+<div class="scroll"><table id="summary" aria-label="各方法在不同来源上的检测比较"></table></div>
+<div class="footnote"><span>AUROC 与检出率按各条件等权平均，百分数显示。自然错分列为报警张数。</span><span id="size"></span></div>
+<p class="fine" id="selection"></p>
+</section>
+<section id="by-attack">
+<div class="head"><div><div class="num">01 / 逐项检出</div><h2>哪些攻击容易漏掉？</h2></div>
+<div class="inputs"><button id="exportDetail">导出逐项结果</button><a href="#compare">更换比较方法 ↑</a></div></div>
+<p class="pairname" id="pairname"></p>
+<div class="subnav" id="tabs" role="group" aria-label="切换攻击来源或对照">
+<button data-group="direct" aria-pressed="true">ResNet18 直接</button><button data-group="vgg" aria-pressed="false">VGG19 迁移</button>
+<button data-group="vit" aria-pressed="false">ViT-Tiny 迁移</button><button data-group="control" aria-pressed="false">普通图误报</button>
+<button data-group="storage" aria-pressed="false">8 位取整</button><button data-group="repeat" aria-pressed="false">第二次训练</button>
+</div>
+<div class="change-auc" id="aucBlock"><label for="aucBasis">AUROC 对照组</label><select id="aucBasis"><option value="all">全部普通图 · 472 张</option><option value="wrong">仅普通图中自然错分的 10 张</option></select><span>只影响本表的 AUROC</span></div>
+<div class="scroll"><table id="detail" aria-label="按条件逐项比较" aria-live="polite"></table></div>
+<p class="rates" id="detailNote"></p>
+<div class="split text block">
+<div><h3>相同底图，来源一变，反射响应就不同</h3>
+<p>取 57 张直接和 VGG19 迁移都能成功的 PGD 4/255 底图。普通训练的图像反射引起的像素均方根改动中位数分别为 0.02465、0.02566，深层特征均方变化中位数却是 0.22444 和 0.00678。57 张图里，直接版本的响应每次都更大。</p>
+<p>按 15° 固定阈值，图像反射在两组分别报了 57 张、8 张。原分类器前两名分差中位数分别为 15.82、1.62。来源、信心和实际扰动并未完全配平，不能单独归因。</p></div>
+<div><h3>分类证据给了多少帮助？</h3>
+<p>把普通误报都限制在 23 张，普通加噪训练的反射只读特征变化，直接八项检出 92.64%，ViT 迁移 14.40%。换成十类得分与响应联合距离，分别变成 95.13%、44.05%。单独读十类得分的迁移检出已经很高，但会把 34.39% 的未见车辆也判成异常。</p>
+<p>把车型判别坐标与反射一起看，直接 AUROC 达到 99.39%。原定 15° 阈值下未见车报警 155/570。这个高分有明显的适用范围。</p></div>
+</div>
+</section>
+<section id="process">
+<div class="head"><div><div class="num">02 / 实际流程</div><h2>每个选中小块只改变一个自由度</h2></div></div>
+<div class="split text">
+<div>
+<div class="step"><h3>隐藏一个可变的数</h3><p>将输入分成 4,096 个 2 × 2 小块，按棋盘选中一半。每个选中块只允许左上和右下一起增减，另外两格等量反向变化。这样横向、纵向的和都不变。用灰度上下界求出这一步的合法范围。</p></div>
+<div class="step"><h3>用周围内容预测反射中心</h3><p>先把被选中的自由坐标放在区间中点。22,977 个参数的小卷积网络只看这张中点图、局部统计量、区间宽度和选择掩码。它预测的偏置决定反射中心，最后才取回被隐藏的细节值做反射。推理只生成一张新图。</p></div>
+<div class="step"><h3>先读原图，再读干预图</h3><p>两张图都送入同一台冻结的 ResNet18。最后一次 ReLU 之前，按空间位置取平均，每张得到 512 个保留正负号的数。两者之差就是反射响应。基础分数是这 512 个变化量的均方。</p></div>
+</div>
+<div class="example">
+<div><h3>一块图像怎样来回变换</h3><p class="note">用 0 至 255 的示例灰度说明。实际输入为 0 至 1 浮点数。</p></div>
+<div class="demo" aria-label="反射前后 2 乘 2 小块的灰度">
+<div class="matrix" id="before"><div>60</div><div>80</div><div>90</div><div>70</div><div>本次输入</div></div>
+<span aria-hidden="true">→</span><div class="matrix" id="after"><div>80</div><div>60</div><div>70</div><div>90</div><div>反射结果</div></div>
+</div>
+<div class="flexline"><button id="again">再反射一次</button><span class="inline" id="round" aria-live="polite">已反射 1 次</span></div>
+<p class="note">这个例子用固定中心，左上格可在 0 至 140 之间变化。两行总是 140 和 160，两列总是 150 和 150。训练后的网络可以改变中心。无法移动的小块原样保留。</p>
+<details><summary>学习中心时的计算细节</summary><p class="note">把合法坐标缩放到 0 和 1 之间，记为 t。网络输出偏置 b。先把 t 换成对数几率，在 b/2 两侧对称反射，再换回原区间。直接计算为 <code>exp(b)·(1−t) / [exp(b)·(1−t)+t]</code>。b 为零就得到 1−t。操作保留原有上下文，因此第二次反射会使用同一个中心。浮点运算存在微小偏差。</p></details>
+</div>
+</div>
+<div class="split text block">
+<div><h3>怎样减少普通噪声误报</h3><p>在 512 张 17° 普通拟合图上，用小波对角细节的绝对中位差估计一个波动尺度，约为 0.0385。一个批次有 16 张图，8 张保持原样，8 张叠加独立高斯波动。比较时，反射前后使用同一份输入，叠加的噪声也相同。网络只需减少反射引起的特征变化。估计尺度会混入真实纹理。</p></div>
+<div><h3>怎样把十类得分和响应放在一起</h3><p>十类原始得分去掉共同均值，剩下九个独立坐标。用拟合图的真实车型分别求中心，再对九个得分坐标和 512 维响应一起估计类内协方差，加入对角正则。推理按反射前的预测类计算联合马氏距离，超过正常校准阈值就报警。真实车型、原始干净图和方位信息均不参与待测图判决。</p></div>
+</div>
+<div class="subhead"><div><h2>到中心停下，还是继续反射？</h2><p class="note">固定网络权重，直接填入反射中心作为对照。两种操作分别在同一组普通图上拟合统计量并校准。</p></div>
+<div class="inputs"><label>比较的读数<select id="centreMethod"></select></label><label>阈值规则<select id="centreRule"><option value="same_fp">事后 · 最多误报 23 张</option><option value="fixed">15° 主校准 · 目标 5%</option><option value="guard">事后 · 其他各 ≤10%</option></select></label></div></div>
+<div class="scroll"><table id="centreTable" aria-label="同一反射中心下的配对消融"></table></div>
+<p class="fine">差值为反射减回填，最后一列按 93 个评价场景配对重抽 2,000 次。事后比较会在每次重抽后重新算阈值。检出列越高越好，误报列越低越好。</p>
+<div class="split text block"><div><h3>普通图上的反应出乎意料</h3>
+<p>用普通加噪训练的网络，回填和反射的像素改动均方根中位数分别为 0.01502 和 0.02832。反射改得更多，深层均方变化反而更小，只有 0.00611，回填为 0.02690。训练时只要求两端的特征接近，中间位置并没有这样的约束。</p></div>
+<div><h3>网络和反射要一起验证</h3>
+<p>普通误报同为 23 张，直接读加噪训练网络的响应，反射检出 92.64%，回填只有 28.78%。改用固定中点，反射检出 62.00%，回填达到 76.35%。两种变换也改变了实际幅度，不能单独归因于可逆性。</p></div></div>
+<details><summary>其他改法和对照怎样读</summary>
+<div class="split text">
+<div><p>原版每块覆盖三个正交方向，以末层激活后特征图变化评分。等能量转向把每块的细节减半，再沿垂直方向各走一步。保持能量版将两个小块的自由坐标成对反射。隐藏特征版在末阶段第一个块激活前保留 128 个主成分，以它们预测其余 384 维的中心。</p>
+<p>普通图像反射以深层稳定训练，像素目标版只要求改动像素尽量少。错配训练还会借用另一张普通图的中心，要求用对本图中心时更稳定。互补分组把小块随机拆成两半，比较整体变化与两半差异，需要十次分类器前向。</p></div>
+<div><p>分位反射将条件分布中的第 10 百分位换到第 90 百分位，其他分位同理。分布由 33 个概率格近似。中位数版只使用其中的中心，半圈版将分位平移半个区间后取余。两种普通观测版把普通图和叠加模拟波动后的样本一起用于统计拟合。</p>
+<p>车型判别版用拟合图的类别中心和共享协方差找九个能区分车型的方向。独立相加保留两个边缘分布，去掉跨组协方差。条件残差只检查在目前分类证据下，反射响应还有多少难以解释。单独读改动量用于核实前向计算的价值。</p><p>端点差异占比需要原图、反射图和回填图三次前向。比较两端特征差的平方和与两端相对中心的总变化。它压低了噪声误报，也使加噪训练版的两组迁移检出都跌至 4% 以下。</p></div>
+</div></details>
+</section>
+<section id="evidence">
+<div class="head"><div><div class="num">03 / 事后验证</div><h2>换成同强度的随机噪声，检测器还会报警吗？</h2></div>
+<div class="inputs"><label>这里单独选方法<select id="evidenceMethod"></select></label></div></div>
+<p class="note">只看主种子和 15° 校准、目标误报 5% 的阈值。按每项成功误判的底图取出原始图、随机噪声图和对抗图，三者分别独立检测。表内为张数。</p>
+<div class="scroll"><table id="pairs" aria-label="同底图随机噪声对照和反射后仍误判的样本"></table></div>
+<p class="fine">前六项用同一像素扰动上限的均匀噪声，实际总能量可能不同。CW 和 DeepFool 用随机高斯方向，裁剪后匹配原扰动的实际 L2 长度。“仍错”指反射后仍判错，包括错成另一个类别。“分数更高”比较同图的对抗版本和随机版本。</p>
+<div class="split text">
+<div><h3>类别一直判错，检测器仍能报警</h3><p id="noRepair"></p>
+<p>只在离线核对时使用对应普通图和真实标签。上线时，检测器也不知道改完是否正确。小扰动中反射后依然判错的样本少，不能从 PGD 的结果推到所有条件。</p></div>
+<div><h3>有些细节改动对分类器影响更大</h3>
+<p>在图像反射的可变方向上，普通均匀噪声 ±8/255 的能量占比中位数约为 12.5%，PGD 8/255 只有 8.7%。但后者的深层响应中位数约为前者的 30 倍。只算小块里被改变了多少，会错过这一区别。</p>
+<p>CW 和 DeepFool 对应的随机噪声没有引起分类错误。为了区分分类犹豫和异常响应，还需要和本来就容易判错的图比较。</p>
+</div></div>
+<details id="physicsBox"><summary>展开比较各条件的扰动特性和深层响应</summary>
+<p class="note">这里固定用普通训练的图像反射。每列分别取中位数。扰动均方根按 0 至 255 灰度表示。反射改动是 0 至 1 尺度下像素改变量的均方根。“可变能量”是扰动能量落在被选中块的对角方向上的比例。“响应倍数”是相对于各自底图的深层均方响应之比。最后一列是反射引起的特征变化与朝向干净配对特征的方向余弦，正值越大越同向。分类分差按原始得分的前两名计算。</p>
+<div class="scroll"><table id="physics" aria-label="各组扰动在局部细节和分类器上的表现"></table></div>
+</details>
+<div class="subhead"><div><h2>如果普通图也被判错了呢？</h2><p class="note">把负例换成自然错分图，观察对抗分数还能否排得更高。</p></div>
+<div class="inputs"><label>检测方法<select id="wrongMethod"></select></label><label>自然错分来自<select id="negatives"><option value="external">未见车辆 · 78 张</option><option value="normal">普通留出 · 10 张</option></select></label></div></div>
+<div class="scroll"><table id="errors" aria-label="对抗误判与自然错分的分数比较"></table></div>
+<p class="rates" id="wrongNote"></p>
+<p class="fine">全体错分 AUROC 使用所选的全部自然错分图。再做一次限制，只比较预测车型相同、分类前两名分差相差不超过 0.5 的图。每个有对照的攻击样本先计算分数高于其所有匹配对照的比例，平分算一半，再逐样本平均。覆盖列显示有匹配的攻击样本数，末列是用到的不同自然错分图数。样本会重复使用，匹配胜率不能当作总体检出率。未见车辆另有分布差异。</p>
+</section>
+<section id="sensitivity">
+<div class="head"><div><div class="num">04 / 校准与复核</div><h2>换一批正常图校准，结果能变多少？</h2></div><div class="inputs"><label>查看方法<select id="uncMethod"></select></label></div></div>
+<p class="note">每次按父场景有放回抽取校准图，重新定目标 5% 的阈值，保持评价图和模型不变。表内是原阈值结果和 2,000 次重抽中间 95% 的范围。它只反映校准不确定性。</p>
+<div class="scroll"><table id="uncertainty" aria-label="不同校准图造成的检出和误报波动"></table></div>
+<div class="split text block">
+<div><h3>17° 是备用校准，15° 是主结果</h3>
+<p>十类得分与反射响应联合时，换成备用阈值，普通图误报从 6.57% 降到 4.24%，未见车从 11.05% 降到 7.37%，均匀噪声从 15.25% 降到 9.75%。与此同时，ViT 迁移检出降到 42.31%。重新抽取备用校准场景，均匀噪声误报可能超过 10%。不能看完评测再改用备用阈值。</p>
+<p>另一个问题是评价场景本身的波动。按普通图误报不超过 5%、其他五组分别不超过 10% 做事后比较，ViT 迁移检出为 42.97%。重抽 93 个评价场景并重算这个事后阈值，结果的中间 95% 为 29.23% 至 50.32%。</p></div>
+<div><h3>只用一折、一个目标分类器</h3>
+<p>拟合用 512 张 17° 图，开发 128 张。主校准集 324 张，备用 409 张。普通留出 472 张，其中自然错分 10 张。未见车辆 570 张，其中自然错分 78 张。VGG19 和 ViT-Tiny 只提供已有的迁移样本。没有测试知道检测器的自适应攻击。</p>
+<p>这些图已在前次研究中反复用过。十类得分联合起初是判别坐标方案的一项对照。这里优先展示它，是基于这轮对误报与检出的探索，独立验证仍需在未参与探索的数据上完成。</p></div>
+</div>
+<details id="mixedBox"><summary>两种普通观测联合拟合的补充校准</summary>
+<p class="note">这 21 个读数另有一项预设对照。校准集中每隔一张图加入一次独立高斯波动，标准差在 0 到普通拟合图估计尺度之间均匀抽取，总张数不变。下面用同一方法比较原样和混合校准。混合规则未用于上面的主结果。</p>
+<div class="inputs"><label>选取观测方式<select id="mixedMethod"></select></label></div>
+<div class="scroll"><table id="mixed" aria-label="两种普通观测的补充阈值"></table></div></details>
+<details id="alarmsBox"><summary>哪些车在误报？按车型查看原图和普通波动下的报警</summary>
+<p class="note">此处固定 15° 主阈值。未见车指已知车型里没见过的车辆个体，只有 BMP2 和 T72 两类。其他干扰组与留出的 472 张普通图逐一对应，新增与消失均相对于各自原图。</p>
+<div class="inputs"><label>检测方法<select id="alarmMethod"></select></label>
+<label>普通样本<select id="alarmGroup"><option value="external">未见车辆</option><option value="normal">普通留出</option><option value="noise_8">均匀噪声 ±8/255</option><option value="gaussian4">高斯噪声 σ=4/255</option><option value="speckle">乘性噪声 σ=0.1</option><option value="brightness">亮度提高 5%</option></select></label></div>
+<div class="scroll"><table id="alarms" aria-label="各车型在不同普通条件下的误报"></table></div>
+<p id="alarmNote" class="rates"></p></details>
+<details open><summary>复核范围与单张延迟</summary><p id="checks"></p><p id="latency"></p></details>
+<details><summary>阈值、评价分母和参考方法</summary>
+<p>冻结阈值时，把 n 张普通校准图的分数从小到大排列，取第 ⌈(n+1) × (1−目标误报率)⌉ 个，严格超过才报警。普通图只按测试集上的真实报警数算误报。事后比较会用到留出图，因此只能用于对照。校准角度指俯仰角，检测时不读取方位角。</p>
+<p>对抗分母只包括原图分类正确、历史记录成功、当前冻结分类器仍判错的样本。某条件的 AUROC 使用该条件的成功样本与全部 472 张普通留出图，其中包含 10 张自然错分。八项或六项平均值按条件等权。跨攻击重复的底图没有当成独立试验计算置信区间。</p>
+<p>预测类马氏距离用一层 512 维有符号特征、普通训练图各类均值和共享正则化协方差，按原预测类计分。最近类版本改取所有类别中最小距离。条件重采样在同样的棋盘上，按照网络预测的 33 格分布抽取八份图。原第六种生成三张干预图。反射方案生成一张。</p>
+<p>原先为首轮三种改法设定的扩展条件包括同误报相对简单对照至少多 3 个百分点、直接八项至少 80%、两组迁移各至少 40%，且固定阈值下未见车和各项普通干扰误报都不超过 10%。本折没有得到可以据此直接扩大的证据。</p></details>
+</section>
+</main>
+<footer><div class="topline"><a href="#compare">回到对比 ↑</a><a href="../20261229_主动干预检测/检测报告.html">此前六种方法</a><a href="../../../research/r073_learned_probes/README.md">研究说明与复查方法</a><a href="../../../research/r073_learned_probes/实验记录.md">实验记录</a><a href="../../../research/r073_learned_probes/待审核方案.md">下一轮建议</a></div></footer>
+<noscript>请在支持 JavaScript 的浏览器中打开本文件以查看数据表。所有指标都内嵌在页面中。</noscript>
+<script>
+'use strict';
+const D=/*__PAYLOAD__*/;
+const $=id=>document.getElementById(id);
+const names=D.names, all=Object.keys(names);
+const primary='sensor_score_joint';
+const families={
+  short:['invariant','mirror','sensor',primary,'sensor_class_joint','sensor_repeated','rank','proj','md','gap'],
+  three:['invariant','invariant_random','invariant_shuffled','old','turn','turn_random','turn_roll','shrink','mirror','mirror_fixed','pixel','hidden','hidden_fixed','hidden_random','local'],
+  network:['invariant','mirror_fixed','mirror_move','pixel','mirror','paired','paired_shift','sensor','sensor_profile','ortho','ortho_pixel','ortho_swap','ortho_random','ortho_roll','rank','rank_noisy','rank_median','rank_half'],
+  ablate:[primary,'sensor_score_independent','sensor_score_residual','sensor_score_change','score_state','sensor','mirror_score_joint','pixel_score_joint','mirror_fixed_score_joint','sensor_class_joint','sensor_class_independent','sensor_class_residual','class_state','proj','md','gap'],
+  centre:['sensor','sensor_center','sensor_symmetry','mirror_symmetry','pixel_symmetry','mirror_fixed_symmetry',primary,'sensor_center_score_joint','mirror','mirror_center','mirror_score_joint','mirror_center_score_joint','pixel','pixel_center','pixel_score_joint','pixel_center_score_joint','mirror_fixed','mirror_fixed_center','mirror_fixed_score_joint','mirror_fixed_center_score_joint'],
+  readout:['mirror','mirror_map','mirror_move','mirror_cov','mirror_joint','mirror_spread','mirror_drop','mirror_oriented','mirror_radial','sensor','sensor_profile','sensor_pooled','sensor_cov',primary,'sensor_repeated','rank','rank_median','rank_half','rank_noisy','rank_score_joint','rank_noisy_score_joint','proj'],
+  all:all
+};
+const unique=a=>Array.from(new Set(a));
+const priority=unique([...families.short,...families.ablate,...all]);
+const group={
+  direct:D.groups.filter(t=>!t.includes('__') && D.main.invariant.auc[D.groups.indexOf(t)]!==null),
+  vgg:D.groups.filter(t=>t.startsWith('vgg19__')),
+  vit:D.groups.filter(t=>t.startsWith('vit_tiny_patch16__')),
+  control:['normal','correct','mistakes','external','unseen_correct','unseen_wrong','noise_8','gaussian4','speckle','brightness','cal','cal17'],
+  storage:D.groups.filter(t=>t.startsWith('q8__')),
+  repeat:D.repeatGroups.filter(t=>!['cal','cal17','correct','mistakes','unseen_correct','unseen_wrong'].includes(t))
+};
+const number=(x,d=2)=>x===null||x===undefined||!Number.isFinite(x)?'—':x.toFixed(d);
+const pct=(x,d=2)=>number(x,d)+(Number.isFinite(x)?'%':'');
+const frac=(x,n)=>n?x+'/'+n:'—';
+const diff=x=>(x>0?'+':'')+number(x);
+const mean=values=>values.reduce((a,b)=>a+b,0)/values.length;
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const short=t=>D.labels[t.split('__').at(-1)];
+function full(t){
+  return (t.startsWith('vit_')?'ViT · ':t.startsWith('vgg')?'VGG · ':t.startsWith('q8')?'取整 · ':'')+short(t);
+}
+function fill(id,choices,start=primary){
+  const node=$(id);
+  for(const key of choices)node.add(new Option(names[key],key));
+  node.value=start;
+}
+function table(id,headers,rows){
+  const head='<thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead>';
+  $(id).innerHTML=head+'<tbody>'+rows.map(row=>'<tr class="'+(row.cls||'')+'">'+row.cells.map((v,i)=>'<td class="'+(row.styles?.[i]||'')+'">'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+}
+function value(m,t,rule,repeat=false){
+  const src=repeat?D.repeat[m]:D.main[m],i=(repeat?D.repeatGroups:D.groups).indexOf(t);
+  if(i<0||!(rule in src.rule))throw Error('缺少指定条件 '+[m,t,rule]);
+  const k=src.rule[rule][i+1], n=D.n[t],auc=src.auc[i];
+  return {n,k,rate:100*k/n,auc};
+}
+function average(m,tags,rule){
+  const values=tags.map(t=>value(m,t,rule));
+  return {rate:mean(values.map(x=>x.rate)),auc:mean(values.map(x=>x.auc))};
+}
+function entry(m,rule){
+  const attack=['direct','vgg','vit'].map(k=>average(m,group[k],rule));
+  const c=['normal','external','noise_8','gaussian4','speckle','brightness','mistakes'].map(t=>value(m,t,rule));
+  return {attack,c,thr:D.main[m].rule[rule][0]};
+}
+const diagnostic=['same_fp','same_fp1','guard','all5'];
+const ruleLabel=r=>$('rule').querySelector('option[value="'+r+'"]').textContent;
+const cut=v=>v!==0&&Math.abs(v)<0.001?v.toExponential(4):Number(v.toPrecision(6)).toString();
+function chart(m,ref,r){
+  const a=entry(m,r),b=entry(ref,r);
+  const values=[a,b].map(p=>[...p.attack.map(e=>e.rate),p.c[0].rate]);
+  $('plot').innerHTML=['直接八项检出','VGG19 迁移检出','ViT-Tiny 迁移检出','普通图误报'].map((s,i)=>{
+    const x=values[0][i],y=values[1][i];
+    return '<article><div class="title">'+s+'</div><div class="metric">'+number(x)+'<small>%</small></div>'+
+      '<div class="run" aria-hidden="true"><b style="width:'+x+'%"></b></div><div class="run muted" aria-hidden="true"><b style="width:'+y+'%"></b></div>'+
+      '<div class="ref"><span>参照 '+pct(y)+'</span><strong>'+diff(x-y)+' 点</strong></div></article>';
+  }).join('');
+  const post=diagnostic.includes(r);
+  const text=post?'<strong class="warning">事后对照，不能作为部署结果。</strong> 使用了留出图的分数来对齐误报。':
+    '<strong>'+ruleLabel(r)+'</strong>　阈值由独立普通图确定。目标误报率和留出图上的实际误报率可能不同。';
+  $('subtitle').innerHTML=text+' 计算时每个攻击条件等权。下方灰条表示参照，差值以百分点计。<br>当前方法 <strong>'+names[m]+'</strong> 的阈值为 '+cut(a.thr)+'，普通图报警 '+frac(a.c[0].k,a.c[0].n)+'，未见车 '+frac(a.c[1].k,a.c[1].n)+'，均匀噪声 '+frac(a.c[2].k,a.c[2].n)+'。';
+}
+let summaryCSV=[], detailCSV=[],tab='direct',round=1;
+function summary(m,ref,r){
+  const view=$('family').value;
+  const shown=unique([...families[view],m,ref]);
+  const labels=['方法','直接 AUROC','直接检出','VGG 检出','ViT 检出','普通误报','未见车','均匀噪声','高斯','乘性','亮度','自然错分'];
+  summaryCSV=[['阈值规则','读数代码','方法','分数阈值','直接 AUROC (%)','VGG19 AUROC (%)','ViT-Tiny AUROC (%)','直接检出 (%)','VGG19 检出 (%)','ViT-Tiny 检出 (%)','普通误报 (%)','未见车误报 (%)','均匀误报 (%)','高斯误报 (%)','乘性误报 (%)','亮度误报 (%)','自然错分报警数','自然错分总数']];
+  const rows=shown.map(key=>{
+    const a=entry(key,r),c=a.c,l=c[6];
+    const name='<button class="name" data-method="'+key+'" title="'+key+'" aria-pressed="'+(m===key)+'">'+esc(names[key])+'</button>';
+    const vals=[a.attack[0].auc,...a.attack.map(z=>z.rate),...c.slice(0,6).map(z=>z.rate)];
+    summaryCSV.push([ruleLabel(r),key,names[key],a.thr,...a.attack.map(z=>number(z.auc,6)),...vals.slice(1).map(z=>number(z,6)),l.k,l.n]);
+    const styles={};
+    c.slice(1,6).forEach((obs,i)=>{if(obs.rate>10) styles[6+i]='bad';});
+    return {cls:(m===key?'focus ':'')+(ref===key?'base-row':''),styles,cells:[name,...vals.map(x=>number(x)),frac(l.k,l.n)]};
+  });
+  table('summary',labels,rows);
+  $('size').textContent='显示 '+shown.length+' / '+all.length+' 个读数，含当前和参照';
+  $('selection').innerHTML='棕色数字表示未见车辆或模拟干扰的误报超过 10%。'+all.length+' 个读数包含同一网络的不同计分方法、重复对照和旧版。当前为 <code>'+m+'</code>，参照为 <code>'+ref+'</code>。 <a href="#by-attack">查看逐项结果 ↓</a>';
+}
+function setPair(m,ref,r){
+  $('pairname').textContent='当前　'+names[m]+'　 /　参照　'+names[ref]+'　 ·　'+ruleLabel(r);
+}
+function detail(m,ref,r){
+  const tags=group[tab],control=tab==='control',again=tab==='repeat',storage=tab==='storage';
+  const fallback=again&&!(r in D.repeat[m].rule);
+  const rr=storage||fallback?'fixed':r;
+  $('aucBlock').hidden=control||again||storage;
+  const neg=$('aucBasis').value==='wrong';
+  const aucLabel=neg?'自然错分 10 张':'全部普通 472 张';
+  const aucOf=(k,t)=>neg?D.main[k].wrong[D.groups.indexOf(t)]:value(k,t,r).auc;
+  setPair(m,ref,rr);
+  const desc=ruleLabel(rr);
+  const panelName=$('tabs').querySelector('[data-group="'+tab+'"]').textContent;
+  const csvStart=['分组','阈值标准','条件','当前方法','参照方法'];
+  const prefix=t=>[panelName,desc,full(t),names[m],names[ref]];
+  let headers=[],rows=[],note='';
+  if(storage){
+    headers=['取整条件','取整前误判','取整仍错','当前 · 原值','当前 · 取整','参照 · 原值','参照 · 取整'];
+    detailCSV=[[...csvStart,...headers.slice(1)]];
+    for(const t of tags){
+      const [before,x,y]=D.storage[m][t],[,a,b]=D.storage[ref][t],n=D.n[t];
+      detailCSV.push([...prefix(t),before,n,x,y,a,b]);
+      rows.push({cells:[short(t),before,n,...[x,y,a,b].map(h=>frac(h,n))]});
+    }
+    note='这组单独使用 15° 主阈值，表中各列只比较取整后仍判错的同一批图。DeepFool 有 170 张取整后不再符合条件，分母从 287 变成 117。只看取整后的检出率容易高估改善。';
+  }else if(again){
+    headers=['条件','张数','当前 · 第一次','当前 · 第二次','差值 / 点','参照 · 第一次','参照 · 第二次','差值 / 点'];
+    detailCSV=[[...csvStart,'张数','当前第一次报警','当前第二次报警','当前差值 (点)','参照第一次报警','参照第二次报警','参照差值 (点)']];
+    for(const t of tags){
+      const cells=[full(t),D.n[t]], out=[...prefix(t),D.n[t]];
+      for (const k of [m,ref]){
+        const a=value(k,t,rr),b=value(k,t,rr,true);
+        cells.push(frac(a.k,a.n),frac(b.k,b.n),diff(b.rate-a.rate));
+        out.push(a.k,b.k,number(b.rate-a.rate,6));
+      }
+      detailCSV.push(out);rows.push({cells});
+    }
+    note=(fallback?'重复组缺少完整的普通干扰对照，这里切回 15° 主阈值。':'')+'第二次独立训练只复查表中八项，每次训练各自按同一规则校准。前三行是普通误报，其余为成功误判检出。原版等引用的历史读数会在两次比较中复用。';
+  }else{
+    headers=['条件','张数','当前报警',control?'当前误报率':'当前检出率','参照报警',control?'参照误报率':'参照检出率','差值 / 点'];
+    if(!control)headers.push(neg?'当前 对错分 AUROC':'当前 AUROC',neg?'参照 对错分 AUROC':'参照 AUROC');
+    detailCSV=[[...csvStart,...headers.slice(1),'当前阈值','参照阈值','AUROC 对照组']];
+    for(const t of tags){
+      const x=value(m,t,r),y=value(ref,t,r),v=x.rate-y.rate;
+      const cells=[short(t),x.n,x.k,pct(x.rate),y.k,pct(y.rate),diff(v)];
+      const out=[x.n,x.k,number(x.rate,6),y.k,number(y.rate,6),number(v,6)];
+      if(!control){const ax=aucOf(m,t),ay=aucOf(ref,t);cells.push(pct(ax),pct(ay));out.push(number(ax,6),number(ay,6));}
+      rows.push({cells,styles:{3:'emph',6:v===0?'':(control?v<0:v>0)?'pos':'neg'}});
+      detailCSV.push([...prefix(t),...out,D.main[m].rule[r][0],D.main[ref].rule[r][0],control?'':aucLabel]);
+    }
+    if(!control){
+      const a=average(m,tags,r),b=average(ref,tags,r);
+      a.auc=mean(tags.map(t=>aucOf(m,t)));b.auc=mean(tags.map(t=>aucOf(ref,t)));
+      rows.push({cls:'tf',cells:['条件等权平均','—','—',pct(a.rate),'—',pct(b.rate),diff(a.rate-b.rate),pct(a.auc),pct(b.auc)]});
+      note='只计原图分类正确、攻击后 ResNet18 被误导的样本。'+(neg?'这里的 AUROC 只对 10 张自然错分图计算，样本数很小。':'AUROC 用同一组 472 张普通图作负例。')+'当前方法在这组条件下的检出为 '+pct(a.rate)+'，参照为 '+pct(b.rate)+'。';
+      if(tab!=='direct')note+=' 只评估已经迁移成功的样本，部分条件分母很小。';
+    }else{
+      note='分母是各组实际张数。自然错分、分类正确两行分别属于上方的普通或未见车总数。两组校准图只用于核对阈值，不参与留出误报计算。';
+    }
+    if(diagnostic.includes(r))note+=' 当前阈值用留出样本事后确定，仅供方法之间比较。';
+  }
+  table('detail',headers,rows);$('detailNote').textContent=note;
+}
+function evidence(){
+  const m=$('evidenceMethod').value,diag=t=>D.diagnosis.find(x=>x.method===m && x.group===t);
+  const rows=group.direct.map(t=>{
+    const a=D.matched.find(x=>x.method===m && x.group===t),u=diag(t);
+    return {cells:[short(t),a.n,a.clean,a.noise,a.adv,frac(u.hit_wrong,u.wrong),frac(a.above,a.n)],styles:{4:'emph'}};
+  });
+  table('pairs',['直接条件','张数','原图报警','随机报警','攻击报警','仍错时检出','分数更高'],rows);
+  const p=diag('pgd_8_255'),c=diag('cw'),d=diag('deepfool');
+  $('noRepair').textContent='采用“'+names[m]+'”时，PGD 8/255 有 '+p.same+' 张图在反射后依然错成原来那一类，其中 '+p.hit_same+' 张被检出。CW 反射后仍判错的图中，检出 '+frac(c.hit_wrong,c.wrong)+'，DeepFool 为 '+frac(d.hit_wrong,d.wrong)+'。';
+}
+function physics(){
+  const rows=['noise_8','gaussian4','speckle','brightness',...group.direct,...group.vgg,...group.vit].map(t=>{
+    const x=D.physics.find(v=>v.group===t);
+    return {cells:[full(t),number(x.pixel_rms,3),pct(100*x.in_axis),number(x.margin,3),number(x.motion_rms,5),number(x.response,5),number(x.relative,2)+' 倍',number(x.toward_clean,3)]};
+  });
+  table('physics',['条件','扰动均方根','可变能量','分类分差','反射改动','深层响应','响应倍数','朝向普通图'],rows);
+}
+function errors(){
+  const m=$('wrongMethod').value,ref=$('negatives').value;
+  const records=D.errors.filter(x=>x.method===m && x.reference===ref);
+  const rows=records.map(a=>{
+    const auc=value(m,a.group,'fixed').auc;
+    return {cells:[full(a.group),pct(auc),pct(100*a.mean_auc),frac(a.covered,a.n),a.conditional===null?'—':pct(100*a.conditional),frac(a.used,a.natural)]};
+  });
+  const n=records[0];
+  table('errors',['条件','对普通图 AUROC','对全体错分 AUROC','匹配覆盖','匹配胜率','用到的错分图'],rows);
+  $('wrongNote').textContent='固定 15° 主阈值下，“'+names[m]+'”在这组自然错分图中报警 '+frac(n.false_alarms,n.natural)+'。'+
+    (ref==='external'?'本组错分图来自未见车辆，换成普通留出图可以查看同一测试分布上的情况。':'这组只有 10 张自然错分图。部分条件只有一两张可匹配的对照，不能据此判断泛化。');
+}
+function sensitivity(){
+  const m=$('uncMethod').value;
+  const labels={direct8:'直接八项检出',vgg19:'VGG19 迁移检出',vit_tiny_patch16:'ViT-Tiny 迁移检出',normal:'普通图误报',external:'未见车辆误报',noise_8:'均匀噪声误报'};
+  const rows=Object.keys(labels).map(g=>{
+    const cells=[labels[g]];
+    for(const r of ['fixed','source']){
+      const q=D.unc.find(x=>x.method===m&&x.rule===r&&x.group===g);
+      cells.push(pct(100*q.point),pct(100*q.lo)+' – '+pct(100*q.hi));
+    }
+    return {cells,styles:{1:'emph'}};
+  });
+  table('uncertainty',['指标','15° 主校准','重抽范围','17° 备用校准','重抽范围'],rows);
+}
+function centre(){
+  const m=$('centreMethod').value,r=$('centreRule').value;
+  const labels={direct8:'直接八项检出',vgg19:'VGG19 迁移检出',vit_tiny_patch16:'ViT-Tiny 迁移检出',normal:'普通图误报',external:'未见车辆误报',noise_8:'均匀噪声误报'};
+  const rows=Object.keys(labels).map(g=>{
+    const a=D.centre.find(q=>q.method===m&&q.rule===r&&q.group===g);
+    return {cells:[labels[g],pct(a.reflection*100),pct(a.centre*100),diff(a.advantage*100),diff(a.lo*100)+' 至 '+diff(a.hi*100)],styles:{1:'emph'}};
+  });
+  table('centreTable',['指标','反射','直接回填','差值 / 点','差值的 95% 范围 / 点'],rows);
+}
+function mixed(){
+  const key=$('mixedMethod').value;
+  const rows=[];
+  for(const r of ['fixed','source','strict','source_strict']){
+    for(const s of ['', 'mixed_']){
+      const x=entry(key,s+r);
+      rows.push({cells:[ruleLabel(r),s?'混合':'原样',cut(x.thr),...x.attack.map(a=>pct(a.rate)),...x.c.slice(0,3).map(a=>pct(a.rate))]});
+    }
+  }
+  table('mixed',['校准','观测','阈值','直接检出','VGG 检出','ViT 检出','普通误报','未见车误报','均匀噪声误报'],rows);
+}
+function alarms(){
+  const m=$('alarmMethod').value,t=$('alarmGroup').value;
+  const a=D.alarms.filter(z=>z.method===m&&z.group===t),change=t!=='normal'&&t!=='external';
+  const rows=a.map(z=>{
+    const cells=[esc(z.name),frac(z.alarms,z.n),pct(z.alarms*100/z.n),frac(z.hit_mistakes,z.mistakes),frac(z.alarms-z.hit_mistakes,z.n-z.mistakes),frac(z.scenes_hit,z.n_scenes)];
+    if(change)cells.push(z.new_alarm,z.lost_alarm);
+    return {cells,cls:z.subset==='all'?'tf':''};
+  });
+  const head=['真实车型','误报 / 张数','误报率','错分时报警','判对时报警','报警场景'];
+  if(change)head.push('新增','消失');
+  table('alarms',head,rows);
+  const v=a.find(z=>z.subset==='all');
+  $('alarmNote').textContent=names[m]+'在'+short(t)+'中，一共误报 '+v.alarms+' 张，分布在 '+v.scenes_hit+' 个父场景中。'+(change?'与原图比较，新增 '+v.new_alarm+' 张报警，另有 '+v.lost_alarm+' 张原本报警的图没有再报。':'')+'“错分”和“判对”均使用干预前的分类结果。';
+}
+function checks(){
+  const v=D.checks;
+  $('checks').textContent='独立核对 '+v.n.toLocaleString('zh-CN')+' 组报警计数和 '+v.au.toLocaleString('zh-CN')+' 个 AUROC。两次训练共 37 个评测条件，每组抽 4 张，共 '+v.images+' 张次，先按原批次和重排批次复核 173 个读数，再单张复核回填与端点差异的 12 个读数。另用单图接口运行 '+v.individual+' 次。主阈值下的报警与归档一致，浮点读数有微小差别。';
+  const t=D.time;
+  $('latency').textContent='RTX 3050 Laptop 上预热 16 张后，用 '+t.classifier.n+' 张普通开发图轮换运行顺序。单张分类中位 '+number(t.classifier.median)+' ms，图像反射检测 '+number(t.mirror.median)+' ms，十类得分与响应联合 '+number(t[primary].median)+' ms，后者的第 90 百分位为 '+number(t[primary].p90)+' ms。含输入检查、复制、分类和同步取回结果，模型加载、文件解码和温控等待另计。';
+}
+function render(){
+  const m=$('focus').value,ref=$('reference').value,r=$('rule').value;
+  chart(m,ref,r);summary(m,ref,r);detail(m,ref,r);
+}
+function download(arr,title){
+  const content=arr.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\ufeff',content,'\r\n'],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='MSTAR_第六种_'+title+'.csv';document.body.append(a);
+  a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function swap(){
+  const current=$('focus').value;
+  $('focus').value=$('reference').value;
+  $('reference').value=current;
+  render();
+}
+function step(){
+  round++;
+  const values=[[60,80,90,70],[80,60,70,90]];
+  for(const [i,id] of ['before','after'].entries()){
+    values[(round-1+i)%2].forEach((v,j)=>{$(id).children[j].textContent=v;});
+  }
+  $('round').textContent='已反射 '+round+' 次'+(round%2===0?'，回到原值':'');
+}
+fill('focus',priority);
+fill('reference',priority,'invariant');
+fill('evidenceMethod',[primary,'mirror','sensor','sensor_class_joint','rank']);
+fill('wrongMethod',unique([primary,...D.errors.map(x=>x.method)]));
+fill('uncMethod',unique([primary,...D.unc.map(x=>x.method)]));
+fill('alarmMethod',unique(D.alarms.map(a=>a.method)));
+$('alarmMethod').addEventListener('change',alarms);
+$('alarmGroup').addEventListener('change',alarms);
+fill('centreMethod',unique(D.centre.map(x=>x.method)),'sensor');
+$('centreMethod').addEventListener('change',centre);
+$('centreRule').addEventListener('change',centre);
+fill('mixedMethod',all.filter(k=>D.main[k].rule.mixed_fixed),'sensor_repeated');
+$('mixedMethod').addEventListener('change',mixed);
+$('aucBasis').addEventListener('change',()=>detail($('focus').value,$('reference').value,$('rule').value));
+for (const id of ['focus','reference','rule','family'])$(id).addEventListener('change',render);
+$('swap').addEventListener('click',swap);
+$('again').addEventListener('click',step);
+$('summary').addEventListener('click',e=>{
+  const node=e.target.closest('button[data-method]');if(!node)return;
+  $('focus').value=node.dataset.method;
+  const pos=$('summary').parentElement.scrollTop;
+  render();
+  $('summary').parentElement.scrollTop=pos;
+  $('summary').querySelector('.focus button').focus({preventScroll:true});
+});
+$('tabs').addEventListener('click',e=>{
+  const node=e.target.closest('[data-group]');if(!node)return;
+  tab=node.dataset.group;
+  for(const button of $('tabs').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===node));
+  detail($('focus').value,$('reference').value,$('rule').value);
+  $('detail').parentElement.scrollTo(0,0);
+});
+$('exportAll').addEventListener('click',()=>download(summaryCSV,'对比_'+$('family').value+'_'+$('rule').value));
+$('exportDetail').addEventListener('click',()=>download(detailCSV,'逐项_'+tab+'_'+$('focus').value));
+$('evidenceMethod').addEventListener('change',evidence);
+$('negatives').addEventListener('change',errors);
+$('wrongMethod').addEventListener('change',errors);
+$('uncMethod').addEventListener('change',sensitivity);
+for(const box of document.querySelectorAll('.scroll')){
+  box.tabIndex=0;box.setAttribute('role','region');
+  box.setAttribute('aria-label',box.firstElementChild.getAttribute('aria-label'));
+}
+render();evidence();physics();errors();sensitivity();centre();mixed();alarms();checks();
+</script>
+</body>
+</html>
