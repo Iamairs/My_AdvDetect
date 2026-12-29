@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<title>六种主动干预的检测表现 · MSTAR 对抗检测实验 071</title>
+<style><!--@STYLE--></style>
+</head>
+<body id="top">
+<a href="#results" class="skip">跳到检测结果</a>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17.5 11h.5"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8 8 0 1 1 .7 6"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+ <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5m-10 0h10v10"/></symbol>
+</svg>
+<header class="sitehead">
+ <div class="wrap bar">
+  <a href="#top" class="brand" aria-label="回到页首">
+   <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+    <rect x="1" y="1" width="38" height="38" rx="10" fill="#0b413c"/>
+    <g fill="none" stroke="#ccf2e3" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+     <path d="M9 15V9h6M25 9h6v6M31 25v6h-6M15 31H9v-6"/>
+     <path d="M9 21h5l3-6 5 11 3-6h6" stroke="#8be2be" stroke-width="2.2"/>
+    </g>
+   </svg>
+   <span>MSTAR</span><span class="brandnote">检测研究</span>
+  </a>
+  <nav aria-label="本页章节">
+   <a href="#results" aria-current="location">逐攻击结果</a><a href="#md">马氏距离</a><a href="#resampling">条件重采样</a><a href="#example">同图实测</a><a href="#checks">误报与复核</a>
+  </nav>
+  <button class="flat printBtn" id="printBtn"><svg class="icon"><use href="#print"/></svg>打印 / PDF</button>
+ </div>
+</header>
+<main class="wrap">
+ <section class="mast" aria-labelledby="headline">
+  <div class="intro">
+   <div class="eyebrow"><i></i>预实验 071 <em> / </em> 线性幅度图 <em> / </em> 目标 ResNet18</div>
+   <h1 id="headline">六种主动干预的检测表现</h1>
+   <p>六种干预中，条件重采样的直接攻击检出率最高，八项平均为 92.45%，与预测类马氏距离（MD）的 92.16% 接近。换成迁移攻击，两者的差距明显拉大。</p>
+   <div class="meta"><span><b>472</b> 张普通图</span><span><b>3,374</b> 次直接误判</span><span><b>1,306</b> 次迁移误判</span></div>
+  </div>
+  <figure class="overview">
+   <figcaption><b>换攻击来源后，检出率怎样变化？</b><span>六项等权</span></figcaption>
+   <div class="legends"><span>攻击来源</span><span class="aMark">条件重采样</span><span class="bMark">预测类 MD</span></div>
+   <div id="overviewBars"></div>
+   <small>仅比较共同的六项，去掉 CW 和 DeepFool。目标误报率 5%。</small>
+  </figure>
+ </section>
+ <noscript>请启用浏览器内置的 JavaScript 以使用结果表。网页可在离线状态下运行。</noscript>
+ <section class="panel results" id="results" aria-labelledby="resultTitle">
+  <div class="paneltop">
+   <h2 id="resultTitle">逐攻击结果</h2>
+   <div class="sources" id="sources" role="group" aria-label="选择攻击来源">
+    <button data-source="direct" aria-pressed="true">直接攻击</button>
+    <button data-source="vgg19" aria-pressed="false">VGG19 迁移</button>
+    <button data-source="vit_tiny_patch16" aria-pressed="false">ViT-Tiny 迁移</button>
+    <button data-source="q8" aria-pressed="false">8 位取整</button>
+   </div>
+   <button type="button" class="export" id="saveView"><svg class="icon"><use href="#download"/></svg>导出当前表</button>
+  </div>
+  <div class="toolbar">
+   <div class="seg" id="metrics" role="group" aria-label="检测指标">
+    <button data-metric="rate" aria-pressed="true">检出率</button><button data-metric="auc" aria-pressed="false">AUROC</button><button data-metric="hits" aria-pressed="false">检出数</button>
+   </div>
+   <label class="selectbox moremetric"><span class="sr">经验 ROC 指标</span><select id="roc"><option value="">更多指标</option><option value="equal">TPR @ 5% FPR</option><option value="empirical1">TPR @ 1% FPR</option><option value="fpr95">FPR @ 95% TPR</option></select></label>
+   <div class="toolspacer"></div>
+   <label class="selectbox"><span class="sr">校准方式</span><select id="rule"><option value="k">目标误报 5%</option><option value="k1">目标误报 1%</option><option value="source">17° 校准 · 5%</option></select></label>
+   <label class="selectbox"><span class="sr">展示哪些方法</span><select id="scope"><option value="7">六种干预 + MD</option><option value="11">六种干预 + 五个基线</option><option value="32">全部 32 种分数</option></select></label>
+  </div>
+  <div class="narrowview">
+   <label class="selectbox"><span>查看</span><select id="chooseAttack" aria-label="手机上选择攻击条件"></select></label>
+  </div>
+  <div id="printFilter" class="printonly"></div>
+  <div id="heat" class="tableframe" tabindex="0" aria-label="逐项指标表，可点击列标题排序"></div>
+  <div id="smallMatrix"></div>
+  <div class="notes">
+   <span id="tableHint" aria-live="polite"></span>
+   <span class="scale" id="scale"><span>低</span><i></i><span>高</span></span>
+  </div>
+  <div id="liveSummary"></div>
+  <details class="reading">
+   <summary>样本怎样筛选？这些指标有什么区别？</summary>
+   <div class="definition">
+    <p><b>统计分母</b>　普通侧始终用 472 张留出图，含 10 张自然错分。每列只统计底图原本分对、攻击后被 ResNet18 分错且有成功记录的样本。迁移组还要求在来源模型上攻击成功。列标题下方是实际分母，同一张图可进入多列。</p>
+    <p><b>检出率与误报率</b>　对每种方法独立定一次阈值，再固定它评价各项。检出率是成功误判中报警的比例，误报率是普通图中报警的比例。表中平均值先算各列比例再等权平均。切到“检出数”时，合计直接累加次数。</p>
+    <p><b>AUROC</b>　随机取一张成功攻击图和一张普通图，前者分数更高的概率，同分计一半。50% 接近随机排序。它不指定阈值，可能与实际检出率相差很大。</p>
+    <p><b>经验 ROC</b>　TPR @ 5% 或 1% FPR 分别允许本批 472 张普通图最多误报 23 或 4 张。FPR @ 95% TPR 在每种攻击下单独找出至少检出 95% 时的最小误报率，越低越好。它们用于事后比较，不能当成预先定好的部署阈值。</p>
+    <p><b>攻击范围</b>　AA 指 AutoAttack。4/255 和 8/255 均按 [0,1] 输入尺度给出。CW、DeepFool 使用项目已有的单独样本集。直接攻击共八项，两个迁移来源各有六项。跨来源比平均值时，请用页首相同六项的结果。8 位取整是附加检查，只含取整后仍使目标分错的三个直接攻击组。</p>
+    <p><b>校准方式</b>　默认在 324 张 15° 普通图上定阈值。切换到 17° 校准会改用另外 409 张 17° 普通图定阈值，在原来的 15° 留出图上评价。点击表内数值可查具体阈值、计数与对照。</p>
+   </div>
+  </details>
+ </section>
+ <div class="keyfinding">
+  <p><b>直接攻击的八项平均值很接近。</b>默认阈值下，条件重采样和预测类 MD 的实测误报分别是 24 和 20 张。若都限制为 23 张误报，检出率分别为 92.41% 和 92.53%。八项平均 AUROC 分别为 97.86% 和 98.16%。</p>
+  <p><b>CW 和 DeepFool 更能看出区别。</b>条件重采样对两者的检出率只有 72.83% 和 71.43%。预测类 MD 在 CW 上检出 79.77%，到 DeepFool 上降为 67.94%。</p>
+ </div>
+ <article id="md" class="chapter">
+  <div class="cap">对照基线 <span></span> 预测类 MD</div>
+  <h2>这里的马氏距离，和经典 MD 差在哪？</h2>
+  <p class="lead">本轮是经典 MD 方法的简化版。取<b>到分类器预测类别中心的距离平方</b>，只使用一个特征层。Lee 等人的基础分数会比较所有类别，选最近的中心。这里没有做原论文的多层融合和输入预处理。</p>
+  <div class="duo mdgrid">
+   <div class="prose">
+    <h3>为什么要考虑协方差</h3>
+    <p>正常的同类图像在某些特征方向上变化很大，在另一些方向上很集中。相同大小的偏移，落在平时几乎不变的方向上更可疑。马氏距离把这种差别和特征之间的相关性都算了进去。</p>
+    <h3>本轮怎样从一张图得到分数</h3>
+    <p>用 512 张带车型标签的 17° 正常图拟合。取 ResNet18 最后一个残差块相加后、最后一次 ReLU 之前的特征，保留负值。每个通道对 4 × 4 个位置求平均，得到 512 个数。</p>
+    <p>用拟合图的均值和标准差把每个通道标准化，按真实标签求十个类中心。每张图减去自己的类中心，汇集这些差值估计所有类别共享的类内协方差。</p>
+    <p>测试时只前向一次。模型预测为哪种车，就计算到那种车的中心有多远。默认阈值为 <b>92.6805</b>，分数严格超过它时报警。阈值来自独立的普通校准图，测试时不需要真实标签。</p>
+   </div>
+   <aside class="box mdcard" aria-labelledby="mdDemoTitle">
+    <div class="label">一张自然错分的普通图</div>
+    <h3 id="mdDemoTitle">真实类别 2S1，模型判成 BTR60</h3>
+    <div class="seg" id="mdToggle" role="group" aria-label="比较类别中心的选择">
+     <button data-center="pred" aria-pressed="true">采用预测类</button><button data-center="near" aria-pressed="false">采用最近类</button>
+    </div>
+    <div id="mdDemo" aria-live="polite"></div>
+    <p class="fine">472 张普通图中，有 3 张的预测类与最近中心不同。这里取三张中编号最小的一张。切换只演示选中心对数值的影响，没有为最近中心另校准阈值。</p>
+   </aside>
+  </div>
+  <details class="fold">
+   <summary>计算细节与原论文做法</summary>
+   <div class="foldbody">
+    <div class="formula">分数 = (z − μ<sub>预测类</sub>)ᵀ (Σ + 0.1 I)⁻¹ (z − μ<sub>预测类</sub>)</div>
+    <p>z 是标准化特征。Σ 由类内残差的外积之和除以 512 − 10 得到。残差矩阵的秩最多为 502，小于 512 维，因此在对角线上加 0.1 后再求逆。距离没有开方，排序与开方相同，阈值的数值不同。</p>
+    <p>Lee 等人把最小距离平方取负作为正常置信度，越大越正常。原论文的对抗检测实验还进行了输入预处理，用逻辑回归组合多层分数。本次取正的距离平方，分数越大越异常。页面中的 MD 均指这个项目版本。</p>
+    <a class="annotation" href="https://papers.nips.cc/paper_files/paper/2018/file/abdeb6f575ac5c6676b747bca8d09cc2-Paper.pdf" target="_blank" rel="noopener">Lee 等，NeurIPS 2018 · A Simple Unified Framework for Detecting Out-of-Distribution Samples and Adversarial Attacks <svg class="icon"><use href="#external"/></svg></a>
+   </div>
+  </details>
+  <div class="comparison" id="compare">
+   <div class="subheading">
+    <h3>同一种攻击换了来源，两种方法各漏掉多少？</h3>
+    <div class="seg" role="group" aria-label="跨来源比较指标" id="crossMode">
+     <button data-cross="miss" aria-pressed="true">漏检数</button>
+     <button data-cross="rate" aria-pressed="false">检出率</button>
+     <button data-cross="auc" aria-pressed="false">AUROC</button>
+    </div>
+   </div>
+   <p class="fine" id="crossNote" aria-live="polite"></p>
+   <div class="scrollbox bigCross" tabindex="0" aria-label="三种攻击来源下条件重采样与预测类 MD 的比较"><table class="simple" id="crossTable"></table></div>
+   <div id="crossNarrow">
+    <div class="smallLegend"><span class="aMark">上排 · 条件重采样</span><span class="bMark">下排 · 预测类 MD</span></div>
+    <table class="simple" id="crossMobile" aria-label="两种方法在三个攻击来源上的对比"></table>
+   </div>
+   <p class="explain">以 PGD 4/255 为例，条件重采样在 462 张直接攻击图上没有漏检。换成 VGG19 和 ViT-Tiny 的迁移图，它分别漏掉 54/57 和 27/28。预测类 MD 在这两组分别漏掉 16 张和 7 张。</p>
+  </div>
+ </article>
+ <article id="resampling" class="chapter">
+  <div class="cap">主动干预 <span></span> 条件重采样</div>
+  <h2>条件重采样怎样工作？</h2>
+  <p class="lead">“条件”指小块内每行、每列的灰度和，以及周围可见的像素。给定这些信息，网络从正常图中学习块内四个像素可能怎样取值。检测时重新抽八次，比较待测图与这八份候选的深层特征。</p>
+  <div class="duo samplerIntro">
+   <div class="prose">
+    <h3><span class="step">1</span>给局部细节留下一个自由度</h3>
+    <p>一张 128 × 128 的单通道幅度图可以切成 4,096 个不重叠的 2 × 2 小块。像棋盘的黑白格一样，本轮只在 2,048 个选中位置采样。另一半原样保留，提供上下文。</p>
+    <p>一个小块内，左上和右下同时加一份，右上和左下同时减一份。不管这一份是多少，行和、列和、总亮度都不变。还要保证四个数都不越过灰度边界。</p>
+    <p>例子中，左上角最多能减 12，右下角最多能减 14，所以负向最多走 12。正向由另两个像素中的较小值 6 限制。值为 +2 时，左上从 12 变成 14，右下从 14 变成 16。保留的是数字图像上的约束，不能据此认为保留了物理成像投影。</p>
+   </div>
+   <aside class="box pixelbox">
+    <div class="boxhead"><span class="label">可操作的 2 × 2 灰度例子</span><button class="reset" id="pixelReset"><svg class="icon"><use href="#reset"/></svg>恢复示例</button></div>
+    <div class="blockpair">
+     <div><div class="blocktitle">原小块</div><div class="pixels" aria-label="原始像素与行列和">
+       <span>12</span><span>8</span><b>20</b><span>6</span><span>14</span><b>20</b><b>18</b><b>22</b><i></i>
+     </div></div>
+     <svg class="icon to"><use href="#arrow"/></svg>
+     <div><div class="blocktitle">改变后</div><div class="pixels moved" id="pixelGrid" aria-label="调整后像素与行列和" aria-live="polite"></div></div>
+    </div>
+    <div class="slidehead"><label for="shift">改变对角线上的灰度</label><output id="displacement" for="shift">+2</output></div>
+    <input id="shift" type="range" min="-12" max="6" step="1" value="2">
+    <div class="ends"><span>−12</span><span>+6</span></div>
+    <p class="fine">拖动滑块。右侧和下方的绿色数字是行和与列和。这里用 8 位整数演示，网络输入按 [0,1] 计。</p>
+   </aside>
+  </div>
+  <div class="road">
+   <div>
+    <h3><span class="step">2</span>藏起实际排列</h3>
+    <p>计算每个选中块的可行区间，把像素移到区间中点。例子的可行范围是 −12 到 +6。中点对应 −3，四个像素变成 9、11、9、11。凡是具有同样行列和的块，都会得到同一个中点。网络能看到约束和邻域，不能直接抄原来的答案。</p>
+   </div>
+   <div>
+    <h3><span class="step">3</span>只用正常图训练</h3>
+    <p>用 512 张普通图训练一个 24,033 参数的卷积网络。每个区间取 33 个等距候选点，网络输出各点的概率。训练目标是原始排列在区间中的位置。例子中原排列在区间的 12/18 处，换成从 0 开始的编号就是 21⅓。训练时给第 21 号点分配 2/3 权重，给第 22 号点分配 1/3，用交叉熵学习。无法改变的块跳过。</p>
+   </div>
+   <div>
+    <h3><span class="step">4</span>生成八份候选图</h3>
+    <p>对一张待测图只预测一次概率分布，然后逐块按概率抽样，组合成八张完整图。每份都保留未选中的小块。抽中的点还会对齐到可用的灰度级。例子中有 19 种整数取值，33 个候选点有些会重合。</p>
+   </div>
+  </div>
+  <details class="fold" id="drawReplay">
+   <summary>实测演示 · 33 个概率怎样变成八次抽样？</summary>
+   <div class="foldbody">
+    <p>取下方 2S1 案例中的普通图，查看靠近中心、行列编号均为 32 的小块（从 0 开始编号）。这个块的可行区间宽 46 个灰度级。把左端记为 0，右端记为 46，实际输入在位置 25。下面展示原网络的输出，以及这同一块在八份候选图中的取值。</p>
+    <div class="drawLayout">
+     <div class="distribution">
+      <div class="distHead"><b>网络给每个候选点的概率</b><span id="selectedProb"></span></div>
+      <div class="bars" id="probBars" role="img" aria-label="33 个候选点的条件概率，橙色为抽中的点"></div>
+      <div class="ticks" aria-hidden="true"><span>0</span><span>8</span><span>16</span><span>24</span><span>32</span></div>
+      <div class="fine">横轴是候选点编号。最高的柱子是 13 号，概率为 11.66%。</div>
+     </div>
+     <div>
+      <div class="label">查看第几次抽样</div>
+      <div id="drawButtons" class="seg" role="group" aria-label="选择八次实际抽样中的一次"></div>
+      <div id="drawStep" aria-live="polite"></div>
+     </div>
+    </div>
+    <p class="fine">八次使用的随机数提前固定。本例只展示一个块，每份候选图还同时处理其他选中块。所有块重新拼回图像后，才送入分类器。</p>
+   </div>
+  </details>
+  <details class="fold">
+   <summary>具体网络结构、八个输入通道与训练参数</summary>
+   <div class="foldbody">
+    <div class="networkline" aria-label="条件网络结构">
+     <span>8 × 64 × 64<small>局部上下文</small></span><i>→</i><span>3 × 3 卷积<small>32 通道</small></span><i>→</i><span>两个残差块<small>保持分辨率</small></span><i>→</i><span>1 × 1 卷积<small>33 通道</small></span><i>→</i><span>Softmax<small>每块的条件概率</small></span>
+    </div>
+    <p>先把每个 2 × 2 小块的四个灰度值移到通道维度，选中块使用中点图。按周围 3 × 3 个小块的统计量计算局部均值和标准差，标准差另加 1/255。八个输入通道由四个局部标准化灰度、局部均值 ×4、标准差 ×10、选中位置的区间宽度 ×5 和位置掩码组成。</p>
+    <p>每个残差块依次用 SiLU、3 × 3 卷积、SiLU、1 × 1 卷积，再加回输入。输出头用 SiLU 和 1 × 1 卷积。整个网络有 24,033 个参数。拟合图都来自 17°。训练时随机选择两种棋盘位置之一，每批 16 张，AdamW 更新 600 步，学习率从 0.002 余弦降至 0.00008。没有用攻击图训练、选权重或校准。</p>
+    <p>推理时选中行列索引之和为偶数的块。固定伪随机数表，在每个小块的累计概率中查找八次抽取的位置。若可行区间宽度为 w，将 w × 255 取最近整数且至少取 1，作为局部量化间隔数。对同一张图重复检测可复用相同抽样。网络逐块预测条件分布，未显式拟合所有隐藏块的联合分布。</p>
+   </div>
+  </details>
+  <div class="duo scoreExplain">
+   <div class="prose">
+    <h3><span class="step">5</span>看原特征偏离了多少</h3>
+    <p>将待测图和八份候选图分别送入同一个冻结的 ResNet18。取最后一个残差块 <b>ReLU 之后</b>的输出并做全局平均，每张图得到 512 维特征。共用九个分类器输入，可以合批计算。</p>
+    <p>先求八份候选特征的均值，再算待测特征到这个均值的均方距离 D。八份候选自身也会散开，用逐通道样本方差的平均值 V 表示这份自然波动。D 除以经 1.125 倍修正的 V，再取自然对数，得到检测分数。</p>
+   </div>
+   <div class="prose">
+    <h3><span class="step">6</span>用普通图确定报警线</h3>
+    <p>324 张独立正常图各算一次分数，按升序取第 309 个值。目标误报率设为 5% 时，条件重采样的阈值为 <b>1.21045</b>，严格超过才报警。换成目标 1% 时取第 322 个值，阈值为 <b>1.67313</b>。</p>
+    <p>换成直观的倍数，默认阈值要求 D 超过校正后波动的约 3.355 倍。八份样本可以全都维持原来的预测类别。报警只取决于特征偏移相对自身波动有多大，不需要知道真实类别，也不要求哪张候选图恰好恢复出干净图。</p>
+   </div>
+  </div>
+  <details class="fold">
+   <summary>检测分数怎样计算？为什么乘 1.125？</summary>
+   <div class="foldbody">
+    <div class="formula">分数 = ln(D + 10⁻⁸) − ln(1.125 × V + 10⁻⁸)</div>
+    <p>D 对 512 个通道的平方差取平均。V 先对每一维的八个采样值按分母 7 求样本方差，再对 512 维平均。若原输入和八份样本在给定条件下独立同分布，原输入的方差占一份，八份均值还有 1/8 份，合在一起是 1.125。极小常数用于避免对零取对数。</p>
+    <p>这是理想模型下的修正。假如九份特征完全可交换且没有并列，原图到九份共同均值最远的比例应接近 1/9。实测为 76/472（16.10%），高于理论值 11.11%。实际报警依赖独立校准，不能把这个分数直接解释为异常概率。</p>
+   </div>
+  </details>
+ </article>
+ <article class="chapter" id="example">
+  <div class="cap">实测样本 <span></span> PGD 4/255 <span></span> 目标误报 5%</div>
+  <h2>同一张 2S1 底图，四种输入的分数</h2>
+  <p class="lead">有 11 张底图在三种攻击来源下都使 ResNet18 判错。这里按样本编号取第一张，展示它的四个实际版本。每个版本单独检测，底图只用于事后对照。</p>
+  <div class="examplebox panel">
+   <div id="sampleTabs" class="sources caseTabs" role="group" aria-label="选择同一底图的版本">
+    <button data-case="0" aria-pressed="false">普通图</button><button data-case="1" aria-pressed="true">直接攻击</button><button data-case="2" aria-pressed="false">VGG19 迁移</button><button data-case="3" aria-pressed="false">ViT-Tiny 迁移</button>
+   </div>
+   <div id="sampleBody" aria-live="polite"></div>
+   <div class="printonly"><table class="simple" id="casePrint"></table></div>
+  </div>
+  <p class="explain">直接攻击和 VGG19 迁移都把这张图错判成了 BMP2。两版各重采样八次，预测类别一次也没变。直接攻击的特征均方距离 D 约为迁移版的 <b>47 倍</b>，前者触发重采样报警，后者未报警。这是单个例子，整批比较见下表。</p>
+  <div class="subheading"><h3>分类没纠正，还能检出吗？</h3><span>首次训练 · 5% 目标误报</span></div>
+  <div class="scrollbox" tabindex="0" aria-label="按重采样后分类是否纠正分组"><table id="recovery" class="simple"></table></div>
+  <p class="fine">对这些原本判错的攻击图，“八次都未改判”是“八次都未分对”的子集。破折号表示该组没有样本。分组需要标签，仅用于解释，未参与报警。普通图中有 471 张八次均未改判，其中误报 24 张。</p>
+  <p class="explain">直接 PGD 4/255 的 <b>462 张</b>图，八次都保持原错误类别，检测器却全部检出。CW 的 <b>346 张</b>图都至少有一次恢复正确类别，仍漏检了 94 张。对这一组 CW 图，八份分类得分取均值可判对 340 张。分类恢复和检测报警是两个不同的问题。</p>
+ </article>
+ <article id="checks" class="chapter">
+  <div class="cap">实验复核 <span></span> 正常样本与迁移</div>
+  <h2>哪些正常图容易被误报？</h2>
+  <p class="lead">未见车辆上，条件重采样误报 27/570，MD 误报 206/570。普通图加均匀噪声后，重采样的误报却升到 67/472。其中新增的 53 张误报，加噪前后分类都正确。</p>
+  <div class="panel controlBox">
+   <div class="subheading">
+    <h3>普通图误报率 <span class="subtle">越低越好</span></h3>
+    <div class="seg" id="ctrlModes" role="group" aria-label="误报表校准方式">
+     <button data-mode="k" aria-pressed="true">目标 5%</button><button data-mode="k1" aria-pressed="false">目标 1%</button><button data-mode="source" aria-pressed="false">17° 校准</button>
+    </div>
+   </div>
+   <div class="scrollbox" tabindex="0" aria-label="不同正常输入的误报率"><table class="simple" id="controls"></table></div>
+   <p id="controlNote" class="fine"></p>
+   <button type="button" id="moreControls" class="textBtn" aria-expanded="false" aria-controls="controls">展开全部 32 种分数</button>
+  </div>
+  <p class="fine after">均匀噪声上限 8/255，高斯噪声标准差 4/255，乘性噪声相对标准差 10%，亮度提高 5%。这四项是模拟输入变化。未见车辆包含 BMP2 和 T72 共 12 个车号。其中 484 张是 T72，MD 对它误报 200 张，条件重采样误报 23 张。自然错分的 10 张已包含在 472 张普通图内。未见车中的“分对”组指分类器原本能正确识别的 492 张。</p>
+  <div class="supplement">
+   <details class="fold">
+    <summary>两种来源都攻击成功的同一批底图</summary>
+    <div class="foldbody">
+     <p>每种攻击分别保留两边都成功误导 ResNet18 的底图，在每个条件下算检出率，再对六项等权平均。这里采用独立校准的 5% 目标阈值。仅一方报警的列给出六项合并的次数。</p>
+     <label class="selectbox"><span>检测方法</span><select id="pairMethod"></select></label>
+     <div class="scrollbox"><table id="pairTable" class="simple"></table></div>
+     <p>单看条件重采样，进一步要求两边错成同一车型，VGG19 共有 443 次，直接版本报 441 次，迁移版报 138 次。ViT-Tiny 共有 258 次，分别报 253 和 54 次。这些是配对次数，同一底图可能在多项中重复。</p>
+    </div>
+   </details>
+   <details class="fold">
+    <summary>条件网络和方差归一化分别有什么用？</summary>
+    <div class="foldbody">
+     <p>各方法都在 472 张留出普通图上调到 23 次误报，再比较检出率与其他普通输入的误报率。这里用评价集事后选点，只用于分析各个组成部分。</p>
+     <div class="scrollbox"><table id="ablation" class="simple"></table></div>
+     <p>去掉方差归一化后，直接八项检出率从 92.41% 变为 92.90%，未见车辆误报却从 4.56% 变为 10.53%。均匀抽样的平均像素改动约为条件抽样的三倍，两者差距不能都归于网络。直接看交叉熵时，普通图加均匀噪声后全部报警。</p>
+    </div>
+   </details>
+   <details class="fold">
+    <summary>三次独立训练的结果是否一致？</summary>
+    <div class="foldbody">
+     <label class="selectbox"><span>检测方法</span><select id="seedMethod"></select></label>
+     <div class="scrollbox"><table id="seeds" class="simple"></table></div>
+     <p>三列按预定训练顺序排列，第一列用于主结果。后两列只复测预先约定的八组，各自用同一批正常图独立校准。样本划分、冻结分类器和推理时的采样随机数都未改变。区域同向性没有可训练参数，MD 直接用相同的拟合图估计类中心和协方差。</p>
+    </div>
+   </details>
+   <details class="fold">
+    <summary>保存为 8 位图像后，结果改变了多少？</summary>
+    <div class="foldbody">
+     <label class="selectbox"><span>检测方法</span><select id="quantMethod"></select></label>
+     <div class="scrollbox"><table id="quantized" class="simple"></table></div>
+     <p>只用取整前后都分错的同一批输入作比较。取整后重新分对的样本不计入检测成功。该检查只覆盖这三项直接攻击。</p>
+    </div>
+   </details>
+   <details class="fold">
+    <summary>其他五种干预与五个对照怎样打分？</summary>
+    <div class="foldbody" id="methodGuide"></div>
+   </details>
+   <details class="fold">
+    <summary>数据划分、阈值、适用范围与文件</summary>
+    <div class="foldbody">
+     <p>使用 MSTAR 单张 128 × 128 线性幅度图，十类目标，冻结灰度 ResNet18。17° 正常图分为拟合 512 张、开发 128 张、另行校准 409 张。15° 采用第 0 折，按父场景分出 64 个场景 324 张校准，另 93 个场景 472 张评价，五组场景互不重叠。分类器沿用项目已有权重，检测器的划分不代表分类器与这些数据完全独立。</p>
+     <p>主种子为 712901。每种方法按正常校准分数从小到大排列，取第 ⌈(n+1)(1−α)⌉ 个值，严格大于才报警。固定 5% 目标下，条件重采样比 MD 多检出 0.29 个百分点。按场景配对重抽 2,000 次，差值的 95% 区间为 −1.69 到 +2.59 个百分点，阈值和权重保持不变。现有结果无法确认两者在直接八项上谁更优。</p>
+     <p>这是单个目标分类器、单个数据折、已有非自适应样本上的前置实验。VGG19 和 ViT-Tiny 只作为攻击来源。没有测试将它们作为目标分类器的情况，也没有测试针对检测器的自适应攻击。本轮的 MD 对照只采用了 Lee 等人方法中的部分设计。</p>
+     <div class="links"><a href="../../../research/r071_active_probes/实验记录.md">实验记录</a><a href="../../../research/r071_active_probes/检测指标.md">检测指标原表</a><a href="../../../research/r071_active_probes/README.md">实现与运行说明</a><a href="../../../research/r071_active_probes/probes071.py">采样网络</a><a href="../../../research/r071_active_probes/score071.py">打分实现</a><a href="../../../research/r071_active_probes/protocol.yaml">固定参数</a></div>
+     <p class="fine">以上文件链接用于本机项目。网页已内嵌正文、表格与交互数据，单独复制后仍可阅读和导出。原论文链接需要联网。</p>
+    </div>
+   </details>
+  </div>
+ </article>
+</main>
+<footer class="wrap"><span>MSTAR &nbsp; / &nbsp; 实验 071 &nbsp; · &nbsp; 2026 年 12 月 29 日</span><a href="#top">返回顶部 ↑</a></footer>
+<dialog id="inspect" aria-labelledby="inspectTitle">
+ <div class="dialogHead"><span class="label" id="dialogTag"></span><button type="button" id="closeDialog" class="circle" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button></div>
+ <div id="dialogBody"></div>
+</dialog>
+<script type="application/json" id="dataset"><!--@DATA--></script>
+<script><!--@SCRIPT--></script>
+</body>
+</html>
