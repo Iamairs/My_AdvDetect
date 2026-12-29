@@ -1,0 +1,34 @@
+# 增补的历史对照。标定和重建参考只读正常图。适用范围同 r071 第一轮。
+base: 309a80d3b55ee3c499140e7c4ae96d1b63fa4313
+output: outputs/20261230_主动干预与历史检测器同图对比
+original_lock: c60e955cc4d37a5e0b6cebca9670ff6d2adc1da00f6f06e767f288d0066fa5fe
+csrd: outputs/mstar_linear_comparison/detect_resnet18_linear_e5ee6dea
+aspect: outputs/mstar_linear_aspect_replay
+head: outputs/20261215_aspect_adaptive/resnet18
+weighted: research/r040_normal_diagnostics/protocol.yaml
+bindings:
+  outputs/mstar_linear_comparison/detect_resnet18_linear_e5ee6dea/detectors.pt: f26a61d40736cb58a662350f29f1fa7f4b7b6831e766a3845075e925f42a0208
+  outputs/mstar_linear_comparison/detect_resnet18_linear_e5ee6dea/evaluation_config.json: 93dafea85dd9f62f9a5b69ffb1f3a68b7bc9fc9d2dd621ae61909a380d8f963a
+  outputs/mstar_linear_comparison/detect_resnet18_linear_e5ee6dea/stage.json: 5d11bbc67511fd40ca609b9076d218cee6f318645f6551e40fcdafad380be493
+  outputs/mstar_linear_aspect_replay/resnet18_binding.json: f0cfc9b983616bd6bd6ff89b20d4433c6cf827339782b9fb199262522788a2ee
+  outputs/mstar_linear_aspect_replay/resnet18_scores.npz: 961cb38f269726c2ce36293af30869a37c4a197f83211463a60c759633c6d213
+  outputs/20261215_aspect_adaptive/resnet18/prepared.json: 2945064687c587ac34eb1cb752c1faa301ecf5991d289acc8489f6496c9ff3ed
+  outputs/20261229_六种主动干预预检/results/numeric_check.json: 27430ef65601c3e1b61c6dde7b31b40d20ab9ac935adfa40886cee10983d936b
+  research/r040_normal_diagnostics/protocol.yaml: 4764098afec5569a4de0ce8be391716d8801c26f16a8be1d17708e51ce23a968
+  outputs/20261223_方位检测机制诊断/checks.json: 15509a7d5b87c1ea7f64a79585a59433c81514a09c2c84028efae68eb9d07d99
+  research/r040_normal_diagnostics/assets.py: 7e7e4d4427b70c5dde995a1d582a2c7fc2a5d3bcf26cc79f8020596c3b010fd8
+  research/r040_normal_diagnostics/geometry.py: 253802dfb4681484b871975350609186353a205d1aa6e713e28372cb0dcf29fc
+  research/r015_sar_benchmark/comparison.py: 34f489ba05371fb0d002ef34e807b8c04d654daf7f3d65519e012b958bf1a66e
+  research/r039_cw_deepfool_detectors/run.py: e6b3962c4288ebe3147f9056f09482371952a3372a0956917235ee264abca9cb
+  research/r037_aspect_adaptive/core.py: c901c3e3f12c2a1dffbdc665525cd381ee7e630629915069cc89ad7a1e056694
+  research/r037_aspect_adaptive/prepare.py: c80042e9aca15a45d3ff41731bc241d4ccf6a995c36aac49e6c67d97b3851351
+  research/r036_mstar_aspect_subspace/evaluate_aspect.py: b7a3e813a20a78ae4f9133e1550972e8a843a2a5463a59e8928593cd2fd3f34d
+  research/r002_shared_reference/detector.py: ad0b0ecdc6cf41a18c7a8b05bd29f32fe436cfbf44932aee13948513cea859d6
+  src/advdetect/optimization/simplex.py: 530817dc007c56e34c4e614958938c5580b3e1b924deda4e4375d7c38dda50bd
+  research/r071_active_probes/analyze071.py: 7716834a2aec00552f0d8162e016ae2de26bca882ab31ae07aaed1191f6043a3
+# 同一 512 张拟合图中，每类 40 至 65 张，不能原样选 64 张。两个等量对照均取 32 张。
+small_references: 32
+historical_aspect_batch: 32  # r036/config.yaml linear_replay.batch_size
+aspect_config: {angle_grid: 5, reference_count: 32, pca_rank: 3, parallel_sigma: 2.0, seed: 5721}
+restoration: {rtol: 0.0002, atol: 0.00002}
+verification: {per_group: 5, rtol: 0.0005, atol: 0.0003}
