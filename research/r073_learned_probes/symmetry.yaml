@@ -1,0 +1,11 @@
+# M. One prespecified normal-only diagnostic, no new transforms or model choices.
+parent: da8fd5dcc028cbf25a53322c8431831866165c110c6a48cc39542e65ddf65bb7
+folder: symmetry
+operations: [sensor, mirror, pixel, mirror_fixed]
+primary: sensor_symmetry
+score: odd squared displacement divided by sum of even and odd squared displacements
+odd: difference between endpoint features
+even: sum of endpoint features minus twice the feature at the fixed point
+when_zero: 0.0
+normal_expected: paired endpoints are more similar to one another than they are to the centre
+stop: no new training, steps, fusion, thresholds, weights or change in sign based on this trial
