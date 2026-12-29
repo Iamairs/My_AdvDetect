@@ -1,0 +1,8 @@
+output: outputs/20261229_跨俯仰角响应归一化
+sqrt_archive: outputs/mstar_paper_detectors/20261206_155601_mstar-jad_474878
+linear_stage: outputs/mstar_linear_comparison/detect_resnet18_linear_e5ee6dea
+linear_binding: outputs/mstar_linear_aspect_replay/resnet18_binding.json
+linear_dataset: data/mstar_soc_linear_v1
+target_fpr: 0.05
+cpu_threads: 4
+batch_size: 32
