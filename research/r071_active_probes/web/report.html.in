@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light">
-<title>六种主动干预的检测表现 · MSTAR 对抗检测实验 071</title>
+<title>主动干预、CSRD 与方位子空间 · MSTAR 对抗检测实验 071</title>
 <style><!--@STYLE--></style>
 </head>
 <body id="top">
@@ -32,7 +32,7 @@
    <span>MSTAR</span><span class="brandnote">检测研究</span>
   </a>
   <nav aria-label="本页章节">
-   <a href="#results" aria-current="location">逐攻击结果</a><a href="#md">马氏距离</a><a href="#resampling">条件重采样</a><a href="#example">同图实测</a><a href="#checks">误报与复核</a>
+   <a href="#results" aria-current="location"><span class="navLong">逐攻击</span>结果</a><a href="#legacy">历史对照</a><a href="#md"><span class="navLong">马氏距离</span><span class="navShort">MD</span></a><a href="#resampling"><span class="navLong">条件</span>重采样</a><a href="#example">同图实测</a><a href="#checks">误报<span class="navLong">与复核</span></a>
   </nav>
   <button class="flat printBtn" id="printBtn"><svg class="icon"><use href="#print"/></svg>打印 / PDF</button>
  </div>
@@ -41,15 +41,14 @@
  <section class="mast" aria-labelledby="headline">
   <div class="intro">
    <div class="eyebrow"><i></i>预实验 071 <em> / </em> 线性幅度图 <em> / </em> 目标 ResNet18</div>
-   <h1 id="headline">六种主动干预的检测表现</h1>
-   <p>六种干预中，条件重采样的直接攻击检出率最高，八项平均为 92.45%，与预测类马氏距离（MD）的 92.16% 接近。换成迁移攻击，两者的差距明显拉大。</p>
+   <h1 id="headline">对抗检测方法的同图比较</h1>
+   <p>CSRD 和两版方位子空间在 FGSM、PGD 和 AutoAttack 的六项直接攻击中，都检出了 99.8% 以上。只看 CW 和 DeepFool，三者平均检出率分别降到 <b>48.63%、51.65% 和 27.23%</b>。</p>
    <div class="meta"><span><b>472</b> 张普通图</span><span><b>3,374</b> 次直接误判</span><span><b>1,306</b> 次迁移误判</span></div>
   </div>
   <figure class="overview">
-   <figcaption><b>换攻击来源后，检出率怎样变化？</b><span>六项等权</span></figcaption>
-   <div class="legends"><span>攻击来源</span><span class="aMark">条件重采样</span><span class="bMark">预测类 MD</span></div>
-   <div id="overviewBars"></div>
-   <small>仅比较共同的六项，去掉 CW 和 DeepFool。目标误报率 5%。</small>
+   <figcaption><b>三种来源下的平均检出率</b><span>目标误报 5%</span></figcaption>
+   <table id="overviewBars" aria-label="三种攻击来源的六项平均检出率"></table>
+   <small>共同的六项等权，不含 CW 和 DeepFool。方位方法使用真实方位角。</small>
   </figure>
  </section>
  <noscript>请启用浏览器内置的 JavaScript 以使用结果表。网页可在离线状态下运行。</noscript>
@@ -71,11 +70,12 @@
    <label class="selectbox moremetric"><span class="sr">经验 ROC 指标</span><select id="roc"><option value="">更多指标</option><option value="equal">TPR @ 5% FPR</option><option value="empirical1">TPR @ 1% FPR</option><option value="fpr95">FPR @ 95% TPR</option></select></label>
    <div class="toolspacer"></div>
    <label class="selectbox"><span class="sr">校准方式</span><select id="rule"><option value="k">目标误报 5%</option><option value="k1">目标误报 1%</option><option value="source">17° 校准 · 5%</option></select></label>
-   <label class="selectbox"><span class="sr">展示哪些方法</span><select id="scope"><option value="7">六种干预 + MD</option><option value="11">六种干预 + 五个基线</option><option value="32">全部 32 种分数</option></select></label>
+   <label class="selectbox"><span class="sr">展示哪些方法</span><select id="scope"><option value="main">主要方法与历史对照</option><option value="legacy">原版与 512 张对照</option><option value="same">同用 512 张拟合图</option><option value="7">六种干预 + MD</option><option value="11">六种干预 + 五个基线</option><option value="32">原 32 种分数</option><option value="all">全部 38 种分数</option></select></label>
   </div>
   <div class="narrowview">
    <label class="selectbox"><span>查看</span><select id="chooseAttack" aria-label="手机上选择攻击条件"></select></label>
   </div>
+  <div class="scopeNote" id="scopeNote"></div>
   <div id="printFilter" class="printonly"></div>
   <div id="heat" class="tableframe" tabindex="0" aria-label="逐项指标表，可点击列标题排序"></div>
   <div id="smallMatrix"></div>
@@ -92,14 +92,56 @@
     <p><b>AUROC</b>　随机取一张成功攻击图和一张普通图，前者分数更高的概率，同分计一半。50% 接近随机排序。它不指定阈值，可能与实际检出率相差很大。</p>
     <p><b>经验 ROC</b>　TPR @ 5% 或 1% FPR 分别允许本批 472 张普通图最多误报 23 或 4 张。FPR @ 95% TPR 在每种攻击下单独找出至少检出 95% 时的最小误报率，越低越好。它们用于事后比较，不能当成预先定好的部署阈值。</p>
     <p><b>攻击范围</b>　AA 指 AutoAttack。4/255 和 8/255 均按 [0,1] 输入尺度给出。CW、DeepFool 使用项目已有的单独样本集。直接攻击共八项，两个迁移来源各有六项。跨来源比平均值时，请用页首相同六项的结果。8 位取整是附加检查，只含取整后仍使目标分错的三个直接攻击组。</p>
-    <p><b>校准方式</b>　默认在 324 张 15° 普通图上定阈值。切换到 17° 校准会改用另外 409 张 17° 普通图定阈值，在原来的 15° 留出图上评价。点击表内数值可查具体阈值、计数与对照。</p>
+    <p><b>校准方式</b>　默认在 324 张 15° 普通图上定阈值。切换到 17° 校准会改用另外 409 张 17° 普通图定阈值，在原来的 15° 留出图上评价。原版 CSRD 和两版方位子空间的拟合图与这批 17° 图有重叠，只显示可独立校准的版本。</p>
    </div>
   </details>
  </section>
  <div class="keyfinding">
-  <p><b>直接攻击的八项平均值很接近。</b>默认阈值下，条件重采样和预测类 MD 的实测误报分别是 24 和 20 张。若都限制为 23 张误报，检出率分别为 92.41% 和 92.53%。八项平均 AUROC 分别为 97.86% 和 98.16%。</p>
-  <p><b>CW 和 DeepFool 更能看出区别。</b>条件重采样对两者的检出率只有 72.83% 和 71.43%。预测类 MD 在 CW 上检出 79.77%，到 DeepFool 上降为 67.94%。</p>
+  <p><b>直接攻击要看 CW 和 DeepFool。</b>早期方位子空间在两组中检出 185/346 和 143/287，毕设加权版只有 98/346 和 75/287。条件重采样检出 252 和 205 张，预测类 MD 检出 276 和 195 张。</p>
+  <p><b>迁移检出率要与误报一起看。</b>默认阈值下，早期方位子空间误报 16/472，MD 误报 20/472。两者在未见车辆上分别误报 167/570 和 206/570。条件重采样只误报 27/570，但也漏掉了多数迁移攻击。</p>
  </div>
+ <article id="legacy" class="chapter">
+  <div class="cap">历史对照 <span></span> 同一批测试图</div>
+  <h2>CSRD 和方位子空间，参考图减少后怎样？</h2>
+  <p class="lead">用原来的 2,334 张正常图拟合时，Top-1 方位子空间对 VGG19 和 ViT-Tiny 迁移的检出率为 74.64% 和 69.29%。换成和 MD 相同的 512 张图后，降到 62.80% 和 52.43%。两次都提供真实方位角。</p>
+  <div class="historyBox">
+   <div class="subheading">
+    <h3>原版与 512 张对照</h3>
+    <button type="button" class="flat" id="saveHistory"><svg class="icon"><use href="#download"/></svg>导出对照表</button>
+    <div class="seg" id="historyMode" role="group" aria-label="历史方法汇总方式">
+     <button data-history="k" aria-pressed="true">固定阈值</button><button data-history="equal" aria-pressed="false">同误报数</button><button data-history="pool" aria-pressed="false">按次数合并</button><button data-history="auc" aria-pressed="false">AUROC</button>
+    </div>
+   </div>
+   <p class="fine" id="historyNote" aria-live="polite"></p>
+   <p class="fine scrollHint">左右滑动可查看迁移和误报两组结果。</p>
+   <div class="scrollbox" tabindex="0" aria-label="各方法在原参考库及等量参考图上的指标"><table id="historyTable" class="simple"></table></div>
+   <p class="explain" id="historyFinding" aria-live="polite"></p>
+  </div>
+  <div class="support">
+   <div>
+    <h3>32 张参考图里，有多少张方位相近？</h3>
+    <p>以 472 张普通图为例，先按预测第一名找同类图，比较每张图与查询方位格中心的角差。原库里通常能找到 13 张相差不超过 10° 的图，缩到 512 张后只剩 3 张。为了取满 32 张，<b>400 次查询要取到相差超过 90° 的图</b>。</p>
+    <p class="fine">图中每条线都表示第 32 张参考图的角差中位数。这里检查早期 Top-1 版。换参考库时 PCA 也重新拟合，检出率的变化无法全部归因于角差。</p>
+   </div>
+   <figure id="coverage" aria-label="早期方位子空间第 32 张参考图的角差中位数"></figure>
+  </div>
+  <details class="fold">
+   <summary>CSRD 和两版方位子空间各自怎样打分？</summary>
+   <div class="foldbody">
+    <p><b>CSRD</b> 看三层特征能否由同一批正常图共同解释。取 ResNet18 后三个阶段的通道均值，每层用 PCA 压到 32 维并标准化。按预测类别取 64 张代表图。给每张图分配一个非负权重，所有权重之和为 1，三层共用这组权重。最小化三层合起来的重建均方误差，加上 0.001 倍权重平方和。最小值越大，样本越可疑。测试时不需要方位角。</p>
+    <p><b>早期 Top-1 版</b> 在 layer1.0、layer2.1 和 layer4.1 各取 32 个标准化主成分。按预测第一名选类别，参考图按训练标签分组。把真实方位归到最近的 5° 方位格，取角差最小的 32 张同类图，找出它们变化最大的三个方向。待测点偏离这三个方向的部分，以及沿方向超出两个标准差的部分，都计入残差。取平方和除以 96。</p>
+    <p><b>毕设加权版</b> 用分类器的预测类别对参考图分组。测试时对预测前两类分别找 32 张近邻，按角差给权重，带宽为 10°。三层保留 64、96、96 维，各自估计局部特征的变化。正常图变化越大的方向，对偏差的惩罚越轻。三层残差取平均，再取两个候选类别里较小的分数。这一版同时改变了候选类别、特征维数和投影方式。</p>
+    <p><b>同用 512 张</b> 的三行重新拟合了参考库，方位方法仍取 32 张邻图。CSRD 原版每类需 64 张，512 张拟合图中最少的类别只有 40 张，所以改为每类 32 张代表图。方位方法额外读取原始文件的真实方位角，只有幅度图时缺少这项输入。</p>
+   </div>
+  </details>
+  <details class="fold">
+   <summary>为什么切换到 17° 校准后只保留等量版？</summary>
+   <div class="foldbody">
+    <p>17° 是雷达俯角，与方位子空间用的目标方位角不同。备用的 409 张 17° 正常校准图里，有 352 张已用于原版 CSRD 与早期方位子空间拟合，271 张用于毕设加权版。把这些图再拿来校准会重复使用拟合数据。等量版按父场景隔离，可正常比较。</p>
+    <p>换用 17° 普通图定阈值，在 15° 留出图上测，等量 CSRD、Top-1 和加权版分别误报 45.97%、30.72% 和 24.58%。这些阈值下的高检出率要和误报率一起看。</p>
+   </div>
+  </details>
+ </article>
  <article id="md" class="chapter">
   <div class="cap">对照基线 <span></span> 预测类 MD</div>
   <h2>这里的马氏距离，和经典 MD 差在哪？</h2>
@@ -141,13 +183,17 @@
      <button data-cross="auc" aria-pressed="false">AUROC</button>
     </div>
    </div>
+   <div class="crossPick">
+    <label class="selectbox"><span>方法一</span><select id="crossA" aria-label="第一个对比方法"></select></label>
+    <label class="selectbox"><span>方法二</span><select id="crossB" aria-label="第二个对比方法"></select></label>
+   </div>
    <p class="fine" id="crossNote" aria-live="polite"></p>
-   <div class="scrollbox bigCross" tabindex="0" aria-label="三种攻击来源下条件重采样与预测类 MD 的比较"><table class="simple" id="crossTable"></table></div>
+   <div class="scrollbox bigCross" tabindex="0" aria-label="两种方法在三种攻击来源下的逐项比较"><table class="simple" id="crossTable"></table></div>
    <div id="crossNarrow">
-    <div class="smallLegend"><span class="aMark">上排 · 条件重采样</span><span class="bMark">下排 · 预测类 MD</span></div>
+    <div class="smallLegend" id="crossLegend"></div>
     <table class="simple" id="crossMobile" aria-label="两种方法在三个攻击来源上的对比"></table>
    </div>
-   <p class="explain">以 PGD 4/255 为例，条件重采样在 462 张直接攻击图上没有漏检。换成 VGG19 和 ViT-Tiny 的迁移图，它分别漏掉 54/57 和 27/28。预测类 MD 在这两组分别漏掉 16 张和 7 张。</p>
+   <p class="explain" id="crossExample"></p>
   </div>
  </article>
  <article id="resampling" class="chapter">
@@ -251,7 +297,7 @@
     <button data-case="0" aria-pressed="false">普通图</button><button data-case="1" aria-pressed="true">直接攻击</button><button data-case="2" aria-pressed="false">VGG19 迁移</button><button data-case="3" aria-pressed="false">ViT-Tiny 迁移</button>
    </div>
    <div id="sampleBody" aria-live="polite"></div>
-   <div class="printonly"><table class="simple" id="casePrint"></table></div>
+   <div class="printonly"><table class="simple" id="casePrint"></table><table class="simple" id="historyPrint"></table></div>
   </div>
   <p class="explain">直接攻击和 VGG19 迁移都把这张图错判成了 BMP2。两版各重采样八次，预测类别一次也没变。直接攻击的特征均方距离 D 约为迁移版的 <b>47 倍</b>，前者触发重采样报警，后者未报警。这是单个例子，整批比较见下表。</p>
   <div class="subheading"><h3>分类没纠正，还能检出吗？</h3><span>首次训练 · 5% 目标误报</span></div>
@@ -262,17 +308,17 @@
  <article id="checks" class="chapter">
   <div class="cap">实验复核 <span></span> 正常样本与迁移</div>
   <h2>哪些正常图容易被误报？</h2>
-  <p class="lead">未见车辆上，条件重采样误报 27/570，MD 误报 206/570。普通图加均匀噪声后，重采样的误报却升到 67/472。其中新增的 53 张误报，加噪前后分类都正确。</p>
+  <p class="lead">未见车辆上，CSRD、Top-1 方位子空间和加权版分别误报 153、167 和 264 张。即便只算分类器分对的 492 张，也分别误报 116、118 和 216 张。</p>
   <div class="panel controlBox">
    <div class="subheading">
     <h3>普通图误报率 <span class="subtle">越低越好</span></h3>
     <div class="seg" id="ctrlModes" role="group" aria-label="误报表校准方式">
-     <button data-mode="k" aria-pressed="true">目标 5%</button><button data-mode="k1" aria-pressed="false">目标 1%</button><button data-mode="source" aria-pressed="false">17° 校准</button>
+     <button data-mode="k" aria-pressed="true">目标 5%</button><button data-mode="k1" aria-pressed="false">目标 1%</button><button data-mode="equal" aria-pressed="false">同误报数</button><button data-mode="source" aria-pressed="false">17° 校准</button>
     </div>
    </div>
    <div class="scrollbox" tabindex="0" aria-label="不同正常输入的误报率"><table class="simple" id="controls"></table></div>
    <p id="controlNote" class="fine"></p>
-   <button type="button" id="moreControls" class="textBtn" aria-expanded="false" aria-controls="controls">展开全部 32 种分数</button>
+   <button type="button" id="moreControls" class="textBtn" aria-expanded="false" aria-controls="controls">展开全部 38 种分数</button>
   </div>
   <p class="fine after">均匀噪声上限 8/255，高斯噪声标准差 4/255，乘性噪声相对标准差 10%，亮度提高 5%。这四项是模拟输入变化。未见车辆包含 BMP2 和 T72 共 12 个车号。其中 484 张是 T72，MD 对它误报 200 张，条件重采样误报 23 张。自然错分的 10 张已包含在 472 张普通图内。未见车中的“分对”组指分类器原本能正确识别的 492 张。</p>
   <div class="supplement">
@@ -316,17 +362,18 @@
    <details class="fold">
     <summary>数据划分、阈值、适用范围与文件</summary>
     <div class="foldbody">
-     <p>使用 MSTAR 单张 128 × 128 线性幅度图，十类目标，冻结灰度 ResNet18。17° 正常图分为拟合 512 张、开发 128 张、另行校准 409 张。15° 采用第 0 折，按父场景分出 64 个场景 324 张校准，另 93 个场景 472 张评价，五组场景互不重叠。分类器沿用项目已有权重，检测器的划分不代表分类器与这些数据完全独立。</p>
+     <p>使用 MSTAR 单张 128 × 128 线性幅度图，十类目标，冻结灰度 ResNet18。本轮六种干预和等量对照共用同一划分。17° 正常图分为拟合 512 张、开发 128 张、另行校准 409 张。15° 采用第 0 折，按父场景分出 64 个场景 324 张校准，另 93 个场景 472 张评价，五组场景互不重叠。分类器沿用项目已有权重，检测器的划分不代表分类器与这些数据完全独立。</p>
      <p>主种子为 712901。每种方法按正常校准分数从小到大排列，取第 ⌈(n+1)(1−α)⌉ 个值，严格大于才报警。固定 5% 目标下，条件重采样比 MD 多检出 0.29 个百分点。按场景配对重抽 2,000 次，差值的 95% 区间为 −1.69 到 +2.59 个百分点，阈值和权重保持不变。现有结果无法确认两者在直接八项上谁更优。</p>
      <p>这是单个目标分类器、单个数据折、已有非自适应样本上的前置实验。VGG19 和 ViT-Tiny 只作为攻击来源。没有测试将它们作为目标分类器的情况，也没有测试针对检测器的自适应攻击。本轮的 MD 对照只采用了 Lee 等人方法中的部分设计。</p>
-     <div class="links"><a href="../../../research/r071_active_probes/实验记录.md">实验记录</a><a href="../../../research/r071_active_probes/检测指标.md">检测指标原表</a><a href="../../../research/r071_active_probes/README.md">实现与运行说明</a><a href="../../../research/r071_active_probes/probes071.py">采样网络</a><a href="../../../research/r071_active_probes/score071.py">打分实现</a><a href="../../../research/r071_active_probes/protocol.yaml">固定参数</a></div>
+     <p>新增历史对照与 512 张等量版均按主种子的原始 ID、像素及分类器输出复核，校准和评价没有改变原有方法的分数。旧设置重放 2,425 张正常图，三种历史分数的最大绝对误差均小于 0.000001。另抽查 915 个分数，2,175 个固定阈值判决全部一致。</p>
+    <div class="links"><a href="../../../research/r071_active_probes/历史对照实验记录.md">历史对照记录</a><a href="../../../research/r071_active_probes/legacy071.py">历史方法实现</a><a href="../../../research/r071_active_probes/实验记录.md">实验记录</a><a href="../../../research/r071_active_probes/检测指标.md">检测指标原表</a><a href="../../../research/r071_active_probes/README.md">实现与运行说明</a><a href="../../../research/r071_active_probes/probes071.py">采样网络</a><a href="../../../research/r071_active_probes/score071.py">打分实现</a><a href="../../../research/r071_active_probes/protocol.yaml">固定参数</a></div>
      <p class="fine">以上文件链接用于本机项目。网页已内嵌正文、表格与交互数据，单独复制后仍可阅读和导出。原论文链接需要联网。</p>
     </div>
    </details>
   </div>
  </article>
 </main>
-<footer class="wrap"><span>MSTAR &nbsp; / &nbsp; 实验 071 &nbsp; · &nbsp; 2026 年 12 月 29 日</span><a href="#top">返回顶部 ↑</a></footer>
+<footer class="wrap"><span>MSTAR &nbsp; / &nbsp; 实验 071 &nbsp; · &nbsp; 2026 年 12 月 30 日更新</span><a href="#top">返回顶部 ↑</a></footer>
 <dialog id="inspect" aria-labelledby="inspectTitle">
  <div class="dialogHead"><span class="label" id="dialogTag"></span><button type="button" id="closeDialog" class="circle" aria-label="关闭"><svg class="icon"><use href="#close"/></svg></button></div>
  <div id="dialogBody"></div>

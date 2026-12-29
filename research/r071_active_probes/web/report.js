@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("dataset").textContent);
   const {names, methods, sets, counts} = data;
-  const state = {source:"direct", metric:"rate", rule:"k", scope:7, attack:"avg", sort:"", direction:0};
+  const state = {source:"direct", metric:"rate", rule:"k", scope:"main", attack:"avg", sort:"", direction:0};
   const sourceNames = {direct:"ResNet18 直接攻击", vgg19:"VGG19 迁移", vit_tiny_patch16:"ViT-Tiny 迁移", q8:"直接攻击 · 8 位取整后"};
   const sources = ["direct", "vgg19", "vit_tiny_patch16"];
   const attackNames = {fgsm:"FGSM", pgd:"PGD", autoattack:"AutoAttack", cw:"CW", deepfool:"DeepFool"};
@@ -13,7 +13,7 @@
     equal:"评价集 · 误报上限 5%", empirical1:"评价集 · 误报上限 1%"};
   const controlNames = {normal:"普通图", external:"未见车辆", noise_8:"均匀噪声", gaussian4:"高斯噪声",
     speckle:"乘性噪声", brightness:"亮度增加", mistakes:"自然错分", unseen_correct:"未见车分对"};
-  const abbreviations = {proj:"条件重采样", md:"预测类 MD"};
+  const abbreviations = {proj:"条件重采样", md:"预测类 MD",aspect:"方位子空间 · Top-1",aspect_soft:"方位子空间 · 加权",aspect_512:"方位 Top-1 · 512",aspect_soft_512:"方位加权 · 512"};
   const nameOf = key => abbreviations[key] || methods[key].name;
   const methodClass = key => key === "proj" ? "teal" : key === "md" ? "brown" : "";
   const sum = xs => xs.reduce((a,b) => a+b,0);
@@ -31,7 +31,7 @@
   const options = (keys,label) => keys.map(k => `<option value="${k}">${label(k)}</option>`).join("");
   const escapeText = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
   const cols = () => sets[state.source];
-  const activeRule = () => ["equal","empirical1"].includes(state.metric) ? state.metric : state.rule;
+  const activeRule = () => ["equal","empirical1"].includes(state.metric) ? state.metric : fixed() ? state.rule : "k";
   const fixed = () => ["rate","hits"].includes(state.metric);
   const hasFpr = () => !["auc","fpr95"].includes(state.metric);
   const condition = (tag,compact=false) => {
@@ -79,19 +79,120 @@
     const n = col==="avg" ? sum(cols().map(t=>counts[t])) : col==="fpr" ? counts.normal : counts[col];
     return countPair(value,n);
   }
+  const legacy=[...data.legacy.full,...data.legacy.small];
+  const focus=["proj","md",...legacy];
+  const main=["proj","md",...data.legacy.full,...names.slice(1,6)];
+  const ordered=[...focus,...names.filter(k=>!focus.includes(k))];
+  const scopes={
+    main, legacy:focus, same:["proj","md",...data.legacy.small,...names.slice(1,6)],
+    7:names.slice(0,7), 11:names.slice(0,11), 32:names.slice(0,32), all:ordered
+  };
+  function visibleKeys(scope,rule) {
+    const items=scopes[scope];
+    if (rule!=="source") return items.slice();
+    if (scope==="main") return scopes.same.slice();
+    return items.filter(k=>methods[k].cut.source!=null);
+  }
+  const sourceWarning="409 张 17° 校准图与三个历史版本的拟合图重叠。这里只列出可独立校准的方法。";
   function overview() {
-    const labels=["直接攻击","VGG19","ViT-Tiny"];
-    $("overviewBars").innerHTML=sources.map((s,i)=>{
-      const score=m=>average(sets[s].slice(0,6).map(t=>stat(m,t,"rate","k")));
-      const a=score("proj"), b=score("md");
-      return `<div class="compareRow"><div class="compareName">${labels[i]}
-        <div class="track" aria-hidden="true"><span><i style="width:${a}%"></i></span><span><i style="width:${b}%"></i></span></div>
-        </div><b>${pct(a)}</b><b>${pct(b)}</b></div>`;
-    }).join("");
+    const rows=main.slice(0,5).map(m=>{
+      const rates=sources.map(s=>average(sets[s].slice(0,6).map(t=>stat(m,t,"rate","k"))));
+      return `<tr><th scope="row">${nameOf(m)}</th>${rates.map(v=>
+        `<td><span style="--score:${v}%">${escapeText(pct(v))}</span></td>`).join("")}</tr>`;
+    });
+    $("overviewBars").innerHTML=`<thead><tr><th scope="col">方法</th><th scope="col">直接攻击</th>
+      <th scope="col">VGG19 迁移</th><th scope="col">ViT-Tiny 迁移</th></tr></thead><tbody>${rows.join("")}</tbody>`;
   }
 
-  // The six primary detectors, five reference scores, then the component checks.
+  const fitCount=m=>({csrd:2334,aspect:2334,aspect_soft:1705})[m]||512;
+  const splitGroups=[sets.direct,sets.direct.slice(0,6),sets.direct.slice(6),sets.vgg19,sets.vit_tiny_patch16];
+  const groupLabels=["直接八项","直接六项","CW 与 DeepFool","VGG19 迁移","ViT-Tiny 迁移"];
+  function historyValue(m,tags,mode) {
+    const rule=mode==="equal"?"equal":"k";
+    const hits=sum(tags.map(t=>methods[m].tests[t][rule]));
+    const n=sum(tags.map(t=>counts[t]));
+    const macro=average(tags.map(t=>stat(m,t,mode==="auc"?"auc":"rate",rule)));
+    return {value:mode==="pool"?100*hits/n:macro,hits,n};
+  }
+  function exportHistory() {
+    const mode=$("historyMode").querySelector('[aria-pressed=true]').dataset.history;
+    const rule=mode==="equal"?"equal":"k", isAuc=mode==="auc",pooled=mode==="pool";
+    const detail={k:"固定阈值 · 条件等权",equal:"同误报数 · 条件等权",pool:"固定阈值 · 按次数合并",auc:"AUROC · 条件等权"}[mode];
+    const col=isAuc?"AUROC":"检出率";
+    const head=["目标分类器","方法","拟合图数","需真实方位","统计方式","阈值依据",
+      ...groupLabels.map(v=>v+col+"（%）")];
+    if(!isAuc)head.push("普通图误报率（%）","未见车误报率（%）","普通图误报数","未见车误报数","分数阈值");
+    if(pooled)head.push(...groupLabels.flatMap(v=>[v+"检出数",v+"误判数"]));
+    const rows=focus.map(m=>{
+      const vals=splitGroups.map(tags=>historyValue(m,tags,mode));
+      const row=["ResNet18",methods[m].name,fitCount(m),m.startsWith("aspect")?"是":"否",detail,
+        isAuc?"无需阈值":ruleNames[rule],...vals.map(v=>v.value.toFixed(6))];
+      if(!isAuc) {
+        const inputs=["normal","external"],c=methods[m].controls;
+        row.push(...inputs.map(t=>(100*c[t][rule]/counts[t]).toFixed(6)),...inputs.map(t=>c[t][rule]),methods[m].cut[rule]);
+      }
+      if(pooled)row.push(...vals.flatMap(v=>[v.hits,v.n]));
+      return row;
+    });
+    downloadCSV(head,rows,`MSTAR071_历史对照_${mode}.csv`);
+  }
+
+  function renderHistory(mode) {
+    const isAuc=mode==="auc", pooled=mode==="pool", r=mode==="equal"?"equal":"k";
+    const labels=["检测方法","拟合图","直接八项","直接六项","CW 与<br>DeepFool","VGG19<br>迁移","ViT-Tiny<br>迁移"];
+    if(!isAuc) labels.push("普通误报","未见车误报");
+    const rows=focus.map(m=>{
+      const render=tags=>{
+        const {value,hits,n}=historyValue(m,tags,mode);
+        return escapeText(pct(value))+(pooled?`<small>${countPair(hits,n)}</small>`:"");
+      };
+      const ctrl=t=>{
+        const k=methods[m].controls[t][r];
+        return ratio(k,counts[t])+`<small>${countPair(k,counts[t])}</small>`;
+      };
+      const label=nameOf(m.replace(/_512$/,""))+`<small class="compactFit">拟合 ${fmt(fitCount(m))} 张</small>`;
+      const cells=[label,fmt(fitCount(m)),...splitGroups.map(render)];
+      if(!isAuc) cells.push(ctrl("normal"),ctrl("external"));
+      return {cls:[methodClass(m),data.legacy.small.includes(m)?"reduced":"",m==="csrd"||m==="csrd_512"?"divide":""].join(" "),cells};
+    });
+    $("historyTable").innerHTML=simpleTable(labels,rows);
+    $("historyNote").textContent={
+      k:"按 324 张独立普通图定阈值，目标误报率 5%。前五个百分比是各条件等权的检出率，后两列是实测误报率。",
+      equal:"在 472 张普通评价图上事后对齐为 23 张误报（4.87%）。只用于同误报比较。各条件等权。",
+      pool:"沿用目标误报率 5% 的独立阈值，检出次数直接相加再除以总次数。同一张底图可能计入多次。",
+      auc:"每种条件的成功误判图与全部 472 张普通图比较，再等权平均。AUROC 不使用报警阈值。"
+    }[mode];
+    const interval=g=>data.legacy.intervals.find(v=>v.rule===r&&v.group===g);
+    const range=g=>{
+      const v=interval(g);
+      return `[${v.lo.toFixed(2)}, ${v.hi.toFixed(2)}]`;
+    };
+    $("historyFinding").textContent={
+      k:"加权版在六项直接攻击中检出 2,741/2,741，但在 CW 和 DeepFool 上只检出 173/633。原库 Top-1 版的未见车误报率为 29.30%，加权版升至 46.32%。两版之间同时改变了参考库和打分方式。",
+      equal:`原库 Top-1 版比 MD 在两组迁移上分别高 ${interval("vgg19").delta.toFixed(2)} 和 ${interval("vit_tiny_patch16").delta.toFixed(2)} 个百分点。按场景配对重抽 2,000 次，保持阈值不变，差值的 95% 区间为 ${range("vgg19")} 和 ${range("vit_tiny_patch16")} 个百分点，尚不能确认它有稳定优势。`,
+      pool:"VGG19 迁移中，8/255 三组占了 654/851 次。原库 Top-1 版在这三组均检出 95% 以上，合并检出率达到 87.54%。六项等权时为 74.64%。",
+      auc:"原库 Top-1 版对两组迁移的平均 AUROC 都超过 95%，但独立定阈值后仅检出 74.64% 和 69.29%。分数排序好，仍可能在低误报区间漏检。"
+    }[mode];
+  }
+
+  function showCoverage() {
+    const render=(k,title)=>{
+      const item=data.legacy.coverage[k];
+      return `<div class="angleLine"><span>${title}</span><div class="rail"><i style="width:${item.q50/1.8}%"></i></div>
+        <strong>${item.q50.toFixed(1)}°</strong></div>`;
+    };
+    $("coverage").innerHTML=`<figcaption>第 32 张参考图的角差中位数</figcaption>
+       ${render("aspect","2,334 张")}${render("aspect_512","512 张")}
+       <div class="angleScale"><span>0°</span><span>90°</span><span>180°</span></div>`;
+  }
+  // Historical references and their 512-image fits are separate scoring rules.
   const methodsText = {
+    csrd:"跨层共同参照检测。用 2,334 张普通图拟合，每类保留 64 张代表图。后面三个阶段的特征各压到 32 维，用预测类的同一组非负权重重建三层特征，取带正则项的最小误差。无需方位信息。",
+    aspect:"早期方位子空间。2,334 张训练图按真实类别分组。给定预测第一名和真实方位角，取最接近的 32 张同类图，拟合三个主方向。统计垂直于子空间的残差，以及沿主方向超出两个标准差的偏差。",
+    aspect_soft:"毕设加权版。1,705 张参考图按预测类别分组。对前两名各找 32 个方位近邻，按与真实方位格的角差加权。三层分别估计局部方差，取三层平均残差较小的候选类别。",
+    csrd_512:"使用和 MD 相同的 512 张普通图，重新拟合 CSRD 的主成分与代表图。每类有 40 至 65 张图，代表图从每类 64 张改为 32 张。测试不需要方位角。",
+    aspect_512:"用同一批 512 张图重估早期方位子空间。预测第一名决定类别，实际方位决定邻域，仍取 32 张参考图、三个主方向。库缩小后，较远方位的参考图也会被纳入。",
+    aspect_soft_512:"用同一批 512 张图重估毕设加权版。仍用真实方位、前两类各 32 张参考图、按角差加权和分层软投影，取两个候选中较小的残差。",
     proj:"保留选中小块的行列和，按网络预测的条件概率抽八份细节。比较原图特征到八份均值的均方距离与八份内部方差。每个输入需要一遍采样网络和九份分类器输入。",
     swap:"固定 1,024 对相邻像素。先全部交换，再随机分成两组，分别只交换一组，重复八次。用全交换引起的类别得分变化能量，除以两组响应差的平均能量，取对数。无需训练，计入原图共 18 份分类器输入。",
     cancel:"把 A 区块内的细节削弱一半。网络读取类别得分变化，只能调整 B 区的局部对比度。三种划分下，分别平均补偿前后的变化能量，取补偿后与补偿前的对数比。共七份分类器输入。",
@@ -140,7 +241,7 @@
     return `background:rgb(${rgb.join(",")});color:${luminance<.18 ? "#fff" : "#071e1a"}`;
   }
   function orderKeys() {
-    const keys=names.slice(0,state.scope);
+    const keys=visibleKeys(state.scope,fixed()?state.rule:"k");
     if (!state.sort || !state.direction) return keys;
     return keys.sort((a,b)=>state.direction*(result(a,state.sort)-result(b,state.sort)));
   }
@@ -167,7 +268,7 @@
     return `<td class="${cls}"><button data-method="${key}" data-col="${col}" style="${fill}" class="${warn?"warn":""}" aria-label="${escapeText(label)}">${escapeText(display(key,col))}</button></td>`;
   }
   function methodButton(key) {
-    const idx=names.indexOf(key);
+    const idx=visibleKeys(state.scope,fixed()?state.rule:"k").indexOf(key);
     const mark= ["proj","md"].includes(key) ? '<i class="identify"></i>' : `<span class="id">${String(idx+1).padStart(2,"0")}</span>`;
     return `<button class="method ${key}" data-method="${key}" data-col="method" title="${methods[key].name} · 查看方法说明">${mark}<span class="title">${nameOf(key)}</span></button>`;
   }
@@ -179,10 +280,10 @@
       const size=t==="avg" ? (countMode ? 104:91) : (t==="fpr" ? 86:0);
       return !mobile && size ? `<col style="width:${size}px">` : "<col>";
     }).join("");
-    const firstCol=mobile ? (hasFpr() ? "45%":"59%") : state.scope>11 ? "194px":"172px";
+    const firstCol=mobile ? (hasFpr() ? "45%":"59%") : ["7","11"].includes(state.scope) ? "172px":"194px";
     const unit=countMode ? "报警 / 总数" : metricNames[state.metric]+" (%)";
     const rows=orderKeys().map(key=>{
-      const separator=!state.direction && ["md","proj_uniform","proj_raw"].includes(key);
+      const separator=!state.direction && ["csrd","csrd_512","swap","jpeg","proj_uniform","proj_raw"].includes(key);
       const cls=(separator?"groupStart ":"")+(nameOf(key).length>8 ? "long" : "");
       return `<tr class="${cls}" data-row="${key}"><th scope="row">${methodButton(key)}</th>${tags.map(t=>cell(key,t)).join("")}</tr>`;
     }).join("");
@@ -206,11 +307,22 @@
       fpr95:"每列事后单独找出至少检出 95% 时的最小普通误报率。橙色越深，误报越多。"
     };
     const prefix=state.source==="q8" ? "仅统计取整后仍误判的直接攻击。 " : "";
+    const keyset=visibleKeys(state.scope, fixed()?state.rule:"k");
+    const usesLegacy=keyset.some(m=>legacy.includes(m));
+    const scopeMsg=$("scopeNote");
+    scopeMsg.hidden=!usesLegacy;
+    if (usesLegacy) {
+      const reduced=keyset.some(k=>data.legacy.small.includes(k));
+      const msg=fixed()&&state.rule==="source" ? sourceWarning : reduced ?
+        "标有 512 的三行与 MD 共用 512 张拟合图。方位方法还使用真实方位角。" :
+        "CSRD 和 Top-1 用 2,334 张图拟合，加权版用 1,705 张。两版方位子空间都读取真实方位角。";
+      scopeMsg.innerHTML=`<span>${msg}</span><a href="#legacy">查看同量对照与方法区别 ↓</a>`;
+    }
     $("tableHint").textContent=prefix+notes[state.metric];
     $("scale").classList.toggle("isFpr",state.metric==="fpr95");
     $("printFilter").textContent=descriptor();
     const r=activeRule(), total=sum(cols().map(t=>counts[t]));
-    const foot = ["proj","md"].map(key=>{
+    const foot = (usesLegacy ? keyset.filter(k=>legacy.includes(k)).slice(0,3) : ["proj","md"]).map(key=>{
       let phrase;
       const n=result(key,"avg");
       if (state.metric==="auc" || state.metric==="fpr95") phrase=`平均 ${pct(n)}`;
@@ -275,11 +387,14 @@
       if (showFp) cells.push(number(k,"fpr"), methods[k].cut[activeRule()]);
       return cells;
     });
+    downloadCSV(head,rows,`MSTAR071_${state.source}_${state.metric}_${showFp?activeRule():"roc"}_${state.scope}.csv`);
+  }
+  function downloadCSV(head,rows,filename) {
     const quote=s=>`"${String(s).replaceAll('"','""')}"`;
     const text=[head,...rows].map(row=>row.map(quote).join(",")).join("\r\n")+"\r\n";
     const link=document.createElement("a");
     link.href=URL.createObjectURL(new Blob(["\ufeff",text],{type:"text/csv;charset=utf-8"}));
-    link.download=`MSTAR071_${state.source}_${state.metric}_${showFp?activeRule():"roc"}_${state.scope}.csv`;
+    link.download=filename;
     document.body.append(link);
     link.click();
     link.remove();
@@ -340,7 +455,7 @@
   }
   function inspect(key,col) {
     const modal=$("inspect"), item=methods[key], mode=activeRule();
-    const jump=key==="proj" ? "resampling" : key==="md" ? "md" : "";
+    const jump=key==="proj" ? "resampling" : key==="md" ? "md" : legacy.includes(key) ? "legacy" : "";
     let title=item.name, content="";
     $("dialogTag").textContent=sourceNames[state.source]+"　/　"+(col==="method" ? "方法说明" : colName(col,false));
     if (col==="method") {
@@ -391,6 +506,10 @@
       <div><small>特征方差 V</small><strong>${v.toFixed(7)}</strong><span class="flag">八份候选之间</span></div>
       <div><small>条件重采样</small><strong>${score.toFixed(5)}</strong>${verdict(score,methods.proj.cut.k)}</div>
       <div><small>预测类 MD</small><strong>${md.toFixed(4)}</strong>${verdict(md,methods.md.cut.k)}</div></div>
+      <div class="caseExtra">${legacy.map(m=>{
+        const score=data.sample.rows[Number(i)].historical[m];
+        return `<div><small>${nameOf(m)}</small><strong>${score.toFixed(4)}</strong>${verdict(score,methods[m].cut.k)}</div>`;
+      }).join("")}</div>
       <div class="calcline">八次采样中有 <b>${changes}</b> 次改变预测类别。D 约为校正后候选波动的 <b>${Math.exp(score).toFixed(2)} 倍</b>，取自然对数得到 ${score.toFixed(5)}。</div>`;
   }
 
@@ -420,6 +539,9 @@
       "八次都未分对<small>其中检出 / 组内数</small>","至少分对一次<small>其中检出 / 组内数</small>","平均得分判对<small>正确 / 全部</small>"],rows);
     const versions=["普通图","直接攻击","VGG19 迁移","ViT-Tiny 迁移"];
     const verdict=(v,k)=>`${v.toFixed(4)}（${v>methods[k].cut.k?"报警":"未报"}）`;
+    $("historyPrint").innerHTML=simpleTable(["历史方法",...versions],legacy.map(m=>({
+      cells:[nameOf(m),...data.sample.rows.map(r=>verdict(r.historical[m],m))]
+    })));
     $("casePrint").innerHTML=simpleTable(["输入","预测","均方距离 D","方差 V","重采样","预测类 MD"],data.sample.rows.map((r,i)=>({
       cells:[versions[i],r.prediction,r.d.toFixed(7),r.v.toFixed(7),verdict(r.score,"proj"),verdict(r.md,"md")]
     })));
@@ -429,15 +551,17 @@
   function renderControls() {
     const tags=data.controls;
     const rate=(m,t)=>ratio(methods[m].controls[t][controlMode],counts[t]);
-    const rows=names.slice(0,allControls?names.length:7).map(m=>({
+    const rows=(allControls?visibleKeys("all",controlMode):[...visibleKeys("legacy",controlMode),...names.slice(1,6)]).map(m=>({
       cls:methodClass(m),cells:[nameOf(m),...tags.map(t=>{
         const n=methods[m].controls[t][controlMode], text=rate(m,t);
         return `<span title="${controlNames[t]} · ${n}/${counts[t]}">${text}</span>`;
       })]
     }));
     $("controls").innerHTML=simpleTable(["检测方法",...tags.map(t=>`${controlNames[t]}<small>n = ${counts[t]}</small>`)],rows);
-    $("controlNote").textContent=`${ruleNames[controlMode]}。同一批普通图上，条件重采样误报 ${methods.proj.controls.normal[controlMode]}/${counts.normal}，预测类 MD 误报 ${methods.md.controls.normal[controlMode]}/${counts.normal}。未见车辆上的误报率分别为 ${rate("proj","external")} 和 ${rate("md","external")}。`;
-    $("moreControls").textContent=allControls?"只看六种干预与 MD":"展开全部 32 种分数";
+    const message=controlMode==="source" ? sourceWarning : controlMode==="equal" ? "这是根据留出图事后选出的误报点，各方法在 472 张普通图中最多允许误报 23 张。" :
+      `按本表阈值，CSRD、Top-1 方位子空间、加权版在 ${counts.normal} 张普通图上分别误报 ${data.legacy.full.map(m=>methods[m].controls.normal[controlMode]).join("、")} 张。`;
+    $("controlNote").textContent=ruleNames[controlMode]+"。"+message;
+    $("moreControls").textContent=allControls?"收起其余分数":`展开全部 ${visibleKeys("all",controlMode).length} 种分数`;
     $("moreControls").setAttribute("aria-expanded",String(allControls));
   }
   function renderPairs(key) {
@@ -482,18 +606,29 @@
       auc:"显示 AUROC，越高越好。普通组为 472 张留出图。"
     };
     $("crossNote").textContent=description[mode]+"三组都以 ResNet18 为目标，来源不同，纳入的底图也可能不同。";
+    const pair=[$("crossA").value,$("crossB").value];
+    $("crossLegend").innerHTML=pair.map((m,i)=>`<span class="${i?"bMark":"aMark"}">${i?"下排":"上排"} · ${nameOf(m)}</span>`).join("");
+    const exampleTags=sources.map(s=>sets[s][1]);
+    $("crossExample").textContent="以 PGD 4/255 为例，依次看直接攻击、VGG19 迁移和 ViT-Tiny 迁移。"+pair.map(m=>{
+      const text=exampleTags.map(t=>{
+        const row=methods[m].tests[t];
+        return mode==="miss"?countPair(counts[t]-row.k,counts[t]):mode==="rate"?ratio(row.k,counts[t]):pct(row.auc);
+      });
+      const field=mode==="miss"?"漏检":mode==="rate"?"检出率为":"的 AUROC 为";
+      return nameOf(m)+" "+field+" "+text.join("、")+"。";
+    }).join("");
     const main=`<tr><th scope="col" rowspan="2">攻击条件</th>${sources.map(s=>`<th scope="colgroup" colspan="2">${sourceNames[s]}</th>`).join("")}</tr>`;
-    const sub=sources.map(()=>'<th scope="col">条件重采样</th><th scope="col">预测类 MD</th>').join("");
+    const sub=sources.map(()=>pair.map(m=>`<th scope="col">${nameOf(m)}</th>`).join("")).join("");
     const compact=[];
     const rows=sets.direct.slice(0,6).map((tag,i)=>{
       const small=[condition(tag,true)];
       const cells=sources.map(src=>{
         const t=sets[src][i], items=[];
-        const result=["proj","md"].map(key=>{
+        const result=pair.map((key,position)=>{
           const v=methods[key].tests[t], n=counts[t];
           const shown=mode==="miss" ? countPair(n-v.k,n) : mode==="rate" ? ratio(v.k,n) : pct(v.auc);
           const detail=`${sourceNames[src]}，${condition(tag)}，${nameOf(key)}。检出 ${v.k}/${n}，AUROC ${pct(v.auc,4)}`;
-          items.push(`<span class="${key}"><span class="sr">${nameOf(key)} </span>${escapeText(shown)}</span>`);
+          items.push(`<span class="${position?"md":"proj"}"><span class="sr">${nameOf(key)} </span>${escapeText(shown)}</span>`);
           return `<td title="${escapeText(detail)}">${escapeText(shown)}</td>`;
         });
         small.push(items.join(""));
@@ -523,7 +658,7 @@
     onGroup("metrics","metric",metric=>change({metric}));
     $("roc").onchange=e=>change({metric:e.target.value||"rate"});
     $("rule").onchange=e=>change({rule:e.target.value});
-    $("scope").onchange=e=>change({scope:Number(e.target.value)});
+    $("scope").onchange=e=>change({scope:e.target.value});
     $("chooseAttack").onchange=e=>change({attack:e.target.value});
     for (const id of ["heat","smallMatrix"]) {
       $(id).addEventListener("click",event=>{
@@ -535,6 +670,7 @@
       });
     }
     $("saveView").onclick=exportView;
+    $("saveHistory").onclick=exportHistory;
     $("closeDialog").onclick=()=>$("inspect").close();
     $("inspect").addEventListener("click",e=>{
       const modal=$("inspect");
@@ -544,16 +680,33 @@
       if (e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom) modal.close();
     });
     onGroup("mdToggle","center",mdDemo);
-    onGroup("crossMode","cross",crossTable);
-    crossTable("miss");
+    let cross="miss";
+    const first=$("crossA"),second=$("crossB");
+    let previous=["proj","md"];
+    for (const select of [first,second]) {
+      select.innerHTML=options(ordered,nameOf);
+      select.onchange=()=>{
+        const other=select===first?second:first;
+        if(other.value===select.value) other.value=previous[select===first?0:1];
+        previous=[first.value,second.value];
+        crossTable(cross);
+      };
+    }
+    first.value="proj";
+    second.value="md";
+    onGroup("crossMode","cross",m=>{cross=m;crossTable(cross);});
+    crossTable(cross);
+    onGroup("historyMode","history",renderHistory);
+    renderHistory("k");
+    showCoverage();
     onGroup("sampleTabs","case",sampleBody);
     $("shift").oninput=paintBlock;
     $("pixelReset").onclick=()=>{$("shift").value=2;paintBlock();};
     onGroup("ctrlModes","mode",rule=>{controlMode=rule;renderControls();});
     $("moreControls").onclick=()=>{allControls=!allControls;renderControls();};
-    initSelect("pairMethod",names,renderPairs);
+    initSelect("pairMethod",ordered,renderPairs);
     initSelect("seedMethod",Object.keys(data.stability),renderSeeds);
-    initSelect("quantMethod",names,renderQuantized);
+    initSelect("quantMethod",ordered,renderQuantized);
     $("printBtn").onclick=()=>window.print();
     // Expand explanations for print and restore the reader's selections afterwards.
     let closed=[],printing=false;

@@ -60,7 +60,16 @@ python -X utf8 research/r071_active_probes/audit071.py --replay
 
 ## 离线网页
 
-[检测报告](../../docs/studies/20261229_主动干预检测/检测报告.html)可以直接用浏览器打开。按攻击来源和校准方式查看六种干预、五个基线及各项拆解。点击数值可查样本量、漏检、原有误报和新增报警。页面中的 MD 指预测类中心到末层有符号特征的马氏距离平方。最近中心的例子只用于说明选中心的影响，未另设检测阈值。
+[检测报告](../../docs/studies/20261229_主动干预检测/检测报告.html)可以直接用浏览器打开。按攻击来源和校准方式查看六种干预、基线和各项拆解。[历史对照](历史对照实验记录.md)补入 CSRD、Top-1 方位子空间和毕设加权版，每种都列原参考库与同用 512 张拟合图的结果。两版方位子空间需要真实方位角。切到 17° 校准时，三个与校准图重叠的历史版本不参与。点击数值可查样本量、漏检、原有误报和新增报警。页面中的 MD 指预测类中心到末层有符号特征的马氏距离平方。最近中心的例子只用于说明选中心的影响，未另设检测阈值。
+
+历史对照沿用主种子 712901 的原始评价图，另需 [配置](legacy071.yaml)中列出的历史文件和 r040 配置指向的毕设归档。首次准备对照数据时，依次执行以下命令。
+
+```powershell
+python -X utf8 research/r071_active_probes/legacy071.py calibrate
+python -X utf8 research/r071_active_probes/legacy071.py evaluate
+python -X utf8 research/r071_active_probes/legacy_replay071.py
+python -X utf8 research/r071_active_probes/legacy_metrics071.py
+```
 
 本机保留上述已核验的实验记录和模型时，可用原环境重建页面。构建程序核对已归档的文件摘要和计数，重读普通图以计算选中心的例子，并用原网络与固定随机数重放一个小块的八次取值。它不会调整模型或改写原评价结果。
 

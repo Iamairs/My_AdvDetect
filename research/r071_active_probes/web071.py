@@ -50,7 +50,9 @@ def clean_md_example(panel):
     ensure_frozen(SEED, evaluation=True)
     weights = a.ROOT / INFO["checkpoint"].replace(chr(92), "/")
     a.check(a.digest(weights) == INFO["weight"], "ResNet18")
-    model = MstarResNet18(torch.load(weights, map_location="cpu", weights_only=True)).eval().requires_grad_(False)
+    model = (
+        MstarResNet18(torch.load(weights, map_location="cpu", weights_only=True)).eval().requires_grad_(False)
+    )
     normal = panel["normal"]
     stats = torch.load(a.OUT / str(SEED) / "stats.pt", map_location="cpu", weights_only=True)["md"]
     a.check(tuple(stats["centers"].shape) == (10, 512), "centers")
@@ -66,7 +68,9 @@ def clean_md_example(panel):
         scores = ((diff @ stats["inv"]) * diff).sum(-1).numpy()
         predicted = torch.cat(raw).argmax(1).numpy()
     a.check(np.array_equal(normal["pred"], predicted), "ordinary predictions")
-    np.testing.assert_allclose(scores[np.arange(len(scores)), predicted], normal["md"], rtol=1.0e-4, atol=1.0e-4)
+    np.testing.assert_allclose(
+        scores[np.arange(len(scores)), predicted], normal["md"], rtol=1.0e-4, atol=1.0e-4
+    )
     nearest = scores.argmin(1)
     disagreements = np.flatnonzero(nearest != predicted)
     pos = disagreements[np.argmin(normal["ids"][disagreements])]
@@ -336,6 +340,27 @@ def content():
             auc = np.mean([tests[g]["auc"] for g in keys])
             a.check(abs(avg - main.loc[method, group]) < 1e-9, (method, group))
             a.check(abs(auc / 100 - main.loc[method, "auc_" + group]) < 1e-9, (method, group, "auc"))
+    from legacy_metrics071 import extend
+
+    extend(data, panel)
+    a.check(len(data["names"]) == len(data["methods"]) == 38, "extended methods")
+    # Keep the added prose tied to the same split and actual false-positive counts.
+    for method, expected in {
+        "csrd": [87.07, 48.63, 67.60, 57.12, 27, 153],
+        "aspect": [87.88, 51.65, 74.64, 69.29, 16, 167],
+        "aspect_soft": [81.81, 27.23, 72.86, 68.94, 33, 264],
+        "csrd_512": [83.69, 35.77, 55.66, 42.91, 26, 113],
+        "aspect_512": [83.66, 34.87, 62.80, 52.43, 30, 109],
+        "aspect_soft_512": [78.37, 13.58, 54.87, 43.53, 18, 164],
+    }.items():
+        line = data["methods"][method]
+        tpr = [
+            100 * np.mean([line["tests"][t]["k"] / sizes[t] for t in a.GROUPS[g]])
+            for g in ("direct8", "boundary", "vgg19", "vit_tiny_patch16")
+        ]
+        fp = [line["controls"][g]["k"] for g in ("normal", "external")]
+        np.testing.assert_allclose(tpr + fp, expected, atol=0.00501, rtol=0)
+        a.check(line["controls"]["normal"]["equal"] == 23, "matched ordinary errors")
     return data
 
 
@@ -346,7 +371,9 @@ def compile_html(data):
         ("SCRIPT", (SRC / "report.js").read_text(encoding="utf-8")),
         (
             "DATA",
-            json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c"),
+            json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace(
+                "<", r"\u003c"
+            ),
         ),
     ):
         marker = "<!--@" + key + "-->"
