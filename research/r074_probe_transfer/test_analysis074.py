@@ -5,6 +5,7 @@ import numpy as np
 import intervals074 as boot
 import metrics074 as m
 import analyze074 as an
+import matched074 as both
 from base074 import S, cutoff
 
 
@@ -58,6 +59,47 @@ class AnalysisTest(unittest.TestCase):
         z[0,0]=1000
         z[1,2]=2
         np.testing.assert_array_equal(an.high_confidence(z),[True,False,False])
+
+    def test_identical_inputs(self):
+        n=100
+        ix=np.arange(n)
+        a={"ids":ix,"scene":ix,"label":np.zeros(n,int),"pred":np.zeros(n,int),
+           "fold":1+(ix>=n//2).astype(int)}
+        for p in m.PROBES:
+            a[p+"_move"]=ix/200
+        for p in ["R","V"]:
+            for k in S["primary"]:
+                a[p+"_"+k]=ix/100
+        panels={}
+        for t in m.TARGETS:
+            panels[t]={"normal":a}
+            take=np.arange(0,n-5) if t=="vgg19" else np.arange(n-1,5,-1)
+            for src in both.SOURCES:
+                for k in m.XFER:
+                    q=m.subset(a,take)
+                    q["pred"][:]=2
+                    for kind in S["primary"]:
+                        q[m.alias(t)[0]+"_"+kind][:]=1.5
+                        q[m.alias(t)[1]+"_"+kind][:]=0.0
+                    panels[t][k if t==src else src+"__"+k]=q
+        keep=both.align(panels)
+        d,h=both.paired(keep,20)
+        self.assertEqual(len(d),2*2*3*6*2*2)
+        self.assertEqual(len(h),3*3*2*2)
+        self.assertTrue(all(r["n"]==89 for r in d))
+        for r in h:
+            self.assertEqual(r["difference"],2 if r["target"]=="interaction" else 1)
+            self.assertEqual(r["lower"],r["upper"])
+            self.assertEqual(r["unique_base_ids"],89)
+        panels["vgg19"][m.XFER[0]]["R_move"][10]+=1.
+        with self.assertRaises(AssertionError):
+            both.align(panels)
+
+    def test_geometry_both_seeds(self):
+        g={"dist_"+k:np.array([v,.1]) for k,v in
+           zip(["R_V","R2_V2","R_R2","V_V2","R_P","V_P"],[1,2,.4,.7,.5,.6])}
+        g.update({"cos_"+k[5:]:1-v/3 for k,v in g.items()})
+        self.assertTrue(all(r["cross_both_more_different"]==1 for r in both.geometry(g)))
 
 
 if __name__=="__main__":
