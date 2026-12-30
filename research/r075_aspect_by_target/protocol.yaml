@@ -1,0 +1,45 @@
+# 只改变可检索的参考库。四个分类器分别使用全库正常图拟合一次 PCA。
+base: 7d40065780ebd6cfdec7d7c2712fb1f51f12beaf
+output: outputs/20261230_参考图张数与逐攻击检测
+report: docs/studies/20261230_参考图张数与逐攻击检测
+dataset: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+previous: research/r072_aspect_sparsity
+r072:
+  protocol.yaml: 69042f45cad7c4c1d17e074b3a114c5a065f4798214361891e02dc4714aa7827
+  features072.py: 135b8b5d0745439bed41712a07beb6f4088f49991cfa73de7f4ec645a7c5d84e
+  study072.py: ae4c08e8c95c1c9575320ce74d04ce2bdfe0b21055bd89a3d6337960c0c0b8fa
+  measure072.py: 7255a76f10ca52e69833d2bb579c07bc399422331035c75ed190a11d14a21e79
+frozen072: ab01873e8c1f12de89a9f114a80c42282f6d17af95c002d81924265a64a684d4
+targets:
+  resnet18:
+    name: ResNet18
+    sha: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+    taps: [layer1.0, layer2.1, layer4.1]
+  vgg19:
+    name: VGG19
+    sha: 35cd927b77107238e0e73d916ea4e552247c1b672549667af62a08b571306cc1
+    taps: [features.9, features.18, features.36]
+  mobilenet_v1:
+    name: MobileNetV1
+    sha: d9f8a94779128473c07cfec16a8e11a8797f308bb65f7c75084c460fa7b1d315
+    taps: ['8', '32', '80']
+  vit_tiny_patch16:
+    name: ViT-Tiny
+    sha: 14c4f364c3e50864cf61cf3df31df7e4252b9748b062a3a8bf4aaea6db2a35e1
+    taps: [blocks.0, blocks.8, blocks.11]
+runtime: {device: cpu, batch: 16, threads: 3, dtype: float32, seed: 723001}
+projection: {dimensions_per_layer: 32, rank: 3, sigma: 2.0, grid: 5, floor: 1.0e-5}
+sizes: [2334, 1600, 1024, 768, 512, 320, 160, 80, 40, 20, 10]
+seeds: [723001, 723002, 723003, 723004, 723005, 723006, 723007, 723008]
+# 每个规则全程单独比较。K4 用于每类至少四张时固定实际使用量。
+rules: {K32: [nearest, 32], D20: [adaptive, 20], K8: [nearest, 8], K4: [nearest, 4]}
+window: {min: 4, max: 32}
+evaluation:
+  direct: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+  transfer: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255]
+  # 每个目标均含另外三种来源。来源成功、目标原图正确、目标重放仍误判。
+  normal: 472
+  cal: 324
+  scenes: 93
+  rate: 0.05
+  # 每个种子先算经验 ROC 后等权平均。校准阈值不参与 ROC 指标。
