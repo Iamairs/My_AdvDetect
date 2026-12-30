@@ -5,7 +5,7 @@ import numpy as np
 import torch
 from threadpoolctl import threadpool_limits
 
-from base074 import (ROOT, OUT, S, CFG, DEV, TARGETS, b, classifier, Readout, check, stamp, digest,
+from base074 import (ROOT, OUT, S, CFG, BATCH, TARGETS, b, classifier, Readout, check, stamp, digest,
                      hash_array, signatures, read, write, pack, unpack)
 from scoring074 import capture, probes, arrays
 import calibrate074 as cal
@@ -134,6 +134,27 @@ def verified(target, tag, freeze):
     return digest(file.with_suffix(".json"))
 
 
+def checkpointed(x, reader, nets, pace, target, tag, freeze):
+    # 每个工作分段保留完整的 batch 边界。中断后须同时验证图像、模型和代码身份。
+    pieces = []
+    for start in range(0, len(x), BATCH*BATCH):
+        part = x[start:start+BATCH*BATCH]
+        token = dict(start=start, n=len(part), target=target, tag=tag, freeze=freeze, pixels=hash_array(part))
+        dest = DEST/"segments"/target/tag/f"{start:05d}.npz"
+        if dest.with_suffix(".json").exists():
+            obs = {k:torch.from_numpy(v) for k,v in unpack(dest,token).items()}
+        else:
+            obs = capture(part, reader, nets, pace)
+            pack(dest, {k:v.numpy() for k,v in obs.items()}, token)
+        pieces.append(obs)
+        end = start+len(part)
+        write(DEST/"progress.json", dict(**token, end=end, total=len(x), at=stamp(),
+                                       rest=pace.rest, peak=pace.maximum))
+        print(stamp(), target, tag, end, "/", len(x), "peak",pace.maximum,
+              "cool",round(pace.rest,1),flush=True)
+    return {k:torch.cat([p[k] for p in pieces]) for k in pieces[0]}
+
+
 def run_target(target, d, raw, freeze, pace):
     b.setup()
     net = classifier(target)
@@ -147,7 +168,7 @@ def run_target(target, d, raw, freeze, pace):
             check(not DONE.exists(), "complete archive")
             start = time.monotonic()
             x, labels, meta, expected = inputs(target, tag, d, raw, base, net, pace)
-            scores = arrays(capture(x, reader, nets, pace), stats)
+            scores = arrays(checkpointed(x, reader, nets, pace, target, tag, freeze), stats)
             if expected is not None:
                 np.testing.assert_array_equal(scores["pred"], expected, err_msg=tag)
             if tag not in S["controls"]:
