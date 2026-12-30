@@ -4,7 +4,9 @@ import numpy as np
 from metrics074 import A, S, TARGETS, TAGS, NORMALS, families, panel, scope_of, save, check, alias, ev
 from base074 import stamp
 
-METHODS = [f"{k}_{t}" for k in "RVFP" for t in ("response", "joint")] + ["score_state","md"]
+# 前两个为预设主要读数。change 是首次直接条件完成后追加区间的原有诊断分数。
+KINDS = ("response", "joint", "change")
+METHODS = [f"{k}_{t}" for k in "RVFP" for t in KINDS] + ["score_state","md"]
 
 
 def draws(ordinary, seed, size):
@@ -78,11 +80,12 @@ def intervals(all_obs, summary):
     for target, obs in all_obs.items():
         own, other = alias(target)
         comparisons = []
-        for kind in ["joint","response"]:
+        for kind in KINDS:
             for a,c in [(own,other),(own,"P"),(own,"F"),(other,"P"),(other,"F")]:
                 comparisons.append((a+"_"+kind,c+"_"+kind))
         for code in (own,other):
-            comparisons.extend([(code+"_joint", peer) for peer in ["score_state","md",code+"_response"]])
+            comparisons.extend([(code+"_joint", peer) for peer in ["score_state","md",code+"_response",code+"_change"]])
+            comparisons.extend([(code+"_change", peer) for peer in ["score_state","md",code+"_response"]])
         for j,rule in enumerate(["fixed","same_fp"]):
             main = summary[(summary.target==target)&(summary.scope=="confirm")&(summary.rule==rule)]
             main = main.set_index("method")
@@ -95,7 +98,7 @@ def intervals(all_obs, summary):
                         np.testing.assert_allclose(x[0],main.loc[name,tag],atol=1e-12)
                     report(rows,target,rule,tag,name,"",x)
                 # 每次重抽都与该次更强的简单对照比较，额外列出分别对照的结果。
-                for kind in ("response","joint"):
+                for kind in KINDS:
                     best = np.maximum(obs["P_"+kind][tag][j],obs["F_"+kind][tag][j])
                     for code in [own,other]:
                         name = code+"_"+kind
@@ -103,7 +106,7 @@ def intervals(all_obs, summary):
     # 交互量用同一场景抽样，直接攻击在两个目标上仍是各自的成功集合。
     for j,rule in enumerate(["fixed","same_fp"]):
         for tag in ["direct",*TAGS,*NORMALS]:
-            for kind in ("response","joint"):
+            for kind in KINDS:
                 diff = {}
                 for target,o in all_obs.items():
                     diff[target] = o["V_"+kind][tag][j]-o["R_"+kind][tag][j]

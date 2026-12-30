@@ -230,6 +230,45 @@ def verify_devices(counts):
     save("devices",rows)
 
 
+def verify_explanations(counts):
+    records=load("pair_alarms")
+    raw=load("precision")
+    for target in TARGETS:
+        cfg=read(cal.DEST/target/"thresholds.json")
+        own,swap=("V","R") if target=="vgg19" else ("R","V")
+        selected=records[(records.target==target)&(records.scope=="confirm")&
+                         (records.kind=="joint")&(records.rule=="fixed")&(records.seed==SEEDS[0])]
+        selected=selected.set_index(["tag","subset"],verify_integrity=True)
+        precision=raw[raw.target==target].set_index(["tag","method"],verify_integrity=True)
+        def alarms(g,k):
+            return g[k]>np.take([cfg["limits"][f]["fixed"][k] for f in ("pilot","2","1")],g["fold"])
+        for tag in S["conditions"]:
+            v=pool(ev.path(target,tag))
+            main=v["fold"]>0
+            hits=[alarms(v,x+"_joint") for x in (own,swap)]
+            wrong=(v[own+"_after"]!=v["label"])&(v[swap+"_after"]!=v["label"])
+            for subset,mask in [("all",main),("unrepaired_both",main&wrong)]:
+                old=selected.loc[(tag,subset)]
+                bins=np.bincount((2*hits[0]+hits[1])[mask],minlength=4)
+                check(old.n==mask.sum() and old.neither==bins[0] and old.swapped_only==bins[1]
+                       and old.own_only==bins[2] and old.both==bins[3],"agreement")
+                counts["agreement_rows"]+=1
+            if tag in S["storage"]:
+                alt=pool(ev.path(target,"q8__"+tag))
+                valid=alt["fold"]>0
+                new_ids=alt["ids"][valid]
+                pos={i:j for j,i in enumerate(v["ids"])}
+                base=[pos[i] for i in new_ids]
+                check(np.all(main[base]),"precision rows")
+                for k in COLUMNS:
+                    a=alarms(v,k)[base]
+                    b=alarms(alt,k)[valid]
+                    old=precision.loc[(tag,k)]
+                    check(old.original_n==main.sum() and old.n==len(base) and old.original==a.sum()
+                        and old.rounded==b.sum() and old.changed==(a!=b).sum(),"precision")
+                    counts["precision_rows"]+=1
+
+
 def run():
     lock=ev.complete()
     counts=Counter()
@@ -238,6 +277,7 @@ def run():
     counts["interval_rows"]=verify_ci()
     verify_matched(counts)
     verify_devices(counts)
+    verify_explanations(counts)
     check(read(REPORT/"matched.json")["evaluation"]==lock,"matched archive")
     q=read(REPORT/"numerical_audit.json")
     r=read(REPORT/"replay.json")
