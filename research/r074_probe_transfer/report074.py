@@ -65,17 +65,21 @@ def make_data():
         q=scores[t].setdefault(r["rule"],{})
         q[r["method"]]=dict(main=[fields(r,[k,k+"_auc",k+"_n",k+"_hit"]) for k in groups[t]],
              control=fields(r,CONTROLS),wrong=fields(r,["natural_wrong_n","natural_wrong_fp"]),
-             neg=fields(r,["normal_n","normal_fp"]),cells={},fp={})
+             neg=fields(r,["normal_n","normal_fp"]),cells={},fp={},pairs={},
+             noisy=fields(r,[k+"_uniform_auc" for k in groups[t]]))
     for r in records("detail"):
         if r["scope"]!="confirm":
             continue
         z=scores[r["target"]][r["rule"]][r["method"]]
-        z["cells"][r["tag"]]=fields(r,["n","hit","auc","matched_auc","vs_natural_error","new_hit","base_fp"])
+        z["cells"][r["tag"]]=fields(r,["n","hit","auc","matched_auc","vs_natural_error","new_hit","base_fp","vs_uniform"])
     for r in records("controls"):
-        if r["scope"]!="confirm" or r["subset"]!="all":
+        if r["scope"]!="confirm":
             continue
         z=scores[r["target"]][r["rule"]][r["method"]]
-        z["fp"][r["group"]]=fields(r,["n","alarm"])
+        if r["subset"]=="all":
+            z["fp"][r["group"]]=fields(r,["n","alarm"])
+        if r["subset"]=="correct_both":
+            z["pairs"][r["group"]]=fields(r,["n","before","alarm","emerged","cleared"])
     bounds={t:{} for t in TARGETS}
     for r in records("paired_intervals"):
         if r["target"] not in TARGETS:
@@ -92,6 +96,21 @@ def make_data():
             continue
         if r["reference"]=="best_simple":
             best[t][r["method"]]=fields(r,["point","lower","upper"])
+    # 两项补充解释，固定为主种子、同误报，不参与任何选择。
+    by_reader=[]
+    for r in records("matched_targets"):
+        if r["rule"]=="same_fp" and r["method"] in ["V_joint","R_joint","P_joint","score_state","md"]:
+            by_reader.append([r["source"],r["method"],*fields(r,[
+                "vgg19","resnet18","v_minus_r","lower","upper","draws"])])
+    assert len(by_reader)==15
+    pixel_gain={t:{} for t in TARGETS}
+    for r in records("paired_intervals"):
+        t=r["target"]
+        if (t in TARGETS and r["rule"]=="same_fp" and r["group"] in groups[t]+CONTROLS[1:] and
+                r["method"]=="P_joint" and r["reference"] in ("md","score_state")):
+            pixel_gain[t].setdefault(r["group"],{})[r["reference"]]=fields(r,["point","lower","upper"])
+    for t in TARGETS:
+        assert set(pixel_gain[t])==set(groups[t]+CONTROLS[1:]) and all(len(v)==2 for v in pixel_gain[t].values())
     matched=[]
     for r in records("matched_sources"):
         if r["target"] not in TARGETS or r["rule"]!="fixed":
@@ -112,6 +131,12 @@ def make_data():
             continue
         pair_rows[r["target"]].setdefault(r["tag"],{})[r["subset"]]=fields(r,[
              "n","own_only","swapped_only","both","neither"])
+    after={t:{} for t in TARGETS}
+    for r in records("after_reflection"):
+        bucket=after[r["target"]].setdefault(r["rule"],{}).setdefault(r["tag"],{})
+        bucket[r["probe"]]=[int(r[k]) for k in ("n","hit","still_wrong","still_hit","unchanged","unchanged_hit")]
+    for t in TARGETS:
+        assert all(len(after[t][k])==20 for k in ["fixed","same_fp"])
     sources={t:{} for t in TARGETS}
     for r in records("input_counts"):
         sources[r["target"]][r["tag"]]=fields(r,[
@@ -147,11 +172,12 @@ def make_data():
         for op in scores[t].values():
             assert set(op)==set(NAMES)
             for record in op.values():
-                assert len(record["cells"])==20 and len(record["fp"])==6
+                assert len(record["cells"])==20 and len(record["fp"])==6 and len(record["pairs"])==4
     return dict(scores=scores,bounds=bounds,motion=motion,amplitude=amplitude,groups=groups,
                 controls=CONTROLS,tags=ATTACK,seeds=P["training"]["seeds"],draws=P["analysis"]["draws"],
                 evaluated=verify["evaluation"][:12],audit=verify["counts"],best=best,
-                matched=matched,geometry=geometry,pairs=pair_rows,factors=factors,limits=limits,sources=sources,vehicles=vehicles)
+                matched=matched,readers=by_reader,pixel_gain=pixel_gain,geometry=geometry,
+                pairs=pair_rows,after=after,factors=factors,limits=limits,sources=sources,vehicles=vehicles)
 
 
 def build():

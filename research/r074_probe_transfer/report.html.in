@@ -17,7 +17,8 @@ nav b{font-weight:500}
 nav a{font-family:system-ui,"Microsoft YaHei",sans-serif}
 h1,h2,h3,p{margin:0}
 h1{font-size:clamp(25px,3.4vw,40px);font-weight:620;line-height:1.32;letter-spacing:.01em;margin:30px 0 10px}
-header p{max-width:900px;color:#d8efe9;margin-bottom:26px}
+header p{max-width:925px;color:#d8efe9;margin-bottom:20px}
+#headlineNote{color:#c0e7dd;font-size:13px;margin-bottom:10px}
 .hero{display:grid;grid-template-columns:1fr 1fr;gap:1.5em;padding-bottom:26px}
 .tile{border-top:2px solid #68948e;padding-top:15px}
 .tile h2{font-size:15px;font-weight:500;color:#c0e7dd}
@@ -46,7 +47,7 @@ main .wrap{width:100%}
 #conditions td,#conditions th{padding-inline:7px}
 #conditions .bar{min-width:80px}
 #conditions th:nth-child(5){min-width:58px}
-#atfive{margin-bottom:10px}
+#atfive,#export{margin-bottom:10px}
 #source,#metric{min-width:174px}
 .box{overflow:auto;max-width:100%;margin-block:14px;border-block:1px solid var(--line)}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;text-align:right;white-space:nowrap}
@@ -94,7 +95,8 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <header><div class="wrap">
 <nav><b>MSTAR　/　研究记录 074　·　2026.12.30</b><a href="../20261230_学习稳定干预/检测报告.html">上一轮单折预检</a></nav>
 <h1>换了分类器，反射网络还能直接用吗？</h1>
-<p>让两套反射网络处理同一批图。分类器保持冻结，每组分别用目标分类器的正常特征拟合统计量和报警阈值。顶部固定显示主实验在 5% 目标误报下的直接检出率。</p>
+<p>主实验中，换用另一套反射权重，八项直接攻击的平均检出率相差不到两个百分点。固定反射权重和输入图像，换一台分类器读取响应，差距能超过 60 个百分点。每台分类器都用自己的正常数据拟合和校准。</p>
+<p id="headlineNote"></p>
 <div class="hero" id="headline"></div>
 </div></header>
 <main class="wrap">
@@ -120,17 +122,23 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <div class="box"><table id="overview"></table></div>
 <p id="readme"></p>
 <p id="how"></p>
+<p id="finding"></p>
 <details><summary>把普通误报统一到 5% 以内后，重训有多少收益？</summary>
 <p>此处固定使用主种子，按全体普通图事后对齐误报。直接八项等权，差值为在目标上训练的检出率减去对照的检出率。括号内为按场景配对重抽的 95% 区间，单位是百分点。</p>
 <div class="box"><table id="equivalence"></table></div>
 <p>原先指定的主指标是联合检测和响应均方。单独响应的类内距离是提前计算的诊断项，在第一项直接攻击完成后增加了区间分析。只有配对区间整个落在 −3 到 +3 个百分点以内，才按约定判为接近。固定中心和像素损失中，取检出率较高的一项作简单对照，每次重抽时也重新比较两者。</p>
 </details>
+<details><summary>像素训练比直接读原图好多少？</summary>
+<p>对比主种子的像素版联合距离、原图分类得分距离和原图单层马氏距离。三者都在 1,629 张普通图上误报 81 张。先看各来源的检出率，再看正常变化的误报率。检出率越高越好，误报率越低越好。</p>
+<div class="box"><table id="pixelGain"></table></div>
+<p>差值为像素版减去各项原图对照，单位为百分点。括号为 95% 配对区间。这里的区间是看到两台分类器的结果后补算的，沿用原分数和同一组场景抽样。</p>
+</details>
 </section>
 <section>
-<div class="line"><div class="kicker">02　/　按攻击查看</div><button type="button" id="atfive">看 AUROC 和 TPR@5% FPR</button></div>
+<div class="line"><div class="kicker">02　/　按攻击查看</div><div class="group"><button type="button" id="atfive">看 AUROC 和 TPR@5% FPR</button><button type="button" id="export">导出当前模型 20 项指标 CSV</button></div></div>
 <div class="line"><h2>同一批误判，谁能检出更多？</h2><label>评价样本的来源<select id="source"></select></label></div>
 <div class="line"><div class="key"><span id="ownKey" class="g"></span><span id="otherKey" class="o"></span></div>
-<label>分项指标<select id="metric"><option value="both">AUROC / 检出率</option><option value="hit">检出率与数量</option><option value="auc">AUROC</option><option value="matched">同底图 AUROC</option><option value="wrong">相对自然错分 AUROC</option></select></label></div>
+<label>分项指标<select id="metric"><option value="both">AUROC / 检出率</option><option value="hit">检出率与数量</option><option value="auc">AUROC</option><option value="matched">同底图 AUROC</option><option value="wrong">相对自然错分 AUROC</option><option value="uniform">相对均匀噪声 AUROC</option></select></label></div>
 <p class="caption" id="den"></p>
 <div class="box"><table id="conditions"></table></div>
 <p id="metricinfo"></p>
@@ -150,7 +158,11 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <p>此表固定主种子、联合检测和 15° 交叉校准 5% 阈值。两种网络检出率相近时，也可能各自检出了对方漏掉的图。</p>
 <div class="box"><table id="disagree"></table></div>
 </details>
-<details><summary>反射后依然误判的图，能检出多少？</summary>
+<details><summary>如果反射没把类别改对，还能检测吗？</summary>
+<p>下表只看联合检测，按普通图误报 4.97% 计算。分类器、攻击来源和种子跟随上方选择。每种反射都有自己的未纠正样本，分母可能不同。最后一列要求连预测出的错误车型都没变。</p>
+<div class="box"><table id="byResult"></table></div>
+<p>这些真值只用于事后分组。检测器始终只看原始预测、得分和特征变化。纠正与否取决于样本本身，不能把两组检出率之差解释为纠正带来的因果收益。</p>
+<h3>再看两个版本都没纠正的同一批图</h3>
 <p>固定主种子的联合检测和 15° 交叉校准 5% 阈值。这里保留两种反射都没让目标恢复正确类别的直接攻击样本。读数只用原图的预测类别，是否恢复正确仅用于事后分组。</p>
 <div class="box"><table id="stillWrong"></table></div>
 </details>
@@ -160,6 +172,16 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <h2>哪些正常图也会报警？</h2>
 <div class="box"><table id="controls"></table></div>
 <p>自然错分已包含在普通图中。未见车辆是已知车型 BMP2 和 T72 的其他个体。均匀、高斯、乘性和亮度变化是普通图的模拟版本，不能代表所有真实成像波动。</p>
+<p id="noiseNote"></p>
+<details><summary>分类器始终判对时，哪种波动会引起新报警？</summary>
+<p>每种波动都取处理前后分类器均判对的同一批图。每格先列新出现的报警数，再列波动后消失的报警数。两次都报警或都未报警的图不计入这两列。</p>
+<div class="box"><table id="pairedNoise"></table></div>
+</details>
+<details><summary>对照组换成加了普通噪声的图，AUROC 还高吗？</summary>
+<p>每格依次列出以普通图和以均匀噪声图为对照的 AUROC。两组各 1,629 张。受扰样本和检测分数不变，分项指标中可查看每种攻击的结果。</p>
+<div class="box"><table id="noisyRank"></table></div>
+<p>均匀噪声为 ±8/255 的独立随机波动。不同攻击的实际改动量不同，这里没有逐图匹配扰动强度。该检查在看到均匀噪声误报后补做，只改变比较对象，没有重新定阈值。</p>
+</details>
 <details><summary>查看同车型及每辆未见车的误报</summary>
 <p>固定主种子、联合检测和 15° 交叉校准 5% 阈值。先比较同车型的普通个体和未见个体，再按车辆编号拆开。只看判对图时，分母相应缩小。</p>
 <div class="box"><table id="vehicles"></table></div>
@@ -175,24 +197,34 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 </div>
 <p class="small">等幅比较只使用 128 张 17° 正常开发图。每幅图以两种改动中较小的长度为基准。比值先逐图计算，再取中位数。大于 1 表示针对目标训练后，特征变化更小。缩短后的操作不再保证可逆，不参与检测。</p>
 <p id="pixelChange"></p>
+<p>两次训练中，VGG19 上的比值在 75% 时小于 1，到 100% 时大于 1。ResNet18 的两次训练里，三个等幅位置的比值都小于 1。同模型训练可以使完整反射后的正常响应更小，沿着同一方向少走一段却未必有这个优势。这里的 100% 以两种操作中较短的那次为准。</p>
 </section>
 <section>
 <div class="kicker">05　/　固定输入，互换读出</div>
-<h2>两个分类器看到完全相同的受扰图时</h2>
-<p>固定主种子和 15° 交叉校准 5% 阈值。每个来源只保留原图均判对、受扰后两个目标均判错的交集。六项条件等权，括号内是配对差的 95% 区间。表内的同模型和跨模型都以本行受保护的分类器为准。</p>
+<h2>两台分类器看同一张图，检出率还差多少？</h2>
+<p>先挑出两台分类器原先都判对、受扰后都判错的图。每行使用同一批图和同一套反射权重，两台分类器分别用自己的特征、预测类别和正常统计量打分。这里固定主种子，按 4.97% 的普通图误报率比较，六项条件等权，括号内为差值的 95% 配对区间。</p>
+<div class="box"><table id="readers"></table></div>
+<p id="matchingNote"></p>
+<details><summary>查看同一批图上的原图基线及交叉校准结果</summary>
+<p>下表固定使用同误报工作点，不做反射，直接读分类器的原图得分或单层特征。与上表使用同一批图和相同的差值方向。</p>
+<div class="box"><table id="plainReaders"></table></div>
+<p>下表换一个比较方式。固定本行的目标分类器，反射网络换成另一台分类器训练的版本。使用 15° 交叉校准阈值。每行差值为同模型训练减去复用。</p>
 <div class="box"><table id="matched"></table></div>
-<p>底图在不同条件中可能重复，张次只说明样本量。这个交集偏向容易同时误判的输入，不能代替各自的全量检出率。</p>
+<p>底图在不同条件中可能重复，张次只说明样本量。这个交集偏向容易同时误判的输入，不能代替各自的全量检出率。固定反射权重的两表和原图基线区间在看到两边的结果后补充。</p>
+</details>
 </section>
 <section>
 <details><summary>图像操作和检测分数如何计算</summary>
-<p>128×128 单通道线性幅度图按 2×2 分块，棋盘式选择一半。对角两像素同步增减，另一对反向改变，保持每块行列和。在合法区间中点隐藏原来位置，22,977 参数的小网络只看上下文，在对数几率坐标里决定反射中心。每次只生成一张反射图。</p>
+<p>128×128 单通道线性幅度图分成 4,096 个 2×2 块，棋盘式选择其中 2,048 个。主对角两个像素一起增加多少，另两个就一起减少多少，每行每列的和都不变。把四个像素限制在 [0,1]，就能确定这一步最多能往两个方向各走多远。</p>
+<p>先把选中的块移到允许范围的中点，隐藏它原来的对角差异。一个有 22,977 个参数的小网络读入上下文，估计反射中心。把原来的位置换算成对数几率后，移到中心的另一侧，再换回像素值。固定中心版始终取区间中点。没有活动空间的块保持原样。</p>
 <p>ResNet18 读最后一个残差块相加后、ReLU 前的响应。VGG19 读 Conv5_4 激活前的响应。每个通道在空间上取均值，反射后减去原始向量，得到 512 维差。单独读变化时取差的平方平均。联合版另保留原图去除共同平移后的 9 维分类得分，用 521 维正则化类内协方差估计联合马氏距离平方。选择原图预测车型的中心，反射后是否改对不影响报警。</p>
 <p>两组网络使用相同的正常批次，16 张中 8 张加入普通高斯波动，学习维持当次输入的深层特征。像素组使用相同结构和加噪方式，只最小化像素改动。固定中心不训练。另列原始分类得分距离与单层预测类马氏距离作为不处理图像的对照。</p>
 </details>
 <details><summary>校准、统计分母与适用范围</summary>
 <p>17° 正常图分为 512 张拟合、128 张开发、409 张备用校准。15° 主比较使用第 1、2 折的 811 和 818 张图，每折只用对侧正常图定阈值。统计样本来自 313 个互不交叉的采集场景。另列的事后工作点将两折合并，最多误报 81 张，只用于同误报对照。预检第 0 折未进入此页面的主结果。</p>
 <p>攻击分母只保留目标原图判对、来源历史记录成功、当前目标重放后仍误判的图。不同目标的分母可能不同。每项先计算指标再等权平均，不能把张次相加当成独立图像。分数越大越异常，严格大于阈值才报警。区间按父场景配对重抽 2,000 次，重复抽样时重新校准，反映当前权重下的场景波动。</p>
-<p>本轮只评价原始缓存精度。两个目标的 8 位取整检查均已推迟，未纳入本页统计。</p>
+<p>正例为受扰后成功误判的图。每个分数都与全部普通图比较 AUROC，若有分数相同的配对，按半次胜出计。实际只能拿到 17° 正常图时，可切换到“17° 备用”查看误报的变化。预先规定直接检出至少 80%、每个来源的迁移检出至少 40%、各普通变化与未见车误报均不超过 10%。主种子的联合检测尚无一套同时满足这些条件。</p>
+<p>本轮只评价原始缓存精度。两个目标的 8 位取整检查均已推迟，未纳入本页统计。未见个体主要来自 T72，按场景重抽的区间不表示更换整批车辆时的波动。</p>
 <p id="removed"></p>
 <p id="replay"></p>
 <p>历史数据多次用于项目研究。这次没有按受扰结果选择权重、检测分数或阈值，未评价了解检测器的自适应条件。每种分类架构只有一组目标权重。检测器在目标上重新拟合正常统计，不能据此推断整套系统可以免校准部署。</p>
@@ -212,7 +244,7 @@ const controls={normal:'普通图像',external:'未见车辆',noise_8:'均匀噪
 const fmt=x=>x==null?'—':(x*100).toFixed(2)+'%';
 const sign=x=>x==null?'—':(x>0?'+':'')+(x*100).toFixed(2);
 const diff=(p,l,h)=>line(sign(p),'（'+sign(l)+' 至 '+sign(h)+'）');
-const help={both:'上行先列 AUROC，再列所选阈值下的检出率，下行为检出数和成功数。差值和条形图比较的是检出率。',hit:'每项以实际误判数为分母。检出率随阈值改变。',auc:'AUROC 的正常对照包含全部 1,629 张普通图。改变阈值不影响 AUROC。',matched:'在本条件中出现的底图构成正常对照，计算两组分数的 AUROC。',wrong:'仅用被当前分类器自然判错的普通图作对照，检查方法能否区分两类错误。'};
+const help={both:'上行先列 AUROC，再列所选阈值下的检出率，下行为检出数和成功数。差值和条形图比较的是检出率。',hit:'每项以实际误判数为分母。检出率随阈值改变。',auc:'AUROC 的正常对照包含全部 1,629 张普通图。改变阈值不影响 AUROC。',matched:'在本条件中出现的底图构成正常对照，计算两组分数的 AUROC。',wrong:'仅用被当前分类器自然判错的普通图作对照，检查方法能否区分两类错误。',uniform:'对照为加了 ±8/255 均匀噪声的 1,629 张正常图。本项为事后检查，未匹配实际改动量。'};
 const tagName=t=>({cw:'CW',deepfool:'DeepFool'}[t]||t.replace('autoattack','AutoAttack').replace('fgsm','FGSM').replace('pgd','PGD').replace('_',' ').replace('_','/'));
 const state={target:'vgg19',kind:'joint',rule:'fixed',seed:'0',source:'direct',metric:'both'};
 const line=(v,sub)=>'<strong>'+v+'</strong><small>'+sub+'</small>';
@@ -223,13 +255,15 @@ function table(id,headers,rows){
 }
 function pair(t){return t==='vgg19'?['V','R']:['R','V']}
 function headline(){
+ $('headlineNote').textContent='八项直接攻击的平均检出率　·　'+$('rule').selectedOptions[0].text+'　·　训练种子 '+D.seeds[Number(state.seed)];
  $('headline').innerHTML=Object.keys(D.groups).map(t=>{
-   const [a,b]=pair(t),src=D.scores[t].fixed;
-   const val=(k,m)=>fmt(src[k+'_'+m].main[0][0]);
+   const [a,b]=pair(t),src=D.scores[t][state.rule];
+   const val=(k,m)=>fmt(src[k+(state.seed==='1'?'2':'')+'_'+m].main[0][0]);
    return '<div class="tile"><h2>保护 '+title[t]+'　·　联合检测</h2><div class="read"><span class="native">'+val(a,'joint')+'<small>同模型训练</small></span><span>'+val(b,'joint')+'<small>跨模型复用</small></span></div><p>只看响应均方　'+val(a,'response')+' 与 '+val(b,'response')+'</p></div>';
  }).join('');
 }
 function render(){
+ headline();
  const t=state.target, [a,b]=pair(t), data=D.scores[t][state.rule];
  const kind=state.kind, second=state.seed==='1';
  const code=k=>k+(second&&k!=='F'?'2':'');
@@ -241,7 +275,14 @@ function render(){
    return [i===0?'main':i===1?'alt':'',display(k),...d.main.map(v=>line(fmt(v[0]),'AUROC '+fmt(v[1]))),rate(...d.neg),rate(...d.fp.external)];
  });
  const group=D.groups[t];
- const text=k=>k==='direct'?'直接攻击':title[k]+' 来源';
+ const text=k=>k==='all'?'全部 20 项':k==='direct'?'直接攻击':title[k]+' 来源';
+ const withBase=[...group,...D.controls.slice(1)].map((key,i)=>{
+   const den=D.pixel_gain[t][key],score=D.scores[t].same_fp;
+   const pct=k=>fmt(i<3?score[k].main[i][0]:score[k].control[i-2]);
+   return [i===0||i===3?'alt':'',(i<3?text(key)+' · 检出':controls[key]+' · 误报'),
+           pct('P_joint'),pct('score_state'),pct('md'),diff(...den.score_state),diff(...den.md)];
+ });
+ table('pixelGain',['条件','像素版','原始得分','单层类别距离','像素版减原始得分','像素版减单层距离'],withBase);
  $('title').textContent='保护 '+title[t]+'，比较不同反射方式';
  $('context').textContent=$('kind').selectedOptions[0].text+' · '+$('rule').selectedOptions[0].text+' · '+D.seeds[Number(state.seed)];
  table('overview',['反射网络的训练依据',...group.map(text),'普通误报','未见车误报'],rows);
@@ -254,29 +295,32 @@ function render(){
   '每列先显示检出率，再显示 AUROC。直接攻击八项等权，迁移各六项等权。'+
   '上面两行分别使用 '+labels[a]+' 和 '+labels[b]+' 学到的反射网络。下方的原始得分和类别距离都不做图像处理。';
  $('targets').querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.value===t)));
- if(!group.includes(state.source))state.source='direct';
+ if(!group.includes(state.source)&&state.source!=='all')state.source='direct';
  if($('source').dataset.target!==t){
-   $('source').replaceChildren(...group.map(k=>new Option(text(k),k)));
+   $('source').replaceChildren(...[...group,'all'].map(k=>new Option(text(k),k)));
    $('source').dataset.target=t;
  }
  $('source').value=state.source;
- const src=state.source, isRate=['hit','both'].includes(state.metric), srcTags=src==='direct'?D.tags:D.tags.slice(0,6);
- const metric={hit:1,auc:2,matched:3,wrong:4}[state.metric];
- const cond=srcTags.map(k=>{
-   const tag=src==='direct'?k:src+'__'+k;
+ const src=state.source, isRate=['hit','both'].includes(state.metric);
+ const srcTags=(src==='all'?group:[src]).flatMap(source=>
+     (source==='direct'?D.tags:D.tags.slice(0,6)).map(k=>[source,k]));
+ const metric={hit:1,auc:2,matched:3,wrong:4,uniform:7}[state.metric];
+ const cond=srcTags.map(([source,k])=>{
+   const tag=source==='direct'?k:source+'__'+k;
    const v=all.map(c=>data[name(c)].cells[tag]);
    const p=v.map(c=>isRate?(c[0]===0?null:c[1]/c[0]):c[metric]);
    const bar='<div class="bar" aria-hidden="true">'+p.slice(0,2).map(s=>'<div class="track"><i style="width:'+100*(s||0)+'%"></i></div>').join('')+'</div>';
    const cell=j=>state.metric==='both'?line(fmt(v[j][2])+' / '+fmt(p[j]),v[j][1]+' / '+v[j][0]):
       isRate?rate(v[j][0],v[j][1]):fmt(p[j]);
-   return ['',tagName(k),cell(0),cell(1),bar,p[0]==null||p[1]==null?'—':sign(p[0]-p[1]),cell(2),cell(3),cell(4),cell(5)];
+   const id=src==='all'?line(tagName(k),text(source)):tagName(k);
+   return [src==='all'&&source===group[1]?'alt':'',id,cell(0),cell(1),bar,p[0]==null||p[1]==null?'—':sign(p[0]-p[1]),cell(2),cell(3),cell(4),cell(5)];
  });
- $('den').textContent=(state.rule==='same_fp'?'TPR@5% FPR 取不超过 5% 的实际误报上限。':'此处使用所选阈值对应的实际检出率。')+
+ $('den').textContent=!isRate?'当前仅比较 AUROC，条形图与差值也按所选 AUROC 计算。':(state.rule==='same_fp'?'TPR@5% FPR 取不超过 5% 的实际误报上限。':'此处使用所选阈值对应的实际检出率。')+
    '普通图误报为 '+[a,b,'P','F'].map(k=>{const [n,h]=data[name(k)].neg;return display(k)+' '+fmt(h/n)}).join('，')+'。';
  $('ownKey').textContent='同模型训练 · '+labels[a];
  $('otherKey').textContent='复用 · '+labels[b];
  table('conditions',['条件','同模型训练','跨模型复用','两种结果','差值<br>百分点','像素目标','固定中心','原始得分','单层类别距离'],cond);
- $('metricinfo').textContent=help[state.metric]+(src==='direct'?' 来源与受保护的分类器相同。':' 只统计来自 '+title[src]+'、仍使 '+title[t]+' 判错的样本。');
+ $('metricinfo').textContent=help[state.metric]+(src==='all'?' 前八项为直接攻击，后十二项按受扰图来源各列六项。':src==='direct'?' 来源与受保护的分类器相同。':' 只统计来自 '+title[src]+'、仍使 '+title[t]+' 判错的样本。');
  const tt=D.sources[t];
  $('transferInfo').textContent='受保护的分类器始终是 '+title[t]+'。表中的来源是产生受扰图的模型。检测依据、种子和阈值跟随上方选择。';
  table('transfer',['来源','条件','来源成功','两边原判对','目标仍错','同模型检出','跨模型检出','像素目标'],
@@ -291,6 +335,17 @@ function render(){
  table('controls',['正常条件',...all.map(k=>k===a?'同模型训练':k===b?'跨模型复用':labels[k])],
     [...D.controls.slice(0,1),'wrong',...D.controls.slice(1)].map(k=>['',k==='wrong'?'其中自然错分':controls[k],
     ...all.map(method=>rate(...(k==='wrong'?data[name(method)].wrong:data[name(method)].fp[k])))]));
+ const short=k=>k===a?'同模型训练':k===b?'跨模型复用':labels[k];
+ table('pairedNoise',['波动类型','均判对张数',...all.map(short)],D.controls.slice(2).map(key=>{
+    const pairs=all.map(k=>data[name(k)].pairs[key]);
+    return ['',controls[key],pairs[0][0],...pairs.map(x=>line('新增 '+x[3],'消失 '+x[4]))];
+ }));
+ table('noisyRank',['检测方式',...group.map(text)],all.map(k=>{
+    const q=data[name(k)];
+    return ['',short(k),...q.main.map((p,i)=>fmt(p[1])+' / '+fmt(q.noisy[i]))];
+ }));
+ const sample=data[name('P')].pairs.noise_8;
+ $('noiseNote').textContent='均匀噪声下有 '+sample[0].toLocaleString('zh-CN')+' 张图在加噪前后都被 '+title[t]+' 判对。其中，像素训练版新增 '+sample[3]+' 次报警，原先报警的图有 '+sample[4]+' 张不再报警。';
  const veh=(key,tag)=>{
   const v=D.vehicles[t][key], own=v[a+'_joint'], swap=v[b+'_joint'];
   const r=x=>rate(x[0],x[2]);
@@ -322,6 +377,9 @@ function render(){
     residual:'先用原图分类得分估计此时通常会有多大的各通道响应，再衡量实际响应偏离估计的程度。',
     independent:'按原图预测车型分别计算原始分类得分距离和响应距离，直接相加，忽略两部分的相关性。'
  })[kind];
+ $('finding').textContent=(kind==='joint'&&!second&&['fixed','same_fp'].includes(state.rule))?
+  (t==='vgg19'?'VGG19 上，响应均方对训练目标很敏感，联合检测的直接检出却相近。三套学习版在 ViT-Tiny 来源上的平均检出都不到 30%，未见车辆的误报都在 19% 以上。':
+   'ResNet18 上，三种训练在前六项直接攻击中全部检出，平均差距都来自 CW 和 DeepFool。像素版对迁移攻击检出较多，也会把一半以上的普通均匀噪声图报成攻击。单层马氏距离则容易误报未见车辆。'):'';
  table('equivalence',['依据','同模型训练','跨模型复用','重训减复用','简单对照','重训减简单对照'],['joint','response','change'].map(k=>{
    const set=D.scores[t].same_fp, code=a+'_'+k, ci=D.bounds[t].same_fp[code].direct, best=D.best[t][code];
    const get=x=>set[x+'_'+k].main[0][0];
@@ -343,7 +401,27 @@ function render(){
    const row=D.pairs[t][k], [n,o,s,h]=row.unrepaired_both;
    return ['',tagName(k),n+' / '+row.all[0],rate(n,o+h),rate(n,s+h),o,s];
  }));
- const paired=D.matched.filter(r=>r[2]==='joint').map(r=>{
+ table('byResult',['来源和条件','反射训练方式','全体检出','分类改对的比例','仍错时检出','错误类别未变时检出'],
+   srcTags.flatMap(([source,k],i)=>[a,b,'P','F'].map(key=>{
+     const tag=source==='direct'?k:source+'__'+k;
+     const [n,h,wrong,yes,same,detected]=D.after[t].same_fp[tag][code(key)];
+     return [i%2?'alt':'',line(tagName(k),text(source)),short(key),rate(n,h),rate(n,n-wrong),rate(wrong,yes),rate(same,detected)];
+   })));
+ const jointRows=D.matched.filter(r=>r[2]==='joint');
+ const readerNames={V_joint:'VGG19 训练',R_joint:'ResNet18 训练',P_joint:'像素训练',md:labels.md,score_state:labels.score_state};
+ const fixedRead=(id,ordinary)=>{
+   const selected=D.readers.filter(r=>r[1].endsWith('_joint')!==ordinary);
+   table(id,['受扰图来源',ordinary?'原图依据':'固定反射权重','共同误判张次','VGG19 检出','ResNet18 检出','VGG19 减 ResNet18（百分点）'],
+     selected.map(([source,key,v,r,d,lo,hi])=>{
+       const z=jointRows.find(q=>q[0]===source);
+       return [source==='resnet18'?'alt':'',title[source],readerNames[key],line(z[8],z[9]+' 张底图'),fmt(v),fmt(r),diff(d,lo,hi)];
+     }));
+ };
+ fixedRead('readers',false);
+ fixedRead('plainReaders',true);
+ const vit=jointRows.find(r=>r[0]==='vit_tiny_patch16');
+ $('matchingNote').textContent='ViT-Tiny 来源中，样本最少的一项只有 '+vit[10]+' 张共同误判图。不同来源的交集各不相同。差值包含模型、特征层、预测类别和对应统计量的共同影响。';
+ const paired=jointRows.map(r=>{
    const [source,model,kind,own,swap,p,l,h,n,base]=r;
    const resp=D.matched.find(s=>s[0]===source&&s[1]===model&&s[2]==='response');
    return [t===model?'main':'',title[source],title[model],line(n,base+' 张底图'),fmt(own),fmt(swap),diff(p,l,h),diff(...resp.slice(5,8))];
@@ -353,18 +431,53 @@ function render(){
  const rowsRemoved=D.limits[t], excluded=rowsRemoved.filter(row=>row[3]>0);
  const avgBound=j=>sign(rowsRemoved.reduce((s,r)=>s+r[j],0)/rowsRemoved.length);
  $('removed').textContent=excluded.length?'当前目标 '+title[t]+' 在重放时恢复正确的直接攻击记录为 '+excluded.map(r=>tagName(r[0])+' '+r[3]+' / '+r[1]).join('、')+'。若仍采用历史分母，并把所有恢复正确的样本分别算成只对一边有利，同误报下八项联合检出差会落在 '+avgBound(4)+' 至 '+avgBound(5)+' 个百分点之间。此范围只说明分母的影响，和场景置信区间不同。':'当前目标 '+title[t]+' 的八项直接攻击均保持历史分母。';
- $('replay').textContent='两种设备均使用单精度前向，同一张图的所有对照在同一设备计算。计入预检、未见车辆和正常波动，CPU 处理 '+q.archived_cpu.toLocaleString('zh-CN')+' 张次，GPU 处理 '+q.archived_gpu.toLocaleString('zh-CN')+' 张次。评分前向相对历史记录或初筛恢复正确的 '+q.correct_on_replay+' 张次已从误判分母移除。抽查 '+q.one_image+' 张次单图重放，原图类别变化 '+q.single_prediction_changes+' 次，报警变化 '+q.single_alert_changes+' 项。从先前用 CPU 评测的受扰图中按图号等间隔抽 '+q.cross_device_n+' 张次在 GPU 上复核，有 '+q.cross_device_pred_changes+' 次类别差异和 '+q.cross_device_alarm_changes+' 项报警差异。另将 ResNet18 全部 '+q.gpu_normal_images.toLocaleString('zh-CN')+' 张普通图在 GPU 上重算，类别变化 '+q.gpu_normal_predictions_changed+' 次。两折主评价全部 37 项分数在原 5% 阈值下改变 '+q.gpu_normal_alerts_changed+' 项报警。';
+ $('replay').textContent='在主评估中，GPU 双精度复查了 '+q.main_direct_recovered+' 个历史成功、当前重放恢复正确的样本，其中 '+q.main_direct_double_correct+' 个仍判对。此前部分批次用 CPU 评分，14:54 之后的网络推理全用 GPU。主评价同一张图的所有方法共用设备。计入预检、未见车辆和正常波动，CPU 处理 '+q.archived_cpu.toLocaleString('zh-CN')+' 张次，GPU 处理 '+q.archived_gpu.toLocaleString('zh-CN')+' 张次。评分前向相对历史记录或初筛恢复正确的 '+q.correct_on_replay+' 张次已从误判分母移除。抽查 '+q.one_image+' 张次单图重放，原图类别变化 '+q.single_prediction_changes+' 次，报警变化 '+q.single_alert_changes+' 项。从先前用 CPU 评测的受扰图中按图号等间隔抽 '+q.cross_device_n+' 张次在 GPU 上复核，有 '+q.cross_device_pred_changes+' 次类别差异和 '+q.cross_device_alarm_changes+' 项报警差异。另将 ResNet18 全部 '+q.gpu_normal_images.toLocaleString('zh-CN')+' 张普通图在 GPU 上重算，类别变化 '+q.gpu_normal_predictions_changed+' 次。两折主评价全部 37 项分数在原 5% 阈值下改变 '+q.gpu_normal_alerts_changed+' 项报警。换用 GPU 正常分数重算 '+q.gpu_metric_pairs+' 组 AUROC 与 TPR@5% FPR，判定变化 '+q.gpu_same_fp_alert_changes+' 项，AUROC 的最大绝对差为 '+(100*q.gpu_auc_delta_max).toPrecision(3)+' 个百分点。';
  $('footer').textContent='MSTAR 线性幅度版 · 主实验 73031 · 独立重复 73032 · 评价记录 '+D.evaluated+' · 所有数据均随页面保存';
 }
 $('targets').querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
- state.target=btn.dataset.value;state.source='direct';render();
+ state.target=btn.dataset.value;if(state.source!=='all')state.source='direct';render();
 }));
 for(const k of ['kind','rule','seed','source','metric'])$(k).addEventListener('change',e=>{state[k]=e.target.value;render();});
 $('atfive').addEventListener('click',()=>{
- state.rule='same_fp';state.metric='both';$('rule').value='same_fp';$('metric').value='both';render();
+ state.rule='same_fp';state.metric='both';state.source='all';$('rule').value='same_fp';$('metric').value='both';render();
 });
-headline();
-render();
+$('export').addEventListener('click',()=>{
+ const t=state.target, [own,other]=pair(t), data=D.scores[t][state.rule];
+ const rows=[['目标模型','受扰图来源','条件','检测依据','训练方式','种子','阈值来源','正例数','检出数','检出率(%)','普通图数','误报数','实际误报率(%)','AUROC(%)','相对均匀噪声AUROC(%)']];
+ const percent=x=>x==null?'':(100*x).toFixed(6);
+ for(const src of D.groups[t]){
+  const tags=src==='direct'?D.tags:D.tags.slice(0,6);
+  for(const k of tags){
+    const tag=src==='direct'?k:src+'__'+k;
+    for(const m of [own,other,'P','F','score_state','md']){
+      const bare=m==='score_state'||m==='md';
+      const key=bare?m:m+(m!=='F'&&state.seed==='1'?'2':'')+'_'+state.kind;
+      const d=data[key], item=d.cells[tag];
+      const mode=m===own?'同模型训练 '+title[t]:m===other?'复用 '+labels[m]:bare?'原图':labels[m];
+      rows.push([title[t],src==='direct'?title[t]+' 直接':title[src],tagName(k),
+          bare?labels[m]:$('kind').selectedOptions[0].text,mode,bare||m==='F'?'':D.seeds[Number(state.seed)],
+          $('rule').selectedOptions[0].text,item[0],item[1],percent(item[1]/item[0]),d.neg[0],d.neg[1],
+          percent(d.neg[1]/d.neg[0]),percent(item[2]),percent(item[7])]);
+    }
+  }
+ }
+ const body=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const file=new Blob(['\uFEFF',body,'\r\n'],{type:'text/csv;charset=utf-8;'});
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(file);link.download=[title[t],state.kind,state.rule,D.seeds[Number(state.seed)]].join('_')+'.csv';
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+});
+function start(){
+ const target=location.hash.slice(1);
+ if(['vgg19-tpr5','resnet18-tpr5'].includes(target)){
+   state.target=target.split('-')[0];
+   state.kind='joint';state.rule='same_fp';state.metric='both';state.seed='0';state.source='all';
+   for(const k of ['kind','rule','seed','metric'])$(k).value=state[k];
+ }
+ render();
+}
+start();
+window.addEventListener('hashchange',start);
 })();
 </script>
 </body>

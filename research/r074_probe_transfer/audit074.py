@@ -435,7 +435,9 @@ def run():
     rates=load("gpu_metrics")
     reference=load("detail")
     reference=reference[(reference.target=="resnet18")&(reference.scope=="confirm")&(reference.rule=="same_fp")]
-    pair=reference.merge(rates,on=["tag","method","target","n"],validate="one_to_one")
+    # detail.new_hit 是此前正常底图没有报警的检出，和 gpu_metrics.new_hit 的含义不同。
+    keys=["tag","method","target","n"]
+    pair=reference[keys+["hit","auc"]].merge(rates,on=keys,validate="one_to_one")
     check(gpu["evaluation"]==lock and len(pair)==len(rates)==len(reference)==20*len(COLUMNS),"GPU references")
     check((pair.hit==pair.old_hit).all() and (pair.old_fp<=81).all() and (pair.new_fp<=81).all(),"GPU counts")
     check((abs(pair.old_hit-pair.new_hit)==pair.changed).all(),"same scores, two thresholds")
