@@ -49,7 +49,7 @@ const failures=[];
      for(const t of ['vgg19','resnet18']){
        el('targets').querySelector('[data-value="'+t+'"]').click();
        const [m,n]=t==='vgg19'?['V','R']:['R','V'];
-       check(rows('stillWrong').length===8&&rows('rounded').length===6&&rows('matched').length===6,'paired');
+       check(rows('stillWrong').length===8&&!el('rounded')&&rows('decompose').length===16&&rows('matched').length===6,'paired');
        for(const seed of values('seed')){
          set('seed',seed);
          for(const kind of values('kind')){

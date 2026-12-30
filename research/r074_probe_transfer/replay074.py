@@ -26,8 +26,6 @@ def replay(target,d,raw,pace):
             full,a=ev.raw_group(target,tag,d,raw)
             loc={j:i for i,j in enumerate(a["ids"])}
             x=full[[loc[j] for j in g["ids"]]]
-            if tag.startswith("q8__"):
-                x=np.rint(x*255)/255
             check(hash_array(x)==read(ev.path(target,tag).with_suffix(".json"))["pixels"],(target,tag))
             del full
         ix=np.linspace(0,len(x)-1,S["verification_per_tag"],dtype=int)

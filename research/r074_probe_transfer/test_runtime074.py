@@ -7,10 +7,24 @@ import torch
 
 import cpu074 as cpu
 import run074 as run
+import scope074 as active
 from single074 import Detector
 
 
 class Runtime(unittest.TestCase):
+    def test_scope(self):
+        old=run.ev.DONE
+        with active.active_only():
+            self.assertEqual(run.ev.DONE,active.DONE)
+            for t in active.TARGETS:
+                tags=run.ev.groups(t)
+                self.assertEqual(len(tags),25)
+                self.assertEqual([k for k in tags if k.startswith("q8")],[])
+                self.assertEqual(sum("__" in k for k in tags),12)
+                self.assertTrue(set(active.S["controls"])<=set(tags))
+        self.assertEqual(run.ev.DONE,old)
+        self.assertEqual(run.ev.groups,active.original_groups)
+
     def test_cpu_batches(self):
         x=np.arange(35,dtype=np.float32).reshape(-1,1,1,1)
         batches=list(cpu.batches(x))

@@ -5,7 +5,7 @@ import pandas as pd
 from base074 import (OUT, A, S, TARGETS, check, read, digest, unpack, cutoff)
 from scoring074 import COLUMNS, PROBES, ALIAS
 import calibrate074 as cal
-import evaluate074 as ev
+import scope074 as ev
 
 REPORT = OUT / "results"
 NORMALS = ["normal", *S["controls"]]

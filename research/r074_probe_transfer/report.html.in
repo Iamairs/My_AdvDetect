@@ -141,10 +141,6 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <p>固定主种子的联合检测和 15° 交叉校准 5% 阈值。这里保留两种反射都没让目标恢复正确类别的直接攻击样本。读数只用原图的预测类别，是否恢复正确仅用于事后分组。</p>
 <div class="box"><table id="stillWrong"></table></div>
 </details>
-<details><summary>将同一批输入取整到 8 位再检测</summary>
-<p>固定主种子的联合检测和 15° 交叉校准 5% 阈值，比较取整前后都能使目标误判的交集。两列检出率共用同一分母。</p>
-<div class="box"><table id="rounded"></table></div>
-</details>
 </section>
 <section>
 <div class="kicker">03　/　正常输入</div>
@@ -178,6 +174,7 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <details><summary>校准、统计分母与适用范围</summary>
 <p>17° 正常图分为 512 张拟合、128 张开发、409 张备用校准。15° 主比较使用第 1、2 折的 811 和 818 张图，每折只用对侧正常图定阈值。统计样本来自 313 个互不交叉的采集场景。另列的事后工作点将两折合并，最多误报 81 张，只用于同误报对照。预检第 0 折未进入此页面的主结果。</p>
 <p>攻击分母只保留目标原图判对、来源历史记录成功、当前目标重放后仍误判的图。不同目标的分母可能不同。每项先计算指标再等权平均，不能把张次相加当成独立图像。分数越大越异常，严格大于阈值才报警。区间按父场景配对重抽 2,000 次，重复抽样时重新校准，反映当前权重下的场景波动。</p>
+<p>本轮只评价原始缓存精度。两个目标的 8 位取整检查均已推迟，未纳入本页统计。</p>
 <p id="removed"></p>
 <p id="replay"></p>
 <p>历史数据多次用于项目研究。这次没有按受扰结果选择权重、检测分数或阈值，未评价了解检测器的自适应条件。每种分类架构只有一组目标权重。检测器在目标上重新拟合正常统计，不能据此推断整套系统可以免校准部署。</p>
@@ -305,11 +302,6 @@ function render(){
    const row=D.pairs[t][k], [n,o,s,h]=row.unrepaired_both;
    return ['',tagName(k),n+' / '+row.all[0],rate(n,o+h),rate(n,s+h),o,s];
  }));
- table('rounded',['条件','训练依据','取整后仍错 / 取整前误判','原检出率','取整后检出率','报警变化张数'],
-   Object.entries(D.precision[t]).flatMap(([k,v])=>[a,b].map(z=>{
-    const [n,m,u,w,c]=v[z+'_joint'];
-    return ['',tagName(k),labels[z],n+' / '+m,rate(n,u),rate(n,w),c];
-   })));
  const paired=D.matched.filter(r=>r[2]==='joint').map(r=>{
    const [source,model,kind,own,swap,p,l,h,n,base]=r;
    const resp=D.matched.find(s=>s[0]===source&&s[1]===model&&s[2]==='response');
@@ -320,7 +312,7 @@ function render(){
  const rowsRemoved=D.limits[t], excluded=rowsRemoved.filter(row=>row[3]>0);
  const avgBound=j=>sign(rowsRemoved.reduce((s,r)=>s+r[j],0)/rowsRemoved.length);
  $('removed').textContent=excluded.length?'当前目标 '+title[t]+' 在重放时恢复正确的直接攻击记录为 '+excluded.map(r=>tagName(r[0])+' '+r[3]+' / '+r[1]).join('、')+'。若仍采用历史分母，并把所有恢复正确的样本分别算成只对一边有利，同误报下八项联合检出差会落在 '+avgBound(4)+' 至 '+avgBound(5)+' 个百分点之间。此范围只说明分母的影响，和场景置信区间不同。':'当前目标 '+title[t]+' 的八项直接攻击均保持历史分母。';
- $('replay').textContent='两种设备均使用单精度前向，同一张图的所有对照在同一设备计算。含预检、正常波动与取整组，CPU 处理 '+q.archived_cpu.toLocaleString('zh-CN')+' 张次，GPU 处理 '+q.archived_gpu.toLocaleString('zh-CN')+' 张次。评分前向相对历史记录或初筛恢复正确的 '+q.correct_on_replay+' 张次已从误判分母移除。抽查 '+q.one_image+' 张次单图重放，原图类别变化 '+q.single_prediction_changes+' 次，报警变化 '+q.single_alert_changes+' 项。另将 VGG19 全部 '+q.cpu_normal_images.toLocaleString('zh-CN')+' 张普通图在 CPU 上重算，类别变化 '+q.cpu_normal_predictions_changed+' 次。两折主评价全部 37 项分数在原 5% 阈值下改变 '+q.cpu_normal_alerts_changed+' 项报警。';
+ $('replay').textContent='两种设备均使用单精度前向，同一张图的所有对照在同一设备计算。计入预检、未见车辆和正常波动，CPU 处理 '+q.archived_cpu.toLocaleString('zh-CN')+' 张次，GPU 处理 '+q.archived_gpu.toLocaleString('zh-CN')+' 张次。评分前向相对历史记录或初筛恢复正确的 '+q.correct_on_replay+' 张次已从误判分母移除。抽查 '+q.one_image+' 张次单图重放，原图类别变化 '+q.single_prediction_changes+' 次，报警变化 '+q.single_alert_changes+' 项。另将 VGG19 全部 '+q.cpu_normal_images.toLocaleString('zh-CN')+' 张普通图在 CPU 上重算，类别变化 '+q.cpu_normal_predictions_changed+' 次。两折主评价全部 37 项分数在原 5% 阈值下改变 '+q.cpu_normal_alerts_changed+' 项报警。';
  $('footer').textContent='MSTAR 线性幅度版 · 主实验 73031 · 独立重复 73032 · 评价记录 '+D.evaluated+' · 所有数据均随页面保存';
 }
 $('targets').querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{

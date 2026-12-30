@@ -51,7 +51,7 @@ def fields(r,names):
 
 def make_data():
     verify=read("checks")
-    if verify["evaluation"]!=sha(OUT/"evaluation/complete.json"):
+    if verify["evaluation"]!=sha(OUT/"evaluation/complete_without_storage.json"):
         raise ValueError("evaluation changed")
     for k,v in verify["results"].items():
         if v!=sha(REPORT/k):
@@ -112,12 +112,6 @@ def make_data():
             continue
         pair_rows[r["target"]].setdefault(r["tag"],{})[r["subset"]]=fields(r,[
              "n","own_only","swapped_only","both","neither"])
-    precision={t:{} for t in TARGETS}
-    for r in records("precision"):
-        if r["method"] not in ("R_joint","V_joint"):
-            continue
-        precision[r["target"]].setdefault(r["tag"],{})[r["method"]]=fields(r,[
-             "n","original_n","original","rounded","changed"])
     factors={t:{} for t in TARGETS}
     for r in records("response_factors"):
         if r["tag"] not in ATTACK or r["probe"] not in ("V","R"):
@@ -139,15 +133,15 @@ def make_data():
         assert set(scores[t])==set(RULES) and len(amplitude[t])==2
         assert all(len(a)==3 for a in amplitude[t].values())
         assert len(matched)==12 and len(geometry)==12 and len(best[t])==6
-        assert len(pair_rows[t])==8 and len(precision[t])==3
+        assert len(pair_rows[t])==8 and len(factors[t])==8
         for op in scores[t].values():
             assert set(op)==set(NAMES)
             for record in op.values():
-                assert len(record["cells"])==23 and len(record["fp"])==6
+                assert len(record["cells"])==20 and len(record["fp"])==6
     return dict(scores=scores,bounds=bounds,motion=motion,amplitude=amplitude,groups=groups,
                 controls=CONTROLS,tags=ATTACK,seeds=P["training"]["seeds"],draws=P["analysis"]["draws"],
                 evaluated=verify["evaluation"][:12],audit=verify["counts"],best=best,
-                matched=matched,geometry=geometry,pairs=pair_rows,precision=precision,factors=factors,limits=limits)
+                matched=matched,geometry=geometry,pairs=pair_rows,factors=factors,limits=limits)
 
 
 def build():

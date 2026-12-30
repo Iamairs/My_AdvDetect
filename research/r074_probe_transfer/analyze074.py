@@ -122,21 +122,6 @@ def both_sources(target, g, q):
     return rows
 
 
-def precision_control(target, g, q):
-    rows=[]
-    for tag in S["storage"]:
-        quant = g["q8__"+tag]
-        a = g[tag]
-        ix = alignment(a,quant["ids"])
-        for method in COLUMNS:
-            limit = thresholds(q,g["normal"],method,"fixed")
-            orig = a[method][ix] > limit[a["fold"][ix]]
-            alt = quant[method] > limit[quant["fold"]]
-            rows.append(dict(target=target,tag=tag,method=method,n=len(ix),original_n=len(a["ids"]),
-                             original=int(orig.sum()),rounded=int(alt.sum()),changed=int((orig!=alt).sum())))
-    return rows
-
-
 def pilot_check(g, q):
     # 独立重放 0 折，核对 r073 主种子。此处不把旧预检合并进主结果。
     results=[]
@@ -159,7 +144,7 @@ def pilot_check(g, q):
 
 def run():
     lock=ev.complete()
-    summary,cells,controls,stats,pairs,details,other,storage,limits=[],[],[],[],[],[],[],[],[]
+    summary,cells,controls,stats,pairs,details,other,limits=[],[],[],[],[],[],[],[]
     main={}
     for target in TARGETS:
         full,q=panel(target)
@@ -182,7 +167,6 @@ def run():
             if scope=="confirm":
                 main[target]=(g,q)
                 other.extend(both_sources(target,g,q))
-                storage.extend(precision_control(target,g,q))
             print(stamp(),target,scope,len(t0),len(t1),flush=True)
         for name in ["fit","dev","cal17"]:
             a=pool(cal.path(target,name))
@@ -193,7 +177,7 @@ def run():
                        flips=int((a[code+"_after"]!=a["pred"]).sum())))
     for name,table in [("summary",summary),("detail",cells),("controls",controls),("thresholds",limits),
                        ("motion",stats),("pair_alarms",pairs),("geometry",details),("same_images",same_images(main)),
-                       ("source_overlap",other),("precision",storage)]:
+                       ("source_overlap",other)]:
         save(name,table)
     write(REPORT/"binding.json",dict(at=stamp(), evaluation=lock, code=signatures("metrics074.py","analyze074.py")))
     print(stamp(),"ready",flush=True)

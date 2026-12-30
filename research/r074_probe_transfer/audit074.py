@@ -232,14 +232,12 @@ def verify_devices(counts):
 
 def verify_explanations(counts):
     records=load("pair_alarms")
-    raw=load("precision")
     for target in TARGETS:
         cfg=read(cal.DEST/target/"thresholds.json")
         own,swap=("V","R") if target=="vgg19" else ("R","V")
         selected=records[(records.target==target)&(records.scope=="confirm")&
                          (records.kind=="joint")&(records.rule=="fixed")&(records.seed==SEEDS[0])]
         selected=selected.set_index(["tag","subset"],verify_integrity=True)
-        precision=raw[raw.target==target].set_index(["tag","method"],verify_integrity=True)
         def alarms(g,k):
             return g[k]>np.take([cfg["limits"][f]["fixed"][k] for f in ("pilot","2","1")],g["fold"])
         for tag in S["conditions"]:
@@ -253,20 +251,6 @@ def verify_explanations(counts):
                 check(old.n==mask.sum() and old.neither==bins[0] and old.swapped_only==bins[1]
                        and old.own_only==bins[2] and old.both==bins[3],"agreement")
                 counts["agreement_rows"]+=1
-            if tag in S["storage"]:
-                alt=pool(ev.path(target,"q8__"+tag))
-                valid=alt["fold"]>0
-                new_ids=alt["ids"][valid]
-                pos={i:j for j,i in enumerate(v["ids"])}
-                base=[pos[i] for i in new_ids]
-                check(np.all(main[base]),"precision rows")
-                for k in COLUMNS:
-                    a=alarms(v,k)[base]
-                    b=alarms(alt,k)[valid]
-                    old=precision.loc[(tag,k)]
-                    check(old.original_n==main.sum() and old.n==len(base) and old.original==a.sum()
-                        and old.rounded==b.sum() and old.changed==(a!=b).sum(),"precision")
-                    counts["precision_rows"]+=1
 
 
 def run():
@@ -282,7 +266,10 @@ def run():
     explained=read(REPORT/"response_factors.json")
     check(explained["evaluation"]==lock,"response factors")
     factors=load("response_factors")
-    check(explained["n"]==len(factors)==216,"factor count")
+    check(explained["n"]==len(factors)==sum(len(ev.groups(t))-1 for t in TARGETS)*4,"factor count")
+    check(len(factors)==192 and not factors.tag.str.startswith("q8__").any(),"deferred groups")
+    counts["deferred_groups"]=len(ev.POSTPONED)*len(TARGETS)
+    counts["evaluated_groups"]=sum(len(ev.groups(t)) for t in TARGETS)
     np.testing.assert_allclose(factors.length2_geometric_ratio*factors.weight_geometric_ratio,
                                 factors.change_geometric_ratio,rtol=1e-8)
     counts["factor_rows"]=len(factors)
@@ -325,7 +312,7 @@ def run():
     files={f.name:digest(f) for f in REPORT.iterdir()
            if f.suffix in (".json",".csv") and f.name!="checks.json"}
     info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py",
-                              "device_check074.py","explain074.py","boundary074.py","double074.py"),
+                              "device_check074.py","explain074.py","boundary074.py","double074.py","scope.yaml","scope074.py"),
               at=stamp(),evaluation=lock,results=files,counts=dict(counts))
     write(REPORT/"checks.json",info)
     print(stamp(),dict(counts),flush=True)

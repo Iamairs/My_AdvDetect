@@ -1,0 +1,7 @@
+# 原协议和评价输入已经锁定。根据 2026-12-30 14:39 的用户指示只延后量化条件。
+requested_at: "2026-12-30T14:39:26+08:00"
+binding: 8cad5427e16f552410fd54ec0442c4207b1257ca35f896278da9c2edc43b9412
+postponed: [q8__pgd_4_255, q8__cw, q8__deepfool]
+automatic_resume: false
+per_target: {direct: 8, transfer: 12, controls: 5}
+completion: complete_without_storage.json
