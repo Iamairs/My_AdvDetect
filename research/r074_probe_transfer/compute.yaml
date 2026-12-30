@@ -1,0 +1,8 @@
+# 只控制执行设备，不改变阈值规则、样本或检测器。GPU 继续沿用 74°C 规则。
+threads: 2
+cpu_batch: 16
+checkpoint_batches: 16
+gpu_limit: 74
+training: 8e98810c09763dd545de5880c49c1b08db6d2e17851a23dda34e70eb893fbc9e
+cpu_reference_batch: 16
+cpu_replay: {feature_abs: 0.00005, logits_abs: 0.0002, score_relative: 0.003, score_abs: 0.000002}

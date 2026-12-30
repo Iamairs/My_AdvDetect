@@ -1,0 +1,6 @@
+# 只控制设备切换和分段保存。任一张图的所有读出必须在同一设备上完成。
+gpu_wait_seconds: 75
+gpu_pause_seconds: 0.5
+cpu_pause_temperature: 83
+cpu_resume_temperature: 79
+cpu_pause_seconds: 3

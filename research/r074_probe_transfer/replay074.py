@@ -3,18 +3,16 @@ import numpy as np
 import torch
 from threadpoolctl import threadpool_limits
 
-from base074 import (A, OUT, S, DEV, TARGETS, b, data, classifier, Readout, check, stamp, hash_array,
-                     signatures, read, write, digest, unpack, paced)
-from scoring074 import probes, arrays, vectors, COLUMNS
-from metrics074 import panel, thresholds, ev, cal, REPORT
+from base074 import (S, TARGETS, b, check, stamp, hash_array, signatures, read, write, unpack)
+from scoring074 import arrays, vectors, COLUMNS
+from metrics074 import thresholds, ev, cal, REPORT
+from run074 import Pace, cpu, runtime
 
 
 @torch.inference_mode()
 def replay(target,d,raw,pace):
     b.setup()
-    net=classifier(target)
-    reader=Readout(target,net)
-    nets=probes()
+    reader,nets=cpu.cpu_models(target)
     stats=torch.load(cal.DEST/target/"fit.pt",map_location="cpu",weights_only=True)
     normal=ev.normal(target)
     q=read(cal.DEST/target/"thresholds.json")
@@ -34,11 +32,13 @@ def replay(target,d,raw,pace):
             del full
         ix=np.linspace(0,len(x)-1,S["verification_per_tag"],dtype=int)
         for i in ix:
-            a=torch.from_numpy(x[i:i+1].copy()).to(DEV)
-            with paced(pace):
-                fields=vectors(a,reader,nets,pace)
+            a=torch.from_numpy(x[i:i+1].copy())
+            pace.check_cpu()
+            fields=vectors(a,reader,nets)
             one=arrays(fields,stats)
-            logged=dict(target=target,tag=tag,image_id=int(g["ids"][i]),fold=int(g["fold"][i]))
+            logged=dict(target=target,tag=tag,image_id=int(g["ids"][i]),fold=int(g["fold"][i]),
+                        archived_device=("cuda" if g["cuda"][i] else "cpu") if "cuda" in g else
+                        read(cal.path(target,"normal").with_suffix(".json")).get("device","cuda"))
             diff={k:float(abs(one[k][0]-g[k][i])/max(1.e-6,abs(float(g[k][i])))) for k in COLUMNS}
             deviations=0
             for method in COLUMNS:
@@ -56,13 +56,14 @@ def replay(target,d,raw,pace):
 
 def run():
     lock=ev.complete()
-    d,raw,_=ev.bind()
+    cpu.low_priority()
+    d,raw,_=ev.bind(runtime())
     results=[]
-    pace=d.Pace()
+    pace=Pace(d)
     for target in TARGETS:
         results.extend(replay(target,d,raw,pace))
-        torch.cuda.empty_cache()
-    info=dict(at=stamp(),evaluation=lock,code=signatures("replay074.py"),n=len(results),
+    info=dict(at=stamp(),evaluation=lock,code=signatures("replay074.py"),n=len(results),device="cpu",
+              archived_cuda=sum(s["archived_device"]=="cuda" for s in results),
               changed_alarms=sum(s["changed_alarm"] for s in results),
               changed_predictions=sum(s["saved_pred"]!=s["new_pred"] for s in results),
               worst=max(s["max_error"] for s in results),peak=pace.maximum,rest=pace.rest)
@@ -71,5 +72,5 @@ def run():
 
 
 if __name__=="__main__":
-    with threadpool_limits(b.R["threads"]):
+    with threadpool_limits(cpu.C["threads"]):
         run()

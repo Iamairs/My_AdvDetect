@@ -4,8 +4,9 @@ import torch
 import yaml
 from threadpoolctl import threadpool_limits
 
-from base074 import (HERE, OUT, SEEDS, TARGETS, BATCH, b, data, check, stamp, op, load_probe,
-                     Readout, classifier, signatures, digest, paced, hash_array, write, pack, unpack)
+from base074 import (HERE, OUT, SEEDS, TARGETS, BATCH, b, data, check, stamp, op,
+                     signatures, digest, hash_array, write, pack, unpack)
+from run074 import Pace, cpu, runtime
 from train074 import trained
 from metrics074 import alias, save
 import calibrate074 as cal
@@ -26,8 +27,7 @@ def shorten(x, delta, ref, fraction):
     return other
 
 
-def endpoints(x,seed):
-    nets = {k:load_probe(seed, name) for k,name in (("R","resnet18"),("V","vgg19"),("P","pixel"))}
+def endpoints(x,nets):
     changes = {k:op.mirror(x,p)-x for k,p in nets.items()}
     q = {"endpoint_"+k:x+d for k,d in changes.items()}
     for group, keys in zip(C["labels"],C["sets"],strict=True):
@@ -80,11 +80,14 @@ def run():
     check(C["training_sha"]==lock and C["seeds"]==SEEDS, "training mismatch")
     b.setup()
     d=data()
-    x=b.load_clean(d,C["group"])[0]
+    cpu.low_priority()
+    x=torch.from_numpy(d.clean(C["group"])[b.split(d)[C["group"]]])
+    b.validate(x.numpy())
     check(len(x)==C["images"]==128 and C["group"]=="dev", "normal dev only")
     scene=b.scenes(d,"dev",b.split(d)["dev"])
-    conf=dict(code=signatures("amplitude.yaml","amplitude074.py"),training=lock,pixels=hash_array(x.cpu().numpy()))
-    pace=d.Pace()
+    conf=dict(code=signatures("amplitude.yaml","amplitude074.py"),training=lock,
+              runtime=runtime(),device="cpu",pixels=hash_array(x.numpy()))
+    pace=Pace(d)
     result=[]
     for i,seed in enumerate(C["seeds"]):
         file=DEST/(str(seed)+".npz")
@@ -92,17 +95,23 @@ def run():
             rows=unpack(file,dict(**conf,seed=seed))
         else:
             rows={"scene":scene}
-            with paced(pace):
-                views=endpoints(x,seed)
+            _,all_nets=cpu.cpu_models("resnet18")
+            nets={k:all_nets[k+("" if i==0 else "2")] for k in C["probes"]}
+            parts=[]
+            for a in x.split(BATCH):
+                pace.check_cpu()
+                parts.append(endpoints(a,nets))
+            views={k:torch.cat([a[k] for a in parts]) for k in parts[0]}
+            del parts,all_nets,nets,_
             for name,v in views.items():
                 rows["motion_"+name]=lengths(v-x).cpu().numpy()
             for target in TARGETS:
-                net=Readout(target,classifier(target))
+                net,_=cpu.cpu_models(target)
                 def readout(v):
                     parts=[]
                     for a in v.split(BATCH):
-                        with paced(pace):
-                            parts.append(net(a,False))
+                        pace.check_cpu()
+                        parts.append(net(a,False))
                     return torch.cat(parts)
                 before=readout(x)
                 ref=unpack(cal.path(target,"dev"),dict(target=target,tag="dev"))
@@ -123,5 +132,5 @@ def run():
 
 
 if __name__=="__main__":
-    with threadpool_limits(b.R["threads"]):
+    with threadpool_limits(cpu.C["threads"]):
         run()

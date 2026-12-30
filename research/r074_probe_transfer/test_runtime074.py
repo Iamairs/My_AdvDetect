@@ -1,0 +1,65 @@
+"""不读取真实评测图片。覆盖分段边界、设备切换、报警阈值与低负载重放。"""
+import unittest
+from unittest.mock import Mock, patch
+
+import numpy as np
+import torch
+
+import cpu074 as cpu
+import run074 as run
+from single074 import Detector
+
+
+class Runtime(unittest.TestCase):
+    def test_cpu_batches(self):
+        x=np.arange(35,dtype=np.float32).reshape(-1,1,1,1)
+        batches=list(cpu.batches(x))
+        self.assertEqual([n for _,n in batches],[16,16,3])
+        np.testing.assert_array_equal(np.concatenate([v[:n].numpy() for v,n in batches]),x)
+        self.assertTrue(torch.all(batches[-1][0][3:]==34.))
+
+    def test_whole_batch_fallback(self):
+        p=Mock()
+        p.go.return_value=True
+        p.side_effect=run.Switch()
+        x=np.arange(17,dtype=np.float32).reshape(-1,1,1,1)
+        with patch.object(cpu,"low_priority"),patch.object(cpu,"cpu_models",return_value=(None,None)),\
+                patch.object(run,"vectors",side_effect=lambda a,*_:{"v":a+1}) as fn:
+            m=run.Execution("resnet18",p)
+            row=m.capture(x,None,None,p)
+            self.assertEqual(fn.call_count,2)
+            self.assertEqual((m.cpu_count,m.gpu_count),(2,0))
+            self.assertEqual(p.check_cpu.call_count,2)
+            self.assertEqual(len(row["cuda"]),len(x))
+            self.assertTrue(torch.all(row["cuda"]==0))
+            np.testing.assert_array_equal(row["v"].numpy(),x+1)
+
+    def test_thermal(self):
+        m=run.Pace(Mock())
+        with patch.object(m,"temperature",return_value=cpu.C["gpu_limit"]+1):
+            self.assertFalse(m.go())
+            m.clock-=run.CFG["gpu_wait_seconds"]+1
+            with self.assertRaises(run.Switch):
+                m()
+            self.assertFalse(m.active)
+        with patch.object(m,"temperature",side_effect=[83,82,80,79]),patch.object(run.time,"sleep") as wait:
+            m.check_cpu()
+            self.assertEqual(wait.call_count,2)
+
+    def test_strict_threshold(self):
+        a=Detector.__new__(Detector)
+        a.name="R"
+        a.device="cpu"
+        a.t={"R_response":0.25,"R_joint":2.0}
+        a.score=Mock(return_value={k:torch.tensor([v]) for k,v in
+              dict(pred=0,after=1,state=.5,residual=1.5,response=.5,joint=2.).items()})
+        v=np.zeros((1,1,128,128),dtype=np.float32)
+        out=a(v)
+        self.assertTrue(out["response"]["alarm"])
+        self.assertFalse(out["joint"]["alarm"])
+        with self.assertRaises(ValueError):
+            a(np.repeat(v,2,axis=0))
+
+
+if __name__=="__main__":
+    unittest.main()
