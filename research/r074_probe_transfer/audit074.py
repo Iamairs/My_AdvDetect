@@ -175,15 +175,24 @@ def verify_ci():
 
 def verify_matched(counts):
     left=load("same_images")
-    left=left[left.source.isin(["vgg19","resnet18","vit_tiny_patch16"]) &
-              left.method.isin(["R_joint","V_joint","R_response","V_response"])]
+    left=left[left.source.isin(["vgg19","resnet18","vit_tiny_patch16"])]
     right=load("matched_conditions").rename(columns={"condition":"tag"})
     keys=["target","source","tag","rule","method"]
     result=left.merge(right,on=keys,suffixes=("_group","_match"),validate="one_to_one")
-    check(len(left)==len(right)==len(result)==288,"matched inputs")
+    check(len(left)==len(right)==len(result)==504,"matched inputs")
     check((result.n_group==result.n_match).all() and (result.alarm==result.hit).all(),"matched counts")
     check((result.id_hash_group==result.id_hash_match).all(),"matched identity")
     result["tpr"]=result.hit/result.n_match
+    # 不使用共同输入汇总程序的比率，从独立输出的检出分子重新算两台读出的差。
+    d=load("matched_targets").set_index(["source","rule","method"],verify_integrity=True)
+    means=result.groupby(["source","rule","method","target"]).tpr.mean().unstack("target")
+    check(len(means)==len(d)==42 and set(means.index)==set(d.index),"readout coverage")
+    d=d.loc[means.index]
+    np.testing.assert_allclose(means.vgg19,d.vgg19,rtol=0,atol=1.e-12)
+    np.testing.assert_allclose(means.resnet18,d.resnet18,rtol=0,atol=1.e-12)
+    np.testing.assert_allclose(means.vgg19-means.resnet18,d.v_minus_r,rtol=0,atol=1.e-12)
+    check((d.lower<=d.upper).all() and (d.draws>.99*A["draws"]).all(),"readout intervals")
+    counts["matched_readouts"]=len(d)
     rows=load("matched_sources")
     counts["matched_conditions"]=len(result)
     for row in rows.itertuples():
@@ -318,7 +327,7 @@ def run():
         check(len(hi)==ref["n"] and len(main)==fixed.excluded.sum(),"boundary ids")
         check((hi.single==hi.label).all() and (hi.old!=hi.label).all(),"changed predictions")
         counts["main_direct_recovered"]=len(main)
-        counts["main_direct_double_correct"]=int((main.double==main.label).sum())
+        counts["main_direct_double_correct"]=int((main["double"]==main.label).sum())
     gpu=read(REPORT/"gpu_normal.json")
     df=load("gpu_normal")
     check(gpu["frozen"]==read(ev.LOCK)["frozen"] and gpu["n"]==sum(S["fold_n"]) and
@@ -354,7 +363,8 @@ def run():
            if f.suffix in (".json",".csv") and f.name!="checks.json"}
     info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py",
                               "device_check074.py","explain074.py","boundary074.py","double074.py","scope.yaml","scope074.py",
-                              "gpu074.py","gpu.yaml","gpu_double074.py","context074.py"),
+                              "gpu074.py","gpu.yaml","gpu_double074.py","context074.py","numeric074.py",
+                              "replay074.py","amplitude074.py","amplitude.yaml"),
               at=stamp(),evaluation=lock,results=files,counts=dict(counts))
     write(REPORT/"checks.json",info)
     print(stamp(),dict(counts),flush=True)

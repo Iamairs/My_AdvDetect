@@ -82,9 +82,8 @@ class AnalysisTest(unittest.TestCase):
            "fold":1+(ix>=n//2).astype(int)}
         for p in m.PROBES:
             a[p+"_move"]=ix/200
-        for p in ["R","V"]:
-            for k in S["primary"]:
-                a[p+"_"+k]=ix/100
+        for mth in both.READOUTS:
+            a[mth]=ix/100
         panels={}
         for t in m.TARGETS:
             panels[t]={"normal":a}
@@ -96,10 +95,17 @@ class AnalysisTest(unittest.TestCase):
                     for kind in S["primary"]:
                         q[m.alias(t)[0]+"_"+kind][:]=1.5
                         q[m.alias(t)[1]+"_"+kind][:]=0.0
+                    q["P_joint"][:]=1.5 if t=="vgg19" else 0.
                     panels[t][k if t==src else src+"__"+k]=q
         keep=both.align(panels)
-        d,h=both.paired(keep,20)
-        self.assertEqual(len(d),2*2*3*6*2*2)
+        d,h,readers=both.paired(keep,20)
+        self.assertEqual(len(d),2*7*3*6*2)
+        self.assertEqual(len(readers),3*7*2)
+        for r in readers:
+            sign=1 if r["method"][0] in "VP" else -1 if r["method"][0]=="R" else 0
+            self.assertEqual(r["v_minus_r"],sign)
+            self.assertEqual(r["lower"],r["upper"])
+            self.assertEqual(r["draws"],20)
         self.assertEqual(len(h),3*3*2*2)
         self.assertTrue(all(r["n"]==89 for r in d))
         for r in h:

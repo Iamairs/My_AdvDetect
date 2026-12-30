@@ -86,6 +86,8 @@ def intervals(all_obs, summary):
         for code in (own,other):
             comparisons.extend([(code+"_joint", peer) for peer in ["score_state","md",code+"_response",code+"_change"]])
             comparisons.extend([(code+"_change", peer) for peer in ["score_state","md",code+"_response"]])
+        # 两边的攻击分数齐备后，补看像素训练相对不改图的收益；沿用同一组重抽。
+        comparisons.extend(("P_joint",k) for k in ("score_state","md","F_joint","P_change"))
         for j,rule in enumerate(["fixed","same_fp"]):
             main = summary[(summary.target==target)&(summary.scope=="confirm")&(summary.rule==rule)]
             main = main.set_index("method")

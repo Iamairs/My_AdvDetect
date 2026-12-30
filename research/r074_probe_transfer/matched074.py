@@ -10,6 +10,7 @@ from intervals074 import draws, limits, rates
 
 SOURCES = ["vgg19", "resnet18", "vit_tiny_patch16"]
 RULES = ["fixed", "same_fp"]
+READOUTS = ("V_joint","R_joint","P_joint","score_state","md","V_response","R_response")
 
 
 def compare_images(ref, other):
@@ -62,8 +63,7 @@ def paired(keep, repetitions):
     responses=[]
     for t,g in keep.items():
         clean=g["normal"]
-        for key,kind in product(("V","R"),S["primary"]):
-            method=key+"_"+kind
+        for method in READOUTS:
             eq=limits(clean[method],idx["normal"],w,True)
             cuts={}
             for fold in S["folds"]:
@@ -106,7 +106,19 @@ def paired(keep, repetitions):
             lower,upper=np.nanquantile(shift[1:],A["interval"])
             summary.append(dict(**meta,target="interaction",difference=shift[0],lower=lower,
                                 upper=upper,draws=int(np.isfinite(shift[1:]).sum())))
-    return responses,summary
+    # 后补比较只更换读出分类器。两边同一方法、同一图、相同场景重抽次数。
+    readers=[]
+    for source,method in product(SOURCES,READOUTS):
+        v=results["vgg19",source,method]
+        r=results["resnet18",source,method]
+        for j,rule in enumerate(RULES):
+            delta=v[j]-r[j]
+            effective=int(np.isfinite(delta[1:]).sum())
+            check(effective>0.99*repetitions,"paired readout")
+            lower,upper=np.nanquantile(delta[1:],A["interval"])
+            readers.append(dict(source=source,rule=rule,method=method,vgg19=v[j,0],resnet18=r[j,0],
+                                v_minus_r=delta[0],lower=lower,upper=upper,draws=effective))
+    return responses,summary,readers
 
 
 def run():
@@ -114,8 +126,9 @@ def run():
     panels={t:scope_of(panel(t)[0],"confirm") for t in TARGETS}
     keep=align(panels)
     save("normal_geometry",geometry(keep["resnet18"]["normal"]))
-    records,summary=paired(keep,A["draws"])
+    records,summary,readers=paired(keep,A["draws"])
     save("matched_conditions",records)
+    save("matched_targets",readers)
     df=save("matched_sources",summary)
     print(stamp(),df[(df.rule=="fixed") & (df.target!="interaction")].to_string(index=False))
     write(REPORT/"matched.json",dict(at=stamp(),evaluation=lock,seeds=SEEDS,
