@@ -50,6 +50,7 @@ const failures=[];
        el('targets').querySelector('[data-value="'+t+'"]').click();
        const [m,n]=t==='vgg19'?['V','R']:['R','V'];
        check(rows('stillWrong').length===8&&!el('rounded')&&rows('decompose').length===16&&rows('matched').length===6,'paired');
+       check(rows('vehicles').length===4&&rows('serials').length===12&&rows('transfer').length===12,'contexts');
        for(const seed of values('seed')){
          set('seed',seed);
          for(const kind of values('kind')){
@@ -74,6 +75,18 @@ const failures=[];
                  normal++;
                });
              });
+             const den=rows('transfer');
+             d.groups[t].slice(1).forEach((src,j)=>d.tags.slice(0,6).forEach((tag,i)=>{
+               const key=src+'__'+tag;
+               const [a,b,c]=d.sources[t][key];
+               const tr=den[6*j+i];
+               check(+tr.cells[2].textContent===a&&+tr.cells[3].textContent===b,'source');
+               check(+tr.cells[4].querySelector('strong').textContent===c,'eligible');
+               methods.slice(0,3).forEach((method,k)=>{
+                  const [cnt,hit]=q[method].cells[key];
+                  check(c===cnt&&tr.cells[5+k].querySelector('small').textContent===hit+' / '+cnt,'transfer');
+               });
+             }));
              for(const source of values('source')){
                set('source',source);
                for(const metric of values('metric')){

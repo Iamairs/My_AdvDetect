@@ -112,6 +112,15 @@ def make_data():
             continue
         pair_rows[r["target"]].setdefault(r["tag"],{})[r["subset"]]=fields(r,[
              "n","own_only","swapped_only","both","neither"])
+    sources={t:{} for t in TARGETS}
+    for r in records("input_counts"):
+        sources[r["target"]][r["tag"]]=fields(r,[
+            "original_success","eligible","target_success","scenes"])
+    vehicles={t:{} for t in TARGETS}
+    for r in records("vehicle_counts"):
+        col=r["group"]+"_"+r["class_name"]+"_"+r["serial"]
+        tab=vehicles[r["target"]].setdefault(col,{})
+        tab[r["method"]]=fields(r,["n","wrong","alarm","correct_alarm","wrong_alarm"])
     factors={t:{} for t in TARGETS}
     for r in records("response_factors"):
         if r["tag"] not in ATTACK or r["probe"] not in ("V","R"):
@@ -134,6 +143,7 @@ def make_data():
         assert all(len(a)==3 for a in amplitude[t].values())
         assert len(matched)==12 and len(geometry)==12 and len(best[t])==6
         assert len(pair_rows[t])==8 and len(factors[t])==8
+        assert len(sources[t])==20 and len(vehicles[t])==16
         for op in scores[t].values():
             assert set(op)==set(NAMES)
             for record in op.values():
@@ -141,7 +151,7 @@ def make_data():
     return dict(scores=scores,bounds=bounds,motion=motion,amplitude=amplitude,groups=groups,
                 controls=CONTROLS,tags=ATTACK,seeds=P["training"]["seeds"],draws=P["analysis"]["draws"],
                 evaluated=verify["evaluation"][:12],audit=verify["counts"],best=best,
-                matched=matched,geometry=geometry,pairs=pair_rows,factors=factors,limits=limits)
+                matched=matched,geometry=geometry,pairs=pair_rows,factors=factors,limits=limits,sources=sources,vehicles=vehicles)
 
 
 def build():

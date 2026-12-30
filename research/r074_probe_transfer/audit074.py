@@ -253,6 +253,35 @@ def verify_explanations(counts):
                 counts["agreement_rows"]+=1
 
 
+def verify_context(counts):
+    src=load("input_counts")
+    ext=load("vehicle_counts")
+    d=load("detail")
+    c=load("controls")
+    for target in TARGETS:
+        direct=d[(d.target==target)&(d.rule=="fixed")&(d.scope=="confirm")&(d.method=="R_joint")]
+        key=src[src.target==target].merge(direct,on=["target","tag"],validate="one_to_one")
+        check(len(key)==20 and (key.n==key.target_success).all(),"denominator on transfer")
+        check((key.target_success<=key.eligible).all() and (key.eligible<=key.original_success).all(),"success")
+        for method in ext.method.unique():
+            rows=ext[(ext.target==target)&(ext.group=="external")&(ext.method==method)]
+            control=c[(c.target==target)&(c.rule=="fixed")&(c.scope=="confirm")&
+                      (c.method==method)&(c.group=="external")].set_index("subset")
+            for cl,i in (("BMP2",1),("T72",7)):
+                v=rows[rows.class_name==cl]
+                group=v[v.serial=="all"].iloc[0]
+                split=v[v.serial!="all"]
+                for name in ("n","alarm","correct_alarm","wrong_alarm","wrong"):
+                    check(group[name]==split[name].sum(),"serial totals")
+                base=control.loc["class_"+str(i)]
+                check(group.n==base.n and group.alarm==base.alarm,"external total")
+            all_rows=rows[rows.serial=="all"]
+            check(all_rows.correct_alarm.sum()==control.loc["correct"].alarm and
+                  all_rows.wrong_alarm.sum()==control.loc["wrong"].alarm,"external wrong")
+    counts["individual_vehicle_stats"]=len(ext)
+    counts["condition_denominators"]=len(src)
+
+
 def run():
     lock=ev.complete()
     counts=Counter()
@@ -262,6 +291,8 @@ def run():
     verify_matched(counts)
     verify_devices(counts)
     verify_explanations(counts)
+    verify_context(counts)
+    check(read(REPORT/"input_checks.json")["evaluation"]==lock,"input scope")
     check(read(REPORT/"matched.json")["evaluation"]==lock,"matched archive")
     explained=read(REPORT/"response_factors.json")
     check(explained["evaluation"]==lock,"response factors")
@@ -323,7 +354,7 @@ def run():
            if f.suffix in (".json",".csv") and f.name!="checks.json"}
     info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py",
                               "device_check074.py","explain074.py","boundary074.py","double074.py","scope.yaml","scope074.py",
-                              "gpu074.py","gpu.yaml","gpu_double074.py"),
+                              "gpu074.py","gpu.yaml","gpu_double074.py","context074.py"),
               at=stamp(),evaluation=lock,results=files,counts=dict(counts))
     write(REPORT/"checks.json",info)
     print(stamp(),dict(counts),flush=True)
