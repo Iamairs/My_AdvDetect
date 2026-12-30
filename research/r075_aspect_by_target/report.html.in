@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>参考图张数与逐攻击检测结果 · MSTAR</title>
+<style>
+:root{color-scheme:light;--ink:#1d3040;--muted:#516679;--line:#dce4e9;--teal:#006956;--soft:#edf6f3;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1260px;margin:0 auto;padding:30px 32px 44px}
+header{display:flex;justify-content:space-between;align-items:baseline;column-gap:24px;row-gap:6px;flex-wrap:wrap}
+h1{margin:0;font-size:26px;line-height:1.45;letter-spacing:.01em}
+a{color:var(--teal);text-underline-offset:3px}
+nav{font-size:14px;display:flex;flex-wrap:wrap;gap:4px 20px}
+p{margin:8px 0 0}
+.subtle{color:var(--muted);font-size:14px}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;margin:20px 0 14px}
+label{font-size:14px;white-space:nowrap}
+select{font:inherit;color:var(--ink);margin-left:7px;padding:6px 24px 6px 9px;background:white;border-radius:5px;border:1px solid #b6c4cd;min-height:36px}
+select:focus-visible, a:focus-visible,.grid:focus-visible{outline:3px solid #88bbb0;outline-offset:3px}
+#legend{margin:0;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;color:var(--muted);font-size:14px}
+#legend b{color:var(--ink)}#legend strong{color:var(--teal)}
+.grid{margin-top:10px;overflow-x:auto;scrollbar-color:#99b5b0 #edf4f1}
+table{border-spacing:0;width:100%;font-size:14px;line-height:1.38;white-space:nowrap;text-align:right}
+td,th{padding:7px 9px;border-bottom:1px solid var(--line);font-weight:400;vertical-align:middle}
+thead th{color:#fff;background:#294454;padding-block:10px;font-weight:600;position:sticky;top:0;z-index:2}
+thead th:first-child{text-align:left}
+.rowhead,thead th:first-child{position:sticky;left:0;text-align:left;z-index:1}
+thead th:first-child{z-index:3}
+.rowhead{background:white;font-weight:600}
+.num{font-size:13px;color:var(--muted)}
+thead .num{color:white}
+.legend-col{font-size:12px;color:var(--muted);text-align:right}
+.two span{display:block}
+.two span+span{color:var(--teal);font-weight:600;margin-top:2px}
+.grouph th{background:#edf2f5;border-bottom:1px solid #d1dde3;text-align:left;padding:7px 9px;font-size:14px;font-weight:650}
+.grouph span{position:sticky;left:9px}
+tr.data>td:nth-child(8){background:var(--soft)}
+tr.data:hover>td,tr.data:hover>th{background:#f2f7f9}
+tr.data:hover>td:nth-child(8){background:#e3f2ec}
+#notes{margin-top:18px;max-width:1000px}
+#notes nav{margin-top:14px}
+@media(min-width:1120px){.grid{overflow:visible}thead th:first-child{top:0}}
+@media(max-width:1119px){main{padding:22px 18px}.grid{max-height:76vh}th,td{padding-inline:8px}thead th:first-child{top:0}.rowhead{box-shadow:1px 0 var(--line)}.controls{gap:8px 16px}}
+@media(max-width:660px){main{padding:18px 12px}h1{font-size:21px}.controls{gap:8px 14px;margin:14px 0}select{display:block;margin:3px 0 0;font-size:13px;padding-right:9px}label,.subtle,#legend,nav{font-size:13px}table{font-size:13px}td,th{padding:6px}.legend-col,.num{font-size:12px}.controls label:last-child{flex:1}#legend{gap:1px 14px}.two span+span{margin-top:1px}}
+@media print{main{padding:0}body,table,.num,.legend-col{font-size:9pt}select{padding:0;border:none}th,td{padding:3px 4px}thead th,.grouph th,thead .num{color:#111}thead th,.rowhead{position:static}.grid{overflow:visible;max-height:none}nav{display:none}tr{break-inside:avoid}@page{size:A4 landscape;margin:10mm}}
+</style>
+</head>
+<body>
+<main id="attacks">
+<header><h1>参考图张数与逐攻击检测结果</h1>
+<nav>{{download}}<a href="../20261230_方位子空间参考稀疏性/检测结果.html#attacks">原 ResNet18 实验</a></nav></header>
+<p class="subtle">{{intro}}</p>
+<div class="controls">
+<label>目标分类器<select id="model"></select></label>
+<label>攻击来源<select id="source"></select></label>
+<label>近邻规则<select id="rule"></select></label>
+</div>
+<p id="legend"><b>上行　AUROC（%）</b><strong>下行　TPR@5% FPR（%）</strong><span>列为十类参考图总数，浅绿列为 512 张。n 是成功样本数。</span></p>
+<div class="grid" role="region" aria-label="各档参考库的逐攻击指标" tabindex="0">
+<table aria-describedby="legend note"><thead></thead></table>
+</div>
+<div class="subtle" id="notes">
+<p id="note"></p>
+<p>每个分类器用完整的 2,334 张训练图拟合一次 PCA，随后只缩小检测时可检索的参考库。除完整库外，每档按类均衡抽取 8 次，先逐次计算指标，再求均值。四个模型共用参考图号和 472 张正常测试图。</p>
+<p>TPR 取经验 ROC 上误报率不超过 5% 时的最高检出率。472 张正常图中误报 23 张，实际误报率为 4.87%。直接攻击和迁移攻击都只统计目标模型原图判对、存档攻击成功且本轮重放后仍判错的样本。每行的样本在各档之间固定。样本少时，单张图就可能让百分比明显变化。</p>
+{{foot}}
+</div>
+<noscript>请启用 JavaScript 读取内嵌结果，或下载上方表格。</noscript>
+</main>
+<script>
+"use strict";
+const bundle={{bundle}};
+const byId=id=>document.getElementById(id);
+const model=byId("model"),source=byId("source"),rule=byId("rule");
+const {sizes,models,attacks,rules,data}=bundle;
+const put=(select,key,text)=>select.add(new Option(text,key));
+put(model,"all","全部分类器");
+put(source,"direct","直接攻击");
+for(const [key,title] of Object.entries(models)) {
+  put(model,key,title);
+  if(bundle.transfer)put(source,key,title+" 迁移");
+}
+for(const [id,spec] of Object.entries(rules))put(rule,id,spec[0]);
+const table=document.querySelector("table");
+function format(n){return n==null?"—":n.toFixed(2)}
+function render(){
+  if(model.value===source.value)source.value="direct";
+  for(const el of source.options) el.disabled=el.value===model.value;
+  const targets=Object.keys(models).filter(t=>t!==source.value&&(model.value==="all"||t===model.value));
+  const label=targets.length>1?"目标分类器":"攻击方法";
+  const head='<tr><th scope="col">'+label+'</th><th class="num" scope="col">n</th><th scope="col">指标</th>'+sizes.map(n=>'<th scope="col">'+n.toLocaleString("zh-CN")+'</th>').join("")+"</tr>";
+  table.tHead.innerHTML=head;
+  for(const el of [...table.tBodies])el.remove();
+  let rows="";
+  for(const [tag,attack] of Object.entries(attacks)){
+    if(source.value!=="direct"&&!bundle.transferTags.includes(tag))continue;
+    const key=source.value==="direct"?tag:source.value+"__"+tag;
+    rows+="<tbody>";
+    if(targets.length>1)rows+='<tr class="grouph"><th scope="rowgroup" colspan="'+(sizes.length+3)+'"><span>'+attack+'</span></th></tr>';
+    for(const target of targets){
+      const info=data[target][key],metrics=info[rule.value];
+      rows+='<tr class="data" data-target="'+target+'" data-tag="'+key+'"><th class="rowhead" scope="row">'+(targets.length>1?models[target]:attack)+'</th><td class="num">'+info.n+'</td><td class="two legend-col"><span>AUROC</span><span>TPR</span></td>';
+      rows+=metrics.map(([area,hit])=>'<td class="two"><span>'+format(area)+'</span><span>'+format(hit)+'</span></td>').join("")+"</tr>";
+    }
+    rows+="</tbody>";
+  }
+  table.insertAdjacentHTML("beforeend",rows);
+  byId("note").textContent=rules[rule.value][1]+" 同类不足时全部使用。20 张和 10 张对应每类两张和一张，分别只能拟合一个方向和计算单图距离。";
+  document.querySelector(".grid").scrollTop=0;
+}
+const params=new URLSearchParams(location.hash.slice(1));
+for(const select of [model,source,rule]){
+  const given=params.get(select.id);
+  if([...select.options].some(o=>o.value===given))select.value=given;
+  select.addEventListener("change",render);
+}
+render();
+</script>
+</body>
+</html>

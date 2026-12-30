@@ -105,7 +105,7 @@ footer{padding-top:22px}
 <h1><span>方位子空间</span>有多依赖近方位参考图？</h1>
 <p class="intro">完整库有 2,334 张正常图，ViT 迁移检出率为 74.5%。只去掉与待测图相差不到 1° 的同类参考，仍有 <strong>73.9%</strong>。把范围扩大到 10°，降至 <strong>59.5%</strong>。扩大到 20°，只剩 <strong>46.8%</strong>。随机去掉同样多的图，仍有 74.2%。</p>
 <p class="note">主表把各方案在 472 张普通图上的误报统一到 23 张（4.87%），用于比较检测能力。<a href="#calibration">独立校准结果</a>另列。表中检出率和误报率均为百分数，CW / DF 表示 CW 与 DeepFool 的均值。VGG19 和 ViT-Tiny 是迁移攻击的来源，目标分类器始终是同一个 ResNet18。</p>
-<p class="rocLinks"><a href="#attacks">查看逐攻击 AUROC 和 TPR@5% FPR</a></p>
+<p class="rocLinks"><a href="#attacks">查看逐攻击 AUROC 和 TPR@5% FPR</a>　<a href="../20261230_参考图张数与逐攻击检测/检测结果.html">查看四个目标分类器、11 档参考图张数的逐攻击结果</a></p>
 </header>
 <section id="gap">
 <h2>拿掉附近的图，会漏掉哪些攻击？</h2>
@@ -524,6 +524,7 @@ footer{padding-top:22px}
 </section>
 <section id="attacks">
 <h2>逐攻击 AUROC 和 TPR@5% FPR</h2>
+<p class="rocLinks"><a href="../20261230_参考图张数与逐攻击检测/检测结果.html">查看四个目标分类器、11 档参考图张数的逐攻击结果</a></p>
 <p>每组左列是 AUROC，右列是 <strong>TPR@5% FPR</strong>，均以百分数表示。后者取经验 ROC 曲线上误报率不超过 5% 时的最高检出率。472 张普通图允许误报 23 张（4.87%），不插值。</p>
 <p class="note">全库有 2,334 张参考图。512 张的三组设定分别取 32 张、8 张或按 ±20° 动态取图，先对每个随机库计算两项指标，再对八次结果取平均。最后一组用完整库，排除角差小于 20° 的图后仍取 32 张。</p>
 <p class="note">AA 指 AutoAttack。4 和 8 分别表示 4/255 和 8/255。VGG19 和 ViT-Tiny 是迁移来源，检测目标均为 ResNet18。</p>
