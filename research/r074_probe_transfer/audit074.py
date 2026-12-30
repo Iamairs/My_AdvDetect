@@ -338,6 +338,19 @@ def run():
         for rule in ("fixed","strict","source","source_strict"):
             check(getattr(row,rule+"_cpu")==table.loc[(row.method,rule),"normal_fp"],"original denominator")
     check(len(df)==len(COLUMNS) and df.fixed_delta.sum()==gpu["changed_alarms_main_fixed"],"GPU recheck")
+    rates=load("gpu_metrics")
+    reference=load("detail")
+    reference=reference[(reference.target=="resnet18")&(reference.scope=="confirm")&(reference.rule=="same_fp")]
+    pair=reference.merge(rates,on=["tag","method","target","n"],validate="one_to_one")
+    check(gpu["evaluation"]==lock and len(pair)==len(rates)==len(reference)==20*len(COLUMNS),"GPU references")
+    check((pair.hit==pair.old_hit).all() and (pair.old_fp<=81).all() and (pair.new_fp<=81).all(),"GPU counts")
+    check((abs(pair.old_hit-pair.new_hit)==pair.changed).all(),"same scores, two thresholds")
+    np.testing.assert_allclose(pair.auc,pair.old_auc,rtol=0,atol=1.e-12)
+    counts["gpu_metric_pairs"]=len(pair)
+    counts["gpu_same_fp_alert_changes"]=int(pair.changed.sum())
+    counts["gpu_auc_delta_max"]=float(abs(pair.old_auc-pair.new_auc).max())
+    check(pair.changed.sum()==gpu["same_fp_changes"] and
+          abs(counts["gpu_auc_delta_max"]-gpu["auc_delta_max"])<1.e-12,"GPU delta verification")
     counts["gpu_normal_images"]=gpu["n"]
     counts["gpu_normal_predictions_changed"]=gpu["prediction_changes"]
     counts["gpu_normal_alerts_changed"]=gpu["changed_alarms_main_fixed"]

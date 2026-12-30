@@ -12,6 +12,7 @@ import scoring074 as sc
 import amplitude074 as amp
 import evaluate074 as ev
 import numeric074 as ref
+from device_check074 import compare_ranks
 from single074 import conditional
 
 
@@ -38,6 +39,18 @@ class ReplayTest(unittest.TestCase):
                 x[0,0]+=1
                 with self.assertRaises(ValueError):
                     ev.checkpointed(*args)
+
+    def test_gpu_rank_reference(self):
+        before=np.arange(20,dtype=float)
+        after=before.copy()
+        after[18]=18.5
+        r=compare_ranks(np.array([18.,18.25,18.5,19.]),before,after)
+        self.assertEqual((r["old_fp"],r["new_fp"]),(1,1))
+        self.assertEqual((r["old_hit"],r["new_hit"],r["changed"]),(3,1,2))
+        self.assertAlmostEqual(r["old_auc"]-r["new_auc"],2/80)
+        tied=compare_ranks(np.array([7.]),np.ones(21)*7,np.ones(21)*7)
+        self.assertEqual(tied["old_fp"],0)
+        self.assertEqual(tied["old_auc"],.5)
 
     def test_norm_matching(self):
         torch.manual_seed(73)
