@@ -286,6 +286,20 @@ def run():
     np.testing.assert_allclose(factors.length2_geometric_ratio*factors.weight_geometric_ratio,
                                 factors.change_geometric_ratio,rtol=1e-8)
     counts["factor_rows"]=len(factors)
+    check(read(REPORT/"boundary.json")["evaluation"]==lock,"bounds")
+    ref=read(REPORT/"double.json")
+    check(ref["evaluation"]==lock,"double precision records")
+    bounds=load("boundary")
+    fixed=bounds[(bounds.kind=="joint")&(bounds.rule=="fixed")]
+    check(ref["n"]==sum(read(ev.path(t,k).with_suffix(".json"))["recovered_on_replay"]
+                        for t in TARGETS for k in S["conditions"]),"numerical boundary")
+    if ref["n"]:
+        hi=load("boundary_double")
+        main=hi[hi.fold>0]
+        check(len(hi)==ref["n"] and len(main)==fixed.excluded.sum(),"boundary ids")
+        check((hi.single==hi.label).all() and (hi.old!=hi.label).all(),"changed predictions")
+        counts["main_direct_recovered"]=len(main)
+        counts["main_direct_double_correct"]=int((main.double==main.label).sum())
     cpu=read(REPORT/"cpu_normal.json")
     df=load("cpu_normal")
     check(cpu["frozen"]==read(ev.LOCK)["frozen"] and cpu["n"]==sum(S["fold_n"]) and
@@ -311,7 +325,7 @@ def run():
     files={f.name:digest(f) for f in REPORT.iterdir()
            if f.suffix in (".json",".csv") and f.name!="checks.json"}
     info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py",
-                              "device_check074.py","explain074.py"),
+                              "device_check074.py","explain074.py","boundary074.py","double074.py"),
               at=stamp(),evaluation=lock,results=files,counts=dict(counts))
     write(REPORT/"checks.json",info)
     print(stamp(),dict(counts),flush=True)

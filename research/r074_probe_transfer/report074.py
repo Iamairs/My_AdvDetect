@@ -98,6 +98,10 @@ def make_data():
             continue
         matched.append([r["source"],r["target"],r["kind"],*fields(r,[
            "own","swapped","difference","lower","upper","occurrences","unique_base_ids","min_condition"])])
+    limits={t:[] for t in TARGETS}
+    for r in records("boundary"):
+        if r["kind"]=="joint" and r["rule"]=="same_fp":
+            limits[r["target"]].append([r["tag"],*fields(r,["main","kept","excluded","low","high"])])
     geometry={r["kind"]+"_"+r["pair"]:fields(r,["median","cross_both_more_different","n"])
               for r in records("normal_geometry")}
     pair_rows={t:{} for t in TARGETS}
@@ -143,7 +147,7 @@ def make_data():
     return dict(scores=scores,bounds=bounds,motion=motion,amplitude=amplitude,groups=groups,
                 controls=CONTROLS,tags=ATTACK,seeds=P["training"]["seeds"],draws=P["analysis"]["draws"],
                 evaluated=verify["evaluation"][:12],audit=verify["counts"],best=best,
-                matched=matched,geometry=geometry,pairs=pair_rows,precision=precision,factors=factors)
+                matched=matched,geometry=geometry,pairs=pair_rows,precision=precision,factors=factors,limits=limits)
 
 
 def build():
