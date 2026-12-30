@@ -42,6 +42,12 @@ button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{
 .kicker{font:600 12px/1.4 ui-monospace,monospace;letter-spacing:.08em;color:var(--green);margin:0 0 8px}
 .line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 main .wrap{width:100%}
+#conditions{font-size:13px}
+#conditions td,#conditions th{padding-inline:7px}
+#conditions .bar{min-width:80px}
+#conditions th:nth-child(5){min-width:58px}
+#atfive{margin-bottom:10px}
+#source,#metric{min-width:174px}
 .box{overflow:auto;max-width:100%;margin-block:14px;border-block:1px solid var(--line)}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;text-align:right;white-space:nowrap}
 td,th{padding:11px 12px;line-height:1.45;border-bottom:1px solid var(--line)}
@@ -92,7 +98,7 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <div class="hero" id="headline"></div>
 </div></header>
 <main class="wrap">
-<div class="controlbar">
+<div class="controlbar" id="filters">
 <fieldset><legend>受保护的分类器</legend><div id="targets" class="group" role="group" aria-label="受保护的分类器">
 <button type="button" data-value="vgg19" aria-pressed="true">VGG19</button>
 <button type="button" data-value="resnet18" aria-pressed="false">ResNet18</button>
@@ -104,7 +110,7 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <label>阈值来源<select id="rule">
 <option value="fixed">15° 交叉校准 · 5%</option><option value="strict">15° 交叉校准 · 1%</option>
 <option value="source">17° 备用 · 5%</option><option value="source_strict">17° 备用 · 1%</option>
-<option value="same_fp">事后同误报上限 · 5%</option></select></label>
+<option value="same_fp">TPR@5% FPR · 事后对齐</option></select></label>
 <label>训练种子<select id="seed"><option value="0">主实验 73031</option><option value="1">重复 73032</option></select></label>
 </div>
 <section>
@@ -114,17 +120,18 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <div class="box"><table id="overview"></table></div>
 <p id="readme"></p>
 <p id="how"></p>
-<details open><summary>把普通误报统一到 5% 以内后，重训有多少收益？</summary>
+<details><summary>把普通误报统一到 5% 以内后，重训有多少收益？</summary>
 <p>此处固定使用主种子，按全体普通图事后对齐误报。直接八项等权，差值为在目标上训练的检出率减去对照的检出率。括号内为按场景配对重抽的 95% 区间，单位是百分点。</p>
 <div class="box"><table id="equivalence"></table></div>
 <p>原先指定的主指标是联合检测和响应均方。单独响应的类内距离是提前计算的诊断项，在第一项直接攻击完成后增加了区间分析。只有配对区间整个落在 −3 到 +3 个百分点以内，才按约定判为接近。固定中心和像素损失中，取检出率较高的一项作简单对照，每次重抽时也重新比较两者。</p>
 </details>
 </section>
 <section>
-<div class="kicker">02　/　按攻击查看</div>
+<div class="line"><div class="kicker">02　/　按攻击查看</div><button type="button" id="atfive">看 AUROC 和 TPR@5% FPR</button></div>
 <div class="line"><h2>同一批误判，谁能检出更多？</h2><label>评价样本的来源<select id="source"></select></label></div>
 <div class="line"><div class="key"><span id="ownKey" class="g"></span><span id="otherKey" class="o"></span></div>
-<label>分项指标<select id="metric"><option value="hit">检出率与数量</option><option value="auc">AUROC</option><option value="matched">同底图 AUROC</option><option value="wrong">相对自然错分 AUROC</option></select></label></div>
+<label>分项指标<select id="metric"><option value="both">AUROC / 检出率</option><option value="hit">检出率与数量</option><option value="auc">AUROC</option><option value="matched">同底图 AUROC</option><option value="wrong">相对自然错分 AUROC</option></select></label></div>
+<p class="caption" id="den"></p>
 <div class="box"><table id="conditions"></table></div>
 <p id="metricinfo"></p>
 <p id="interval"></p>
@@ -205,9 +212,9 @@ const controls={normal:'普通图像',external:'未见车辆',noise_8:'均匀噪
 const fmt=x=>x==null?'—':(x*100).toFixed(2)+'%';
 const sign=x=>x==null?'—':(x>0?'+':'')+(x*100).toFixed(2);
 const diff=(p,l,h)=>line(sign(p),'（'+sign(l)+' 至 '+sign(h)+'）');
-const help={hit:'每项以实际误判数为分母。检出率随阈值改变。',auc:'AUROC 的正常对照包含全部 1,629 张普通图。改变阈值不影响 AUROC。',matched:'在本条件中出现的底图构成正常对照，计算两组分数的 AUROC。',wrong:'仅用被当前分类器自然判错的普通图作对照，检查方法能否区分两类错误。'};
+const help={both:'上行先列 AUROC，再列所选阈值下的检出率，下行为检出数和成功数。差值和条形图比较的是检出率。',hit:'每项以实际误判数为分母。检出率随阈值改变。',auc:'AUROC 的正常对照包含全部 1,629 张普通图。改变阈值不影响 AUROC。',matched:'在本条件中出现的底图构成正常对照，计算两组分数的 AUROC。',wrong:'仅用被当前分类器自然判错的普通图作对照，检查方法能否区分两类错误。'};
 const tagName=t=>({cw:'CW',deepfool:'DeepFool'}[t]||t.replace('autoattack','AutoAttack').replace('fgsm','FGSM').replace('pgd','PGD').replace('_',' ').replace('_','/'));
-const state={target:'vgg19',kind:'joint',rule:'fixed',seed:'0',source:'direct',metric:'hit'};
+const state={target:'vgg19',kind:'joint',rule:'fixed',seed:'0',source:'direct',metric:'both'};
 const line=(v,sub)=>'<strong>'+v+'</strong><small>'+sub+'</small>';
 const rate=(n,h)=>line(n?fmt(h/n):'—',h+' / '+n);
 function table(id,headers,rows){
@@ -242,7 +249,7 @@ function render(){
  const delta=data[name(a)].main[0][0]-data[name(b)].main[0][0];
  const point=bounds?.direct;
  const ci=r=>'95% 区间 '+sign(r[1])+' 至 '+sign(r[2])+' 个百分点';
- $('summary').innerHTML='<div class="compare">针对目标训练，相比跨模型复用的检出差值 <strong>'+sign(delta)+'</strong> 个百分点<span>'+(point?ci(point):'')+'</span></div>';
+ $('summary').innerHTML='<div class="compare">直接检出率差值（重训减复用） <strong>'+sign(delta)+'</strong> 个百分点<span>'+(point?ci(point):'')+'</span></div>';
  $('readme').innerHTML=(state.rule==='same_fp'?'<strong class="warn">事后同误报比较使用了留出正常分数，不能作为部署阈值。</strong> ':'')+
   '每列先显示检出率，再显示 AUROC。直接攻击八项等权，迁移各六项等权。'+
   '上面两行分别使用 '+labels[a]+' 和 '+labels[b]+' 学到的反射网络。下方的原始得分和类别距离都不做图像处理。';
@@ -253,19 +260,22 @@ function render(){
    $('source').dataset.target=t;
  }
  $('source').value=state.source;
- const src=state.source, isRate=state.metric==='hit', srcTags=src==='direct'?D.tags:D.tags.slice(0,6);
+ const src=state.source, isRate=['hit','both'].includes(state.metric), srcTags=src==='direct'?D.tags:D.tags.slice(0,6);
  const metric={hit:1,auc:2,matched:3,wrong:4}[state.metric];
  const cond=srcTags.map(k=>{
    const tag=src==='direct'?k:src+'__'+k;
    const v=all.map(c=>data[name(c)].cells[tag]);
    const p=v.map(c=>isRate?(c[0]===0?null:c[1]/c[0]):c[metric]);
    const bar='<div class="bar" aria-hidden="true">'+p.slice(0,2).map(s=>'<div class="track"><i style="width:'+100*(s||0)+'%"></i></div>').join('')+'</div>';
-   const cell=j=>isRate?rate(v[j][0],v[j][1]):fmt(p[j]);
+   const cell=j=>state.metric==='both'?line(fmt(v[j][2])+' / '+fmt(p[j]),v[j][1]+' / '+v[j][0]):
+      isRate?rate(v[j][0],v[j][1]):fmt(p[j]);
    return ['',tagName(k),cell(0),cell(1),bar,p[0]==null||p[1]==null?'—':sign(p[0]-p[1]),cell(2),cell(3),cell(4),cell(5)];
  });
+ $('den').textContent=(state.rule==='same_fp'?'TPR@5% FPR 取不超过 5% 的实际误报上限。':'此处使用所选阈值对应的实际检出率。')+
+   '普通图误报为 '+[a,b,'P','F'].map(k=>{const [n,h]=data[name(k)].neg;return display(k)+' '+fmt(h/n)}).join('，')+'。';
  $('ownKey').textContent='同模型训练 · '+labels[a];
  $('otherKey').textContent='复用 · '+labels[b];
- table('conditions',['条件','同模型训练','跨模型复用','两种结果','差值（百分点）','像素目标','固定中心','原始得分','单层类别距离'],cond);
+ table('conditions',['条件','同模型训练','跨模型复用','两种结果','差值<br>百分点','像素目标','固定中心','原始得分','单层类别距离'],cond);
  $('metricinfo').textContent=help[state.metric]+(src==='direct'?' 来源与受保护的分类器相同。':' 只统计来自 '+title[src]+'、仍使 '+title[t]+' 判错的样本。');
  const tt=D.sources[t];
  $('transferInfo').textContent='受保护的分类器始终是 '+title[t]+'。表中的来源是产生受扰图的模型。检测依据、种子和阈值跟随上方选择。';
@@ -350,6 +360,9 @@ $('targets').querySelectorAll('button').forEach(btn=>btn.addEventListener('click
  state.target=btn.dataset.value;state.source='direct';render();
 }));
 for(const k of ['kind','rule','seed','source','metric'])$(k).addEventListener('change',e=>{state[k]=e.target.value;render();});
+$('atfive').addEventListener('click',()=>{
+ state.rule='same_fp';state.metric='both';$('rule').value='same_fp';$('metric').value='both';render();
+});
 headline();
 render();
 })();

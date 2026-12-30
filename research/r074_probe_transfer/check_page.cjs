@@ -98,10 +98,12 @@ const failures=[];
                  table.forEach((tr,i)=>methods.forEach((k,j)=>{
                    const b=tr.cells[[1,2,5,6,7,8][j]];
                    const a=q[k].cells[tags[i]];
-                   const text=metric==='hit'?b.querySelector('strong').textContent:b.textContent;
-                   const intended=metric==='hit'?(a[0]?a[1]/a[0]:null):a[index];
-                   check(text===pct(intended),JSON.stringify([t,k,r,metric,tags[i],intended,text]));
-                   if(metric==='hit')check(b.querySelector('small').textContent===a[1]+' / '+a[0],'TPR count');
+                   const isCount=metric==='both'||metric==='hit';
+                   const text=isCount?b.querySelector('strong').textContent:b.textContent;
+                   const intended=isCount?(a[0]?a[1]/a[0]:null):a[index];
+                   const labels=(metric==='both'?pct(a[2])+' / ':'')+pct(intended);
+                   check(text===labels,JSON.stringify([t,k,r,metric,tags[i],intended,text]));
+                   if(isCount)check(b.querySelector('small').textContent===a[1]+' / '+a[0],'TPR count');
                    attacked++;
                  }));
                  states++;
@@ -111,12 +113,14 @@ const failures=[];
          }
        }
      }
+     el('atfive').click();
+     check(el('rule').value==='same_fp'&&el('metric').value==='both','TPR@5%');
      const src=el('results');
      const content=[...document.querySelectorAll('section')].map(x=>x.textContent).join(' ');
      check(!/undefined|NaN|Infinity|@@RESULTS@@/.test(content),'missing value');
      return {states,attacked,normal,evaluation:d.evaluated,bytes:src.textContent.length};
    });
-   expect(stats.states===1200&&stats.attacked===48000&&stats.normal===4200,JSON.stringify(stats));
+   expect(stats.states===1500&&stats.attacked===60000&&stats.normal===4200,JSON.stringify(stats));
    expect(!failures.length,failures.join(','));
    console.log(stats);
  } finally{
