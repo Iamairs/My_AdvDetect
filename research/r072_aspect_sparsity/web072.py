@@ -1,13 +1,15 @@
 """从已核验表格生成本地静态报告。"""
 
 import argparse
+import csv
+from io import StringIO
 from html import escape
 from pathlib import Path
 
 import numpy as np
 
 import audit072 as audit
-from measure072 import DEST, f, G, check, read, digest, TESTS
+from measure072 import DEST, f, G, check, read, digest, TESTS, GROUPS
 
 PAGE = f.ROOT / "docs" / "studies" / f.OUT.name / "检测结果.html"
 SOURCE = Path(__file__).with_name("report.html.in")
@@ -99,6 +101,154 @@ def line_chart(gap):
                     f'<text x="{x(g) + dx}" y="{y(v) + dy:.2f}" style="fill:{color};font-weight:700">{v:.1f}%</text>'
                 )
     return "".join(parts) + "</svg>"
+
+
+# These are the five comparisons in the original per-attack table.
+COLUMNS = [
+    ("全库 · 32 张", ("full", 2334, "K32", 0, 0)),
+    ("512 · 32 张", ("nested", 512, "K32", 0, 0)),
+    ("512 · 8 张", ("nested", 512, "K8", 0, 0)),
+    ("512 · 动态", ("nested", 512, "D20", 0, 0)),
+    ("缺 20° · 32 张", ("full", 2334, "K32", 20, 0)),
+]
+LIBRARIES = {
+    "full": "完整库",
+    "fine": "完整库",
+    "nested": "按类随机抽取",
+    "uniform": "方位均匀选取",
+    "refit": "按类随机抽取",
+    "old512": "上轮 512 张",
+    "old512fixed": "上轮 512 张",
+}
+STRATEGIES = {**RULES, "Random": "等量随机移除，固定 32 张", "Shuffle": "类内打乱方位，固定 32 张"}
+KEYS = ["family", "n", "rule", "gap", "offset"]
+CSV = DEST / "逐攻击_AUROC_TPR5.csv"
+
+
+def attack_label(tag):
+    src, _, name = tag.rpartition("__")
+    source = {"": "直接", "vgg19": "VGG19", "vit_tiny_patch16": "ViT"}[src]
+    if name in ("cw", "deepfool"):
+        return source, ("CW" if name == "cw" else "DeepFool"), ""
+    method, amount, scale = name.split("_")
+    check(scale == "255" and amount in ("4", "8"), tag)
+    return source, {"fgsm": "FGSM", "pgd": "PGD", "autoattack": "AA"}[method], amount
+
+
+def attack_metrics(source):
+    """Read each ROC point before averaging. Never pool scores from different reference banks."""
+    detail = source["detail"]
+    normal = detail.loc[detail.tag == "normal"]
+    check((normal.rows == 472).all() and (normal.equal == 23).all(), "empirical FPR")
+    subset = detail.loc[detail.tag.isin(TESTS)].copy()
+    check(
+        not subset.duplicated(["id", "tag"]).any() and len(subset) == len(normal) * len(TESTS), "attack cells"
+    )
+    check(subset.groupby("tag").rows.nunique().eq(1).all(), "changed denominator")
+    check(subset.auc.between(0, 100).all() and subset.equal.between(0, subset.rows).all(), "invalid ROC")
+    subset["offset"] = subset.bias.abs()
+    subset["tpr5"] = 100 * subset.equal / subset.rows
+    subset["calibrated"] = 100 * subset.fixed / subset.rows
+    average = subset.groupby([*KEYS, "tag"], sort=False).agg(
+        attacks=("rows", "first"),
+        repeats=("id", "size"),
+        auroc=("auc", "mean"),
+        tpr5=("tpr5", "mean"),
+        calibrated=("calibrated", "mean"),
+    )
+    summary = source["averages"]
+    summary = summary.loc[summary["mode"] == "equal"].set_index(KEYS, verify_integrity=True)
+    check(len(average) == len(summary) * len(TESTS), "missing attack")
+    for group in ("direct", "vgg", "vit"):
+        chunk = average[average.index.get_level_values("tag").isin(GROUPS[group])]
+        recomputed = chunk.groupby(level=KEYS)[["auroc", "tpr5", "repeats"]].mean().loc[summary.index]
+        np.testing.assert_allclose(
+            recomputed.to_numpy(), summary[["auc_" + group, group, "repeats"]].to_numpy(), rtol=0, atol=1e-9
+        )
+    return average
+
+
+def attack_csv(average):
+    stream = StringIO()
+    writer = csv.writer(stream, lineterminator="\n")
+    writer.writerow(
+        [
+            "参考库",
+            "总张数",
+            "PCA拟合",
+            "近邻规则",
+            "移除范围或等量对照半径(°)",
+            "给定方位偏差绝对值(°)",
+            "重复数",
+            "攻击来源",
+            "攻击方法",
+            "扰动预算",
+            "成功攻击数",
+            "普通图数",
+            "普通误报数",
+            "实际FPR(%)",
+            "AUROC(%)",
+            "TPR@5% FPR(%)",
+            "family",
+            "rule",
+            "tag",
+        ]
+    )
+    for (family, n, rule, gap, offset, tag), item in average.iterrows():
+        src, method, budget = attack_label(tag)
+        writer.writerow(
+            [
+                LIBRARIES[family],
+                n,
+                "子集重估" if family in ("old512", "refit") else "完整库固定",
+                STRATEGIES[rule],
+                gap,
+                offset,
+                int(item.repeats),
+                {"直接": "直接攻击", "VGG19": "VGG19 迁移", "ViT": "ViT-Tiny 迁移"}[src],
+                "AutoAttack" if method == "AA" else method,
+                f"{budget}/255" if budget else "—",
+                int(item.attacks),
+                472,
+                23,
+                f"{2300 / 472:.6f}",
+                f"{item.auroc:.6f}",
+                f"{item.tpr5:.6f}",
+                family,
+                rule,
+                tag,
+            ]
+        )
+    return stream.getvalue().encode("utf-8-sig")
+
+
+def attack_tables(average):
+    text = [
+        '<div class="scroll" tabindex="0" role="region" aria-label="逐攻击 AUROC 和 TPR@5% FPR，单位为百分数">',
+        '<table class="roc" aria-label="逐攻击 AUROC 和 TPR@5% FPR"><thead><tr>',
+        '<th scope="col" rowspan="2">攻击条件</th><th scope="col" rowspan="2">成功数</th>',
+        *(f'<th scope="colgroup" colspan="2">{label}</th>' for label, _ in COLUMNS),
+        "</tr><tr>",
+        '<th scope="col">AUROC</th><th scope="col" class="tpr">TPR@5%</th>' * len(COLUMNS),
+        "</tr></thead><tbody>",
+    ]
+    calibrated = []
+    for tag in TESTS:
+        src, method, amount = attack_label(tag)
+        label = f"{src} · {method} {amount}".strip()
+        vals = [average.loc[(*key, tag)] for _, key in COLUMNS]
+        n = int(vals[0].attacks)
+        group = ' class="start"' if tag in (GROUPS["vgg"][0], GROUPS["vit"][0]) else ""
+        text.append(
+            f'<tr{group}><th scope="row">{label}</th><td>{n}</td>'
+            + "".join(f'<td>{r.auroc:.2f}</td><td class="tpr">{r.tpr5:.2f}</td>' for r in vals)
+            + "</tr>"
+        )
+        calibrated.append([label, n, *[f"{r.calibrated:.2f}" for r in vals]])
+    text.append("</tbody></table></div>")
+    return "\n".join(text), table(
+        "逐攻击检出率 · 独立校准", ["条件", "成功数", *[label for label, _ in COLUMNS]], calibrated
+    )
 
 
 def compile_page():
@@ -325,49 +475,28 @@ def compile_page():
         NAMES[:-1],
         ["auc_" + v for v in FIELDS[:-1]],
     )
-    detail = source["detail"]
-    tags = ["FGSM 4", "PGD 4", "AA 4", "FGSM 8", "PGD 8", "AA 8"]
-    labels = ["直接 · " + x for x in tags + ["CW", "DeepFool"]] + [
-        f"{src} · " + x for src in ("VGG19", "ViT") for x in tags
-    ]
-    plain = detail[(detail.bias == 0) & detail.tag.isin(TESTS)]
-    by_attack = plain.groupby(["family", "n", "rule", "gap", "tag"])[["rows", "equal", "fixed"]].mean()
-    for mode in ("equal", "fixed"):
-        table_rows = []
-        for tag, label in zip(TESTS, labels, strict=True):
-            rates = []
-            for kind, n, k, h in [
-                ("full", 2334, "K32", 0),
-                ("nested", 512, "K32", 0),
-                ("nested", 512, "K8", 0),
-                ("nested", 512, "D20", 0),
-                ("full", 2334, "K32", 20),
-            ]:
-                item = by_attack.loc[(kind, n, k, h, tag)]
-                rates.append(100 * item[mode] / item.rows)
-            table_rows.append([label, int(item.rows), *rates])
-        parts["attacks" if mode == "equal" else "deploy"] = table(
-            "逐攻击检出率 · " + ("同误报" if mode == "equal" else "独立校准"),
-            ["条件", "成功数", "全库 · 32", "512 · 32", "512 · 8", "512 · 动态", "缺 20°"],
-            table_rows,
-        )
+    average = attack_metrics(source)
+    parts["attacks"], parts["deploy"] = attack_tables(average)
     html = SOURCE.read_text(encoding="utf-8")
     for name, text in parts.items():
         key = "{{" + name + "}}"
         check(html.count(key) == 1, name)
         html = html.replace(key, text)
     check("{{" not in html and "<script" not in html, "template")
-    return html
+    return html, attack_csv(average)
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--check", action="store_true")
     options = cli.parse_args()
-    page = compile_page()
+    page, file_data = compile_page()
     if options.check:
         check(PAGE.read_text(encoding="utf-8") == page, "changed HTML")
+        check(CSV.read_bytes() == file_data, "changed per-attack CSV")
     else:
         PAGE.parent.mkdir(parents=True, exist_ok=True)
+        CSV.write_bytes(file_data)
         PAGE.write_text(page, encoding="utf-8", newline="\n")
+    print(CSV, len(file_data.splitlines()) - 1, "rows")
     print(PAGE, len(page.encode("utf-8")), "bytes", page.count("<table "), "tables")

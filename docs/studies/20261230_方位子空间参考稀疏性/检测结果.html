@@ -41,6 +41,21 @@ tbody th{font-weight:500}
 tbody tr.mark{background:#eaf7f2;color:#00594d}
 tbody tr.mark th,tbody tr.mark td{font-weight:650}
 tbody tr:hover{background:#f1f6f7}
+.roc{font-size:.87rem;line-height:1.4}
+.roc th,.roc td{padding:8px 5px}
+.roc thead th{font-size:.81rem}
+.roc thead tr:first-child th{text-align:center}
+.roc thead tr:first-child th:first-child{text-align:left}
+.roc thead tr:nth-child(2) th{text-align:right;position:static;box-shadow:none}
+.roc .tpr{color:var(--teal);font-weight:600;background:#f1f8f6}
+.roc thead .tpr{background:#dfefeb}
+.roc tbody td:nth-child(odd),.roc th[colspan],.roc thead tr:nth-child(2) th:nth-child(odd){border-left:1px solid #d6e3e5}
+.roc tbody .start>*{border-top:2px solid #9cb8ba}
+.roc tbody tr:hover td{background:#edf3f4}
+.roc tbody tr:hover td.tpr{background:#dfefeb}
+.roc tbody th,.roc thead th[rowspan]:first-child{position:sticky;left:0;background:white;box-shadow:1px 0 var(--line)}
+.roc thead th[rowspan]:first-child{background:#edf4f5}
+.rocLinks{display:flex;flex-wrap:wrap;gap:6px 23px;font-weight:600;font-size:.95rem}
 details{margin:15px 0 0;border-top:1px solid var(--line)}
 summary{cursor:pointer;padding:11px 0 0;font-size:.96rem;font-weight:600;color:var(--teal)}
 details[open] summary{padding-bottom:5px}
@@ -54,6 +69,8 @@ footer{padding-top:22px}
  h1{margin-top:14px}
  h1 span{display:block}
  .meta{font-size:12px}
+ .roc th,.roc td{padding:8px 6px}
+ .roc tbody th{font-size:.79rem}
  h2{font-size:1.23rem}
  section{padding:22px 0 18px}
  table,thead th{font-size:.84rem}
@@ -74,6 +91,8 @@ footer{padding-top:22px}
  .scroll{overflow:visible}
  table,thead th{font-size:9pt}
  th,td{padding:5px}
+ .roc,.roc thead th{font-size:7pt}
+ .roc th,.roc td{padding:4px 2px}
  tr,figure{break-inside:avoid}
  .meta a,footer{display:none}
 }
@@ -86,6 +105,7 @@ footer{padding-top:22px}
 <h1><span>方位子空间</span>有多依赖近方位参考图？</h1>
 <p class="intro">完整库有 2,334 张正常图，ViT 迁移检出率为 74.5%。只去掉与待测图相差不到 1° 的同类参考，仍有 <strong>73.9%</strong>。把范围扩大到 10°，降至 <strong>59.5%</strong>。扩大到 20°，只剩 <strong>46.8%</strong>。随机去掉同样多的图，仍有 74.2%。</p>
 <p class="note">主表把各方案在 472 张普通图上的误报统一到 23 张（4.87%），用于比较检测能力。<a href="#calibration">独立校准结果</a>另列。表中检出率和误报率均为百分数，CW / DF 表示 CW 与 DeepFool 的均值。VGG19 和 ViT-Tiny 是迁移攻击的来源，目标分类器始终是同一个 ResNet18。</p>
+<p class="rocLinks"><a href="#attacks">查看逐攻击 AUROC 和 TPR@5% FPR</a></p>
 </header>
 <section id="gap">
 <h2>拿掉附近的图，会漏掉哪些攻击？</h2>
@@ -503,43 +523,46 @@ footer{padding-top:22px}
 <p>这张表回到统一 23 张误报的比较。自然错分只有 10 张，小样本比例容易波动。均匀噪声、高斯噪声、散斑及亮度扰动各 472 张。</p></details>
 </section>
 <section id="attacks">
-<h2>逐攻击结果和统计口径</h2>
-<p>只统计底图原来判对、攻击后 ResNet18 误判的样本。迁移条件还要求在来源模型上攻击成功。直接八项共 3,374 次，VGG19 迁移 851 次，ViT-Tiny 迁移 455 次。相同底图可以出现在不同条件里。先算每种条件的检出率，再等权平均。</p>
-<details><summary>查看 20 个攻击条件的检出率和样本数</summary>
-<p>统一 23 张普通误报。表头的 32、8 指每次取图上限，512 张的结果为八次抽库均值。“缺 20°”来自完整库，仍取 32 张。预算数字 4 和 8 分别对应 4/255 和 8/255。</p>
-<div class="scroll" tabindex="0" role="region" aria-label="逐攻击检出率 · 同误报">
-<table aria-label="逐攻击检出率 · 同误报"><thead><tr>
-<th scope="col">条件</th>
-<th scope="col">成功数</th>
-<th scope="col">全库 · 32</th>
-<th scope="col">512 · 32</th>
-<th scope="col">512 · 8</th>
-<th scope="col">512 · 动态</th>
-<th scope="col">缺 20°</th>
+<h2>逐攻击 AUROC 和 TPR@5% FPR</h2>
+<p>每组左列是 AUROC，右列是 <strong>TPR@5% FPR</strong>，均以百分数表示。后者取经验 ROC 曲线上误报率不超过 5% 时的最高检出率。472 张普通图允许误报 23 张（4.87%），不插值。</p>
+<p class="note">全库有 2,334 张参考图。512 张的三组设定分别取 32 张、8 张或按 ±20° 动态取图，先对每个随机库计算两项指标，再对八次结果取平均。最后一组用完整库，排除角差小于 20° 的图后仍取 32 张。</p>
+<p class="note">AA 指 AutoAttack。4 和 8 分别表示 4/255 和 8/255。VGG19 和 ViT-Tiny 是迁移来源，检测目标均为 ResNet18。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="逐攻击 AUROC 和 TPR@5% FPR，单位为百分数">
+<table class="roc" aria-label="逐攻击 AUROC 和 TPR@5% FPR"><thead><tr>
+<th scope="col" rowspan="2">攻击条件</th><th scope="col" rowspan="2">成功数</th>
+<th scope="colgroup" colspan="2">全库 · 32 张</th>
+<th scope="colgroup" colspan="2">512 · 32 张</th>
+<th scope="colgroup" colspan="2">512 · 8 张</th>
+<th scope="colgroup" colspan="2">512 · 动态</th>
+<th scope="colgroup" colspan="2">缺 20° · 32 张</th>
+</tr><tr>
+<th scope="col">AUROC</th><th scope="col" class="tpr">TPR@5%</th><th scope="col">AUROC</th><th scope="col" class="tpr">TPR@5%</th><th scope="col">AUROC</th><th scope="col" class="tpr">TPR@5%</th><th scope="col">AUROC</th><th scope="col" class="tpr">TPR@5%</th><th scope="col">AUROC</th><th scope="col" class="tpr">TPR@5%</th>
 </tr></thead><tbody>
-<tr><th scope="row">直接 · FGSM 4</th><td>443</td><td>100.0</td><td>98.1</td><td>98.7</td><td>97.9</td><td>97.5</td></tr>
-<tr><th scope="row">直接 · PGD 4</th><td>462</td><td>100.0</td><td>99.7</td><td>99.9</td><td>99.7</td><td>99.1</td></tr>
-<tr><th scope="row">直接 · AA 4</th><td>462</td><td>100.0</td><td>99.9</td><td>99.9</td><td>99.9</td><td>99.8</td></tr>
-<tr><th scope="row">直接 · FGSM 8</th><td>450</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td></tr>
-<tr><th scope="row">直接 · PGD 8</th><td>462</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td></tr>
-<tr><th scope="row">直接 · AA 8</th><td>462</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td></tr>
-<tr><th scope="row">直接 · CW</th><td>346</td><td>59.0</td><td>34.9</td><td>46.2</td><td>45.9</td><td>32.7</td></tr>
-<tr><th scope="row">直接 · DeepFool</th><td>287</td><td>53.7</td><td>30.7</td><td>41.9</td><td>41.1</td><td>28.6</td></tr>
-<tr><th scope="row">VGG19 · FGSM 4</th><td>70</td><td>58.6</td><td>20.2</td><td>35.9</td><td>35.7</td><td>25.7</td></tr>
-<tr><th scope="row">VGG19 · PGD 4</th><td>57</td><td>57.9</td><td>26.3</td><td>39.7</td><td>38.2</td><td>31.6</td></tr>
-<tr><th scope="row">VGG19 · AA 4</th><td>70</td><td>61.4</td><td>27.0</td><td>39.6</td><td>37.1</td><td>24.3</td></tr>
-<tr><th scope="row">VGG19 · FGSM 8</th><td>198</td><td>98.5</td><td>91.8</td><td>93.1</td><td>91.6</td><td>91.4</td></tr>
-<tr><th scope="row">VGG19 · PGD 8</th><td>221</td><td>99.5</td><td>95.7</td><td>97.2</td><td>96.5</td><td>97.7</td></tr>
-<tr><th scope="row">VGG19 · AA 8</th><td>235</td><td>100.0</td><td>98.4</td><td>98.6</td><td>98.0</td><td>97.9</td></tr>
-<tr><th scope="row">ViT · FGSM 4</th><td>59</td><td>72.9</td><td>42.4</td><td>54.0</td><td>53.0</td><td>40.7</td></tr>
-<tr><th scope="row">ViT · PGD 4</th><td>28</td><td>53.6</td><td>16.1</td><td>30.8</td><td>22.8</td><td>10.7</td></tr>
-<tr><th scope="row">ViT · AA 4</th><td>20</td><td>50.0</td><td>16.9</td><td>31.2</td><td>33.1</td><td>15.0</td></tr>
-<tr><th scope="row">ViT · FGSM 8</th><td>190</td><td>98.9</td><td>96.2</td><td>96.8</td><td>95.7</td><td>96.3</td></tr>
-<tr><th scope="row">ViT · PGD 8</th><td>84</td><td>90.5</td><td>55.5</td><td>70.8</td><td>65.5</td><td>56.0</td></tr>
-<tr><th scope="row">ViT · AA 8</th><td>74</td><td>81.1</td><td>55.6</td><td>69.4</td><td>65.2</td><td>62.2</td></tr>
-</tbody></table></div></details>
-<details><summary>查看 AUROC 和独立校准的逐攻击检出率</summary>
-<p>AUROC 以 472 张普通图作负类，表内乘以 100。各攻击条件等权。</p>
+<tr><th scope="row">直接 · FGSM 4</th><td>443</td><td>99.63</td><td class="tpr">100.00</td><td>99.30</td><td class="tpr">98.11</td><td>99.35</td><td class="tpr">98.70</td><td>99.31</td><td class="tpr">97.94</td><td>98.89</td><td class="tpr">97.52</td></tr>
+<tr><th scope="row">直接 · PGD 4</th><td>462</td><td>99.74</td><td class="tpr">100.00</td><td>99.65</td><td class="tpr">99.73</td><td>99.64</td><td class="tpr">99.89</td><td>99.64</td><td class="tpr">99.70</td><td>99.43</td><td class="tpr">99.13</td></tr>
+<tr><th scope="row">直接 · AA 4</th><td>462</td><td>99.77</td><td class="tpr">100.00</td><td>99.71</td><td class="tpr">99.92</td><td>99.69</td><td class="tpr">99.92</td><td>99.69</td><td class="tpr">99.89</td><td>99.56</td><td class="tpr">99.78</td></tr>
+<tr><th scope="row">直接 · FGSM 8</th><td>450</td><td>99.79</td><td class="tpr">100.00</td><td>99.76</td><td class="tpr">100.00</td><td>99.76</td><td class="tpr">100.00</td><td>99.76</td><td class="tpr">100.00</td><td>99.70</td><td class="tpr">100.00</td></tr>
+<tr><th scope="row">直接 · PGD 8</th><td>462</td><td>99.79</td><td class="tpr">100.00</td><td>99.79</td><td class="tpr">100.00</td><td>99.79</td><td class="tpr">100.00</td><td>99.79</td><td class="tpr">100.00</td><td>99.79</td><td class="tpr">100.00</td></tr>
+<tr><th scope="row">直接 · AA 8</th><td>462</td><td>99.80</td><td class="tpr">100.00</td><td>99.80</td><td class="tpr">100.00</td><td>99.80</td><td class="tpr">100.00</td><td>99.80</td><td class="tpr">100.00</td><td>99.80</td><td class="tpr">100.00</td></tr>
+<tr><th scope="row">直接 · CW</th><td>346</td><td>92.17</td><td class="tpr">58.96</td><td>85.21</td><td class="tpr">34.93</td><td>88.61</td><td class="tpr">46.21</td><td>88.59</td><td class="tpr">45.88</td><td>85.63</td><td class="tpr">32.66</td></tr>
+<tr><th scope="row">直接 · DeepFool</th><td>287</td><td>91.57</td><td class="tpr">53.66</td><td>84.28</td><td class="tpr">30.66</td><td>87.85</td><td class="tpr">41.90</td><td>87.73</td><td class="tpr">41.07</td><td>84.71</td><td class="tpr">28.57</td></tr>
+<tr class="start"><th scope="row">VGG19 · FGSM 4</th><td>70</td><td>92.64</td><td class="tpr">58.57</td><td>84.06</td><td class="tpr">20.18</td><td>88.63</td><td class="tpr">35.89</td><td>88.78</td><td class="tpr">35.71</td><td>85.95</td><td class="tpr">25.71</td></tr>
+<tr><th scope="row">VGG19 · PGD 4</th><td>57</td><td>92.31</td><td class="tpr">57.89</td><td>82.75</td><td class="tpr">26.32</td><td>88.34</td><td class="tpr">39.69</td><td>88.29</td><td class="tpr">38.16</td><td>86.76</td><td class="tpr">31.58</td></tr>
+<tr><th scope="row">VGG19 · AA 4</th><td>70</td><td>93.70</td><td class="tpr">61.43</td><td>84.09</td><td class="tpr">26.96</td><td>89.53</td><td class="tpr">39.64</td><td>89.23</td><td class="tpr">37.14</td><td>87.54</td><td class="tpr">24.29</td></tr>
+<tr><th scope="row">VGG19 · FGSM 8</th><td>198</td><td>99.31</td><td class="tpr">98.48</td><td>98.18</td><td class="tpr">91.79</td><td>98.51</td><td class="tpr">93.12</td><td>98.48</td><td class="tpr">91.60</td><td>97.80</td><td class="tpr">91.41</td></tr>
+<tr><th scope="row">VGG19 · PGD 8</th><td>221</td><td>99.51</td><td class="tpr">99.55</td><td>98.85</td><td class="tpr">95.70</td><td>98.97</td><td class="tpr">97.17</td><td>98.96</td><td class="tpr">96.49</td><td>98.55</td><td class="tpr">97.74</td></tr>
+<tr><th scope="row">VGG19 · AA 8</th><td>235</td><td>99.63</td><td class="tpr">100.00</td><td>99.20</td><td class="tpr">98.35</td><td>99.26</td><td class="tpr">98.62</td><td>99.24</td><td class="tpr">97.98</td><td>98.81</td><td class="tpr">97.87</td></tr>
+<tr class="start"><th scope="row">ViT · FGSM 4</th><td>59</td><td>94.25</td><td class="tpr">72.88</td><td>88.87</td><td class="tpr">42.37</td><td>90.93</td><td class="tpr">54.03</td><td>91.01</td><td class="tpr">52.97</td><td>89.82</td><td class="tpr">40.68</td></tr>
+<tr><th scope="row">ViT · PGD 4</th><td>28</td><td>92.75</td><td class="tpr">53.57</td><td>84.24</td><td class="tpr">16.07</td><td>88.08</td><td class="tpr">30.80</td><td>88.09</td><td class="tpr">22.77</td><td>86.17</td><td class="tpr">10.71</td></tr>
+<tr><th scope="row">ViT · AA 4</th><td>20</td><td>93.49</td><td class="tpr">50.00</td><td>81.41</td><td class="tpr">16.88</td><td>87.38</td><td class="tpr">31.25</td><td>87.83</td><td class="tpr">33.12</td><td>82.35</td><td class="tpr">15.00</td></tr>
+<tr><th scope="row">ViT · FGSM 8</th><td>190</td><td>99.47</td><td class="tpr">98.95</td><td>98.83</td><td class="tpr">96.25</td><td>98.97</td><td class="tpr">96.84</td><td>98.90</td><td class="tpr">95.72</td><td>98.38</td><td class="tpr">96.32</td></tr>
+<tr><th scope="row">ViT · PGD 8</th><td>84</td><td>97.53</td><td class="tpr">90.48</td><td>93.02</td><td class="tpr">55.51</td><td>94.99</td><td class="tpr">70.83</td><td>94.79</td><td class="tpr">65.48</td><td>93.13</td><td class="tpr">55.95</td></tr>
+<tr><th scope="row">ViT · AA 8</th><td>74</td><td>97.30</td><td class="tpr">81.08</td><td>91.65</td><td class="tpr">55.57</td><td>95.01</td><td class="tpr">69.43</td><td>94.83</td><td class="tpr">65.20</td><td>93.07</td><td class="tpr">62.16</td></tr>
+</tbody></table></div>
+<p class="rocLinks"><a href="../../../outputs/20261230_方位子空间参考稀疏性/results/逐攻击_AUROC_TPR5.csv" download>下载全部参考库和近邻设置的逐攻击指标（CSV）</a></p>
+<p class="note">成功数只计底图原来判对、攻击后 ResNet18 误判的样本。迁移还要求在来源模型上攻击成功。直接八项共 3,374 次，VGG19 迁移 851 次，ViT-Tiny 迁移 455 次。相同底图可以出现在不同条件里。</p>
+<details><summary>查看分组 AUROC 和独立校准阈值下的逐攻击检出率</summary>
+<p>分组 AUROC 以 472 张普通图作负类，按攻击条件等权平均，单位为百分数。</p>
 <div class="scroll" tabindex="0" role="region" aria-label="分组 AUROC">
 <table aria-label="分组 AUROC"><thead><tr>
 <th scope="col">设定</th>
@@ -561,37 +584,37 @@ footer{padding-top:22px}
 <tr><th scope="row">80 · 动态</th><td>94.3</td><td>79.0</td><td>87.3</td><td>84.5</td></tr>
 <tr><th scope="row">缺 20° · 32 张</th><td>95.9</td><td>85.2</td><td>92.6</td><td>90.5</td></tr>
 </tbody></table></div>
-<p>以下检出率使用独立正常图校准的 5% 目标阈值。</p>
+<p>下表使用 324 张独立正常图确定的阈值，目标误报率为 5%。实际误报率见<a href="#calibration">独立校准结果</a>，与上方 TPR@5% FPR 的取法不同。</p>
 <div class="scroll" tabindex="0" role="region" aria-label="逐攻击检出率 · 独立校准">
 <table aria-label="逐攻击检出率 · 独立校准"><thead><tr>
 <th scope="col">条件</th>
 <th scope="col">成功数</th>
-<th scope="col">全库 · 32</th>
-<th scope="col">512 · 32</th>
-<th scope="col">512 · 8</th>
+<th scope="col">全库 · 32 张</th>
+<th scope="col">512 · 32 张</th>
+<th scope="col">512 · 8 张</th>
 <th scope="col">512 · 动态</th>
-<th scope="col">缺 20°</th>
+<th scope="col">缺 20° · 32 张</th>
 </tr></thead><tbody>
-<tr><th scope="row">直接 · FGSM 4</th><td>443</td><td>99.8</td><td>99.0</td><td>98.8</td><td>98.3</td><td>97.5</td></tr>
-<tr><th scope="row">直接 · PGD 4</th><td>462</td><td>100.0</td><td>99.9</td><td>99.8</td><td>99.8</td><td>99.8</td></tr>
-<tr><th scope="row">直接 · AA 4</th><td>462</td><td>100.0</td><td>100.0</td><td>99.9</td><td>99.9</td><td>100.0</td></tr>
-<tr><th scope="row">直接 · FGSM 8</th><td>450</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td></tr>
-<tr><th scope="row">直接 · PGD 8</th><td>462</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td></tr>
-<tr><th scope="row">直接 · AA 8</th><td>462</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td><td>100.0</td></tr>
-<tr><th scope="row">直接 · CW</th><td>346</td><td>53.5</td><td>40.0</td><td>45.6</td><td>46.8</td><td>38.7</td></tr>
-<tr><th scope="row">直接 · DeepFool</th><td>287</td><td>49.8</td><td>34.4</td><td>40.8</td><td>42.1</td><td>34.1</td></tr>
-<tr><th scope="row">VGG19 · FGSM 4</th><td>70</td><td>51.4</td><td>24.8</td><td>34.3</td><td>35.9</td><td>28.6</td></tr>
-<tr><th scope="row">VGG19 · PGD 4</th><td>57</td><td>50.9</td><td>32.5</td><td>38.6</td><td>39.7</td><td>36.8</td></tr>
-<tr><th scope="row">VGG19 · AA 4</th><td>70</td><td>50.0</td><td>32.7</td><td>38.8</td><td>38.9</td><td>40.0</td></tr>
-<tr><th scope="row">VGG19 · FGSM 8</th><td>198</td><td>96.0</td><td>93.1</td><td>92.6</td><td>92.2</td><td>91.9</td></tr>
-<tr><th scope="row">VGG19 · PGD 8</th><td>221</td><td>99.5</td><td>97.4</td><td>97.5</td><td>97.1</td><td>98.6</td></tr>
-<tr><th scope="row">VGG19 · AA 8</th><td>235</td><td>100.0</td><td>99.1</td><td>98.7</td><td>98.2</td><td>99.1</td></tr>
-<tr><th scope="row">ViT · FGSM 4</th><td>59</td><td>67.8</td><td>47.7</td><td>55.5</td><td>53.2</td><td>49.2</td></tr>
-<tr><th scope="row">ViT · PGD 4</th><td>28</td><td>50.0</td><td>21.4</td><td>29.5</td><td>25.4</td><td>25.0</td></tr>
-<tr><th scope="row">ViT · AA 4</th><td>20</td><td>40.0</td><td>20.0</td><td>33.1</td><td>35.6</td><td>30.0</td></tr>
-<tr><th scope="row">ViT · FGSM 8</th><td>190</td><td>98.9</td><td>97.2</td><td>97.0</td><td>96.0</td><td>96.3</td></tr>
-<tr><th scope="row">ViT · PGD 8</th><td>84</td><td>83.3</td><td>64.6</td><td>69.2</td><td>68.2</td><td>63.1</td></tr>
-<tr><th scope="row">ViT · AA 8</th><td>74</td><td>75.7</td><td>59.8</td><td>67.7</td><td>66.4</td><td>67.6</td></tr>
+<tr><th scope="row">直接 · FGSM 4</th><td>443</td><td>99.77</td><td>99.04</td><td>98.76</td><td>98.25</td><td>97.52</td></tr>
+<tr><th scope="row">直接 · PGD 4</th><td>462</td><td>100.00</td><td>99.95</td><td>99.84</td><td>99.81</td><td>99.78</td></tr>
+<tr><th scope="row">直接 · AA 4</th><td>462</td><td>100.00</td><td>100.00</td><td>99.89</td><td>99.92</td><td>100.00</td></tr>
+<tr><th scope="row">直接 · FGSM 8</th><td>450</td><td>100.00</td><td>100.00</td><td>100.00</td><td>100.00</td><td>100.00</td></tr>
+<tr><th scope="row">直接 · PGD 8</th><td>462</td><td>100.00</td><td>100.00</td><td>100.00</td><td>100.00</td><td>100.00</td></tr>
+<tr><th scope="row">直接 · AA 8</th><td>462</td><td>100.00</td><td>100.00</td><td>100.00</td><td>100.00</td><td>100.00</td></tr>
+<tr><th scope="row">直接 · CW</th><td>346</td><td>53.47</td><td>39.99</td><td>45.59</td><td>46.82</td><td>38.73</td></tr>
+<tr><th scope="row">直接 · DeepFool</th><td>287</td><td>49.83</td><td>34.36</td><td>40.77</td><td>42.12</td><td>34.15</td></tr>
+<tr><th scope="row">VGG19 · FGSM 4</th><td>70</td><td>51.43</td><td>24.82</td><td>34.29</td><td>35.89</td><td>28.57</td></tr>
+<tr><th scope="row">VGG19 · PGD 4</th><td>57</td><td>50.88</td><td>32.46</td><td>38.60</td><td>39.69</td><td>36.84</td></tr>
+<tr><th scope="row">VGG19 · AA 4</th><td>70</td><td>50.00</td><td>32.68</td><td>38.75</td><td>38.93</td><td>40.00</td></tr>
+<tr><th scope="row">VGG19 · FGSM 8</th><td>198</td><td>95.96</td><td>93.12</td><td>92.61</td><td>92.17</td><td>91.92</td></tr>
+<tr><th scope="row">VGG19 · PGD 8</th><td>221</td><td>99.55</td><td>97.40</td><td>97.51</td><td>97.06</td><td>98.64</td></tr>
+<tr><th scope="row">VGG19 · AA 8</th><td>235</td><td>100.00</td><td>99.15</td><td>98.72</td><td>98.24</td><td>99.15</td></tr>
+<tr><th scope="row">ViT · FGSM 4</th><td>59</td><td>67.80</td><td>47.67</td><td>55.51</td><td>53.18</td><td>49.15</td></tr>
+<tr><th scope="row">ViT · PGD 4</th><td>28</td><td>50.00</td><td>21.43</td><td>29.46</td><td>25.45</td><td>25.00</td></tr>
+<tr><th scope="row">ViT · AA 4</th><td>20</td><td>40.00</td><td>20.00</td><td>33.12</td><td>35.62</td><td>30.00</td></tr>
+<tr><th scope="row">ViT · FGSM 8</th><td>190</td><td>98.95</td><td>97.24</td><td>96.97</td><td>95.99</td><td>96.32</td></tr>
+<tr><th scope="row">ViT · PGD 8</th><td>84</td><td>83.33</td><td>64.58</td><td>69.20</td><td>68.15</td><td>63.10</td></tr>
+<tr><th scope="row">ViT · AA 8</th><td>74</td><td>75.68</td><td>59.80</td><td>67.74</td><td>66.39</td><td>67.57</td></tr>
 </tbody></table></div></details>
 <details><summary>检测器怎样计算分数？哪些结论还不能外推？</summary>
 <p>从 ResNet18 的 layer1.0、layer2.1、layer4.1 分别取通道均值，每层 PCA 降至 32 维并标准化。先用待测图的第一预测类别定位参考库，再按真实方位最近的 5° 网格检索同类参考。取局部变化最大的三个方向。垂直于这些方向的偏差、沿这些方向超出两个标准差的部分都计入分数，平方和除以 96。</p>
