@@ -69,6 +69,20 @@ class AnalysisTest(unittest.TestCase):
         paired=next(r for r in c if r["subset"]=="correct_both")
         self.assertEqual([paired[k] for k in ("n","alarm","before","emerged","cleared")],[3,2,2,1,1])
 
+    def test_remained_wrong(self):
+        baseline={k+"_joint":np.arange(20) for k in m.PROBES}
+        pos={"pred":np.array([1,2,3,4]),"label":np.array([0,0,0,0]),"fold":np.ones(4,int)}
+        for k in m.PROBES:
+            pos[k+"_after"]=np.array([0,2,1,0])
+            pos[k+"_joint"]=np.array([19.,20.,21.,16.])
+        spec={k+"_joint":20. for k in m.PROBES}
+        q={"limits":{part:{"fixed":spec} for part in ("pilot","1","2")}}
+        rows=an.post_reflection("resnet18",{"normal":baseline,"cw":pos},q)
+        for r in rows:
+            self.assertEqual((r["n"],r["still_wrong"],r["unchanged"]),(4,2,1))
+            self.assertEqual((r["hit"],r["still_hit"],r["unchanged_hit"]),
+                             (1,1,0) if r["rule"]=="fixed" else (3,2,1))
+
     def test_signed_components(self):
         delta=np.array([[3.,0.],[0.,2.],[1.,3.]])
         mu=np.array([[1.,0.],[0.,0.]])

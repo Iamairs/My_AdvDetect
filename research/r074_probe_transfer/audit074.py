@@ -275,6 +275,42 @@ def verify_explanations(counts):
                 counts["agreement_rows"]+=1
 
 
+def verify_post_reflection(counts):
+    post=load("after_reflection")
+    motion=load("motion")
+    motion=motion[motion.scope=="confirm"][["target","tag","probe","after_wrong","flips","n"]]
+    merged=post.merge(motion,on=["target","tag","probe","n"],validate="many_to_one")
+    check(len(post)==len(merged)==2*2*20*7,"post reflection")
+    check((merged.n==merged.unchanged+merged.flips).all() and
+          (merged.after_wrong==merged.still_wrong).all(),"post categories")
+    raw=load("detail")
+    raw=raw[raw.scope=="confirm"].set_index(["target","tag","rule","method"])
+    limits={}
+    for target in TARGETS:
+        clean=pool(cal.path(target,"normal"))
+        for key in post.probe.unique():
+            name=key+"_joint"
+            scores=clean[name][clean["fold"]>0]
+            limits[target,name]=sorted(scores)[-int(len(scores)*S["main_alpha"])-1]
+    for (target,tag),records in post.groupby(["target","tag"]):
+        v=pool(ev.path(target,tag))
+        mask=v["fold"]>0
+        q=read(cal.DEST/target/"thresholds.json")
+        for row in records.itertuples():
+            pred=v[row.probe+"_after"]
+            name=row.probe+"_joint"
+            old=raw.loc[target,tag,row.rule,name]
+            check(old.hit==row.hit and old.n==row.n,"post denominator")
+            if row.rule=="fixed":
+                limit=np.take([q["limits"][f]["fixed"][name] for f in ("pilot","2","1")],v["fold"])
+            else:
+                limit=limits[target,name]
+            hit=mask&(v[name]>limit)
+            check(int(hit.sum())==row.hit and int((hit&(pred==v["label"])).sum())==row.hit-row.still_hit
+                  and int((hit&(pred!=v["pred"])).sum())==row.hit-row.unchanged_hit,"post counts")
+    counts["post_reflection"]=len(post)
+
+
 def verify_context(counts):
     src=load("input_counts")
     ext=load("vehicle_counts")
@@ -313,6 +349,7 @@ def run():
     verify_matched(counts)
     verify_devices(counts)
     verify_explanations(counts)
+    verify_post_reflection(counts)
     verify_context(counts)
     check(read(REPORT/"input_checks.json")["evaluation"]==lock,"input scope")
     check(read(REPORT/"matched.json")["evaluation"]==lock,"matched archive")

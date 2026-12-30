@@ -65,6 +65,27 @@ def explain(target,g,q,scope):
     return stats, pair, details
 
 
+def post_reflection(target,g,q):
+    """事后分组。检测分数、阈值和全体分母保持不变。"""
+    logs=[]
+    for tag,block in g.items():
+        if tag in NORMALS:
+            continue
+        check((block["pred"]!=block["label"]).all(),"initial misclassification")
+        for key in PROBES:
+            wrong=block[key+"_after"]!=block["label"]
+            same=block[key+"_after"]==block["pred"]
+            for rule in ("fixed","same_fp"):
+                name=key+"_joint"
+                limit=thresholds(q,g["normal"],name,rule)[block["fold"]]
+                hit=block[name]>limit
+                logs.append(dict(target=target,tag=tag,rule=rule,probe=key,n=len(wrong),
+                                hit=int(hit.sum()),still_wrong=int(wrong.sum()),
+                                still_hit=int((wrong&hit).sum()),unchanged=int(same.sum()),
+                                unchanged_hit=int((same&hit).sum())))
+    return logs
+
+
 def same_images(panels):
     # 对两个模型实际接收相同像素的行比较。每个来源的缓存由 evaluate074 核验。
     rows=[]
@@ -146,6 +167,7 @@ def run():
     lock=ev.complete()
     summary,cells,controls,stats,pairs,details,other,limits=[],[],[],[],[],[],[],[]
     main={}
+    post=[]
     for target in TARGETS:
         full,q=panel(target)
         for scope in SCOPES:
@@ -167,6 +189,7 @@ def run():
             if scope=="confirm":
                 main[target]=(g,q)
                 other.extend(both_sources(target,g,q))
+                post.extend(post_reflection(target,g,q))
             print(stamp(),target,scope,len(t0),len(t1),flush=True)
         for name in ["fit","dev","cal17"]:
             a=pool(cal.path(target,name))
@@ -177,7 +200,7 @@ def run():
                        flips=int((a[code+"_after"]!=a["pred"]).sum())))
     for name,table in [("summary",summary),("detail",cells),("controls",controls),("thresholds",limits),
                        ("motion",stats),("pair_alarms",pairs),("geometry",details),("same_images",same_images(main)),
-                       ("source_overlap",other)]:
+                       ("source_overlap",other),("after_reflection",post)]:
         save(name,table)
     write(REPORT/"binding.json",dict(at=stamp(), evaluation=lock, code=signatures("metrics074.py","analyze074.py")))
     print(stamp(),"ready",flush=True)
