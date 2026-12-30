@@ -41,6 +41,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(sc.metrics(np.zeros(3), np.ones(472)), (0, 0))
         self.assertTrue(np.isnan(sc.metrics(np.array([]), np.arange(472))).all())
 
+    def test_one_ulp_at_empirical_cutoff(self):
+        # The same normal image is exactly at the boundary in each batch. Never mix their cutoffs.
+        left = np.linspace(0.5, 1.5, 472)
+        right = left.copy()
+        right[448] = np.nextafter(left[448], -np.inf)
+        self.assertEqual(int((left > sc.threshold(right)).sum()), 24)
+        np.testing.assert_array_equal(left > sc.threshold(left), right > sc.threshold(right))
+        for x in [left, right]:
+            self.assertEqual(int((x > sc.threshold(x)).sum()), 23)
+            self.assertEqual(sc.metrics(x[448:450], x)[1], 50)
+
     def test_all_rules_and_small_banks(self):
         rng = np.random.default_rng(371)
         pred = np.arange(157) % 10

@@ -171,7 +171,7 @@ def roc(pos, neg):
 def audit_metrics(target, values, token, common, sub):
     detail, means = sub
     total = 0
-    for tag in common if common else b.groups(target):
+    for tag in common if common else [k for k in values if k != "normal"]:
         pos = values[tag]
         if common:
             ids = ev.get(target, tag, token)["ids"]
@@ -190,6 +190,7 @@ def audit_metrics(target, values, token, common, sub):
                 numbers[:, j], actual[["auc", "tpr"]].values, atol=2e-9, rtol=0, equal_nan=True
             )
             check(actual.positives.eq(pos.shape[-1]).all() and actual.fp.eq(23).all(), "counts")
+            np.testing.assert_array_equal(actual.threshold.values, np.sort(neg[:, j], axis=1)[:, 448])
             check(
                 np.array_equal(actual.tp, (pos[:, j] > actual.threshold.values[:, None]).sum(1)), "TP count"
             )
@@ -229,16 +230,24 @@ def main(d):
     for t in TARGETS:
         direct = sc.get(t, "direct")
         trans = sc.get(t, "transfer")
-        np.testing.assert_allclose(direct["normal"], trans.pop("normal"), atol=1e-11, rtol=1e-11)
-        values = {**direct, **trans}
+        # Keep each original batched score next to its own empirical threshold. The two dot
+        # products can differ by an ulp; also verify identical ranked alarms for every split.
+        one, two = direct["normal"], trans["normal"]
+        np.testing.assert_allclose(one, two, atol=1e-11, rtol=1e-11)
+        np.testing.assert_array_equal(
+            one > sc.threshold(one)[:, :, None], two > sc.threshold(two)[:, :, None]
+        )
+        values = {**direct, **{k: v for k, v in trans.items() if k != "normal"}}
         check(list(values) == ["normal", *b.groups(t)], t)
         print(stamp(), t, "inputs and reconstruction", flush=True)
         meta = audit_features(d, t, values, raw, token)
         print(stamp(), t, "ROC", meta["examples"], meta["max_error"], flush=True)
         tests[t] = dict(
             **meta,
-            curves=audit_metrics(t, values, token, None, header),
-            shared_curves=audit_metrics(t, values, token, common, paired),
+            curves=audit_metrics(t, direct, token, None, header)
+            + audit_metrics(t, trans, token, None, header),
+            normal_batch_difference=float(np.max(abs(one - two))),
+            shared_curves=audit_metrics(t, direct, token, common, paired),
         )
     check(reference == verified_tables(), "table change")
     write(
