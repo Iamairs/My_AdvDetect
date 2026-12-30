@@ -8,6 +8,7 @@ import torch
 import cpu074 as cpu
 import run074 as run
 import scope074 as active
+import gpu074 as gpu
 from single074 import Detector
 
 
@@ -24,6 +25,24 @@ class Runtime(unittest.TestCase):
                 self.assertTrue(set(active.S["controls"])<=set(tags))
         self.assertEqual(run.ev.DONE,old)
         self.assertEqual(run.ev.groups,active.original_groups)
+
+    def test_gpu_wait_without_fallback(self):
+        p=gpu.Pace.__new__(gpu.Pace)
+        p.last=0
+        p.rest=0
+        p.temperature=Mock(side_effect=[76,75,74])
+        p.report=run.time.monotonic()
+        with patch.object(gpu.time,"sleep") as wait:
+            p()
+            self.assertEqual(wait.call_count,2)
+        self.assertFalse(gpu.CFG["cpu_fallback"])
+
+    def test_gpu_only_metadata(self):
+        with patch.object(gpu,"capture",return_value={"pred":torch.arange(5)}):
+            x=gpu.GPU.capture(torch.arange(5),None,None,None)
+            self.assertEqual(x["cuda"].tolist(),[1]*5)
+        with self.assertRaises(ValueError):
+            gpu.GPU(Mock(net=torch.nn.Linear(1,2)),{})
 
     def test_cpu_batches(self):
         x=np.arange(35,dtype=np.float32).reshape(-1,1,1,1)

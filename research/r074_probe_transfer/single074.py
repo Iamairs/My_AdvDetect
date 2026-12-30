@@ -28,7 +28,7 @@ def conditional(x, delta, pred, models, key):
 
 
 class Detector:
-    def __init__(self, target, probe, calibration, rule="fixed", seed=SEEDS[0], device="cpu"):
+    def __init__(self, target, probe, calibration, rule="fixed", seed=SEEDS[0], device=DEV):
         check(target in TARGETS and probe in NAMES, "model")
         check(calibration in ("pilot","1","2","source") and rule in ("fixed","strict"), "threshold")
         check(seed in SEEDS, "seed")
@@ -100,7 +100,7 @@ if __name__=="__main__":
                    help="校准来源。评价第 1 折用 2，评价第 2 折用 1。pilot 为预检的 324 张，source 为 17°。")
     p.add_argument("--rule",choices=["fixed","strict"],default="fixed")
     p.add_argument("--seed",type=int,choices=SEEDS,default=SEEDS[0])
-    p.add_argument("--device",choices=["cpu",DEV],default="cpu")
+    p.add_argument("--device",choices=["cpu",DEV],default=DEV)
     args=p.parse_args()
     run=Detector(args.target,args.probe,args.calibration,args.rule,args.seed,args.device)
     record=run(read_chip(ROOT/args.chip))

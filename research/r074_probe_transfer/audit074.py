@@ -275,7 +275,8 @@ def run():
     counts["factor_rows"]=len(factors)
     check(read(REPORT/"boundary.json")["evaluation"]==lock,"bounds")
     ref=read(REPORT/"double.json")
-    check(ref["evaluation"]==lock,"double precision records")
+    check(ref["evaluation"]==lock and ref["device"]=="cuda","double precision records")
+    counts["double_replay_device_changes"]=ref["changed_on_gpu"]
     bounds=load("boundary")
     fixed=bounds[(bounds.kind=="joint")&(bounds.rule=="fixed")]
     check(ref["n"]==sum(read(ev.path(t,k).with_suffix(".json"))["recovered_on_replay"]
@@ -287,23 +288,32 @@ def run():
         check((hi.single==hi.label).all() and (hi.old!=hi.label).all(),"changed predictions")
         counts["main_direct_recovered"]=len(main)
         counts["main_direct_double_correct"]=int((main.double==main.label).sum())
-    cpu=read(REPORT/"cpu_normal.json")
-    df=load("cpu_normal")
-    check(cpu["frozen"]==read(ev.LOCK)["frozen"] and cpu["n"]==sum(S["fold_n"]) and
-          cpu["ref"]==digest(cal.path("vgg19","normal")),"CPU calibration reference")
+    gpu=read(REPORT/"gpu_normal.json")
+    df=load("gpu_normal")
+    check(gpu["frozen"]==read(ev.LOCK)["frozen"] and gpu["n"]==sum(S["fold_n"]) and
+          gpu["ref"]==digest(cal.path("resnet18","normal")) and gpu["device"]=="cuda","GPU normal replay")
     normal=load("summary")
-    table=normal[(normal.target=="vgg19")&(normal.scope=="confirm")].set_index(["method","rule"])
+    table=normal[(normal.target=="resnet18")&(normal.scope=="confirm")].set_index(["method","rule"])
     for row in df.itertuples():
         for rule in ("fixed","strict","source","source_strict"):
-            check(getattr(row,rule+"_cuda")==table.loc[(row.method,rule),"normal_fp"],"GPU denominator")
-    check(len(df)==len(COLUMNS) and df.fixed_delta.sum()==cpu["changed_alarms_main_fixed"],"CPU recheck")
-    counts["cpu_normal_images"]=cpu["n"]
-    counts["cpu_normal_predictions_changed"]=cpu["prediction_changes"]
-    counts["cpu_normal_alerts_changed"]=cpu["changed_alarms_main_fixed"]
+            check(getattr(row,rule+"_cpu")==table.loc[(row.method,rule),"normal_fp"],"original denominator")
+    check(len(df)==len(COLUMNS) and df.fixed_delta.sum()==gpu["changed_alarms_main_fixed"],"GPU recheck")
+    counts["gpu_normal_images"]=gpu["n"]
+    counts["gpu_normal_predictions_changed"]=gpu["prediction_changes"]
+    counts["gpu_normal_alerts_changed"]=gpu["changed_alarms_main_fixed"]
+    from gpu074 import verify, RECORD
+    done=read(ev.DONE)
+    check(done["gpu_stage"]==digest(RECORD) and done["gpu_new_observations"]==verify(),"new GPU batches")
+    counts["new_gpu_only"]=done["gpu_new_observations"]
     q=read(REPORT/"numerical_audit.json")
     r=read(REPORT/"replay.json")
     check(q["evaluation"]==lock==r["evaluation"]==read(REPORT/"binding.json")["evaluation"],"archive")
     counts["numerical_scores"]=sum(v["values"] for v in q["targets"].values())
+    check(r["device"]=="cuda" and r["n"]==S["verification_per_tag"]*sum(1+len(ev.groups(t)) for t in TARGETS),
+          "GPU review scope")
+    counts["cross_device_n"]=r["cross_device_n"]
+    counts["cross_device_alarm_changes"]=r["cross_device_alarm_changes"]
+    counts["cross_device_pred_changes"]=r["cross_device_pred_changes"]
     counts["one_image"]=r["n"]
     counts["single_alert_changes"]=r["changed_alarms"]
     counts["single_prediction_changes"]=r["changed_predictions"]
@@ -312,7 +322,8 @@ def run():
     files={f.name:digest(f) for f in REPORT.iterdir()
            if f.suffix in (".json",".csv") and f.name!="checks.json"}
     info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py",
-                              "device_check074.py","explain074.py","boundary074.py","double074.py","scope.yaml","scope074.py"),
+                              "device_check074.py","explain074.py","boundary074.py","double074.py","scope.yaml","scope074.py",
+                              "gpu074.py","gpu.yaml","gpu_double074.py"),
               at=stamp(),evaluation=lock,results=files,counts=dict(counts))
     write(REPORT/"checks.json",info)
     print(stamp(),dict(counts),flush=True)

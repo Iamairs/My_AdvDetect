@@ -1,0 +1,9 @@
+# 2026-12-30 14:54 起后续网络前向只用 GPU，等待降温期间保留断点。
+requested_at: "2026-12-30T14:54:29+08:00"
+target_device: cuda
+gpu_limit: 74
+status_seconds: 120
+snapshot_batch: 16
+device_check_target: resnet18
+cpu_fallback: false
+no_storage: true
