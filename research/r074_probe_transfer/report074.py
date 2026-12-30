@@ -114,6 +114,13 @@ def make_data():
             continue
         precision[r["target"]].setdefault(r["tag"],{})[r["method"]]=fields(r,[
              "n","original_n","original","rounded","changed"])
+    factors={t:{} for t in TARGETS}
+    for r in records("response_factors"):
+        if r["tag"] not in ATTACK or r["probe"] not in ("V","R"):
+            continue
+        factors[r["target"]].setdefault(r["tag"],{})[r["probe"]]=fields(r,[
+            "n","raw_geometric_ratio","length2_geometric_ratio","weight_geometric_ratio",
+            "change_geometric_ratio","centre_geometric_ratio","raw_larger","change_larger"])
     motion={t:{} for t in TARGETS}
     for r in records("motion"):
         if r["scope"]=="confirm" and r["tag"]=="normal":
@@ -136,7 +143,7 @@ def make_data():
     return dict(scores=scores,bounds=bounds,motion=motion,amplitude=amplitude,groups=groups,
                 controls=CONTROLS,tags=ATTACK,seeds=P["training"]["seeds"],draws=P["analysis"]["draws"],
                 evaluated=verify["evaluation"][:12],audit=verify["counts"],best=best,
-                matched=matched,geometry=geometry,pairs=pair_rows,precision=precision)
+                matched=matched,geometry=geometry,pairs=pair_rows,precision=precision,factors=factors)
 
 
 def build():

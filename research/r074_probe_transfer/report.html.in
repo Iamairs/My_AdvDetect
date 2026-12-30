@@ -128,6 +128,11 @@ footer{color:var(--muted);font-size:13px;padding:16px 0 38px;border-top:1px soli
 <div class="box"><table id="conditions"></table></div>
 <p id="metricinfo"></p>
 <p id="interval"></p>
+<details><summary>为什么整体变化很小，按通道计算的距离却可能很大？</summary>
+<p>以原来的正常底图为参照，表内各列表示受扰后相当于原来的多少倍，固定主种子。响应均方只看 512 个变化值离零有多远。响应类内距离先查看这些变化离正常车型的平均变化有多远，再由正常数据的协方差给不同方向分配权重。</p>
+<div class="box"><table id="decompose"></table></div>
+<p>各自以当时预测类别为参照。逐图算倍数，再取几何平均。“偏离中心的平方长度”乘“方向权重”得到“响应类内距离”。最后一列只移动参照中心，固定受扰图的响应向量，计算采用误判车型中心后平方长度的变化。这里只解释原有读数，实际检测不读取配对原图。此分析在首三项完成后补充。</p>
+</details>
 <details><summary>两种权重报的是同一批图吗？</summary>
 <p>此表固定主种子、联合检测和 15° 交叉校准 5% 阈值。两种网络检出率相近时，也可能各自检出了对方漏掉的图。</p>
 <div class="box"><table id="disagree"></table></div>
@@ -284,6 +289,13 @@ function render(){
    const top=get('P')>=get('F')?'P':'F';
    return ['',desc(k),fmt(get(a)),fmt(get(b)),diff(...ci),line(fmt(get(top)),labels[top]),diff(...best)];
  }));
+ const mult=v=>v===0?'0':v<.01?v.toPrecision(2)+'×':v.toFixed(2)+'×';
+ table('decompose',['条件','反射训练','响应均方','偏离中心的平方长度','方向权重','响应类内距离','只换中心的影响'],
+  D.tags.flatMap(k=>[a,b].map(key=>{
+   const [n,raw,length,w,change,c,rawUp,changeUp]=D.factors[t][k][key];
+   return [key===a?'main':'',tagName(k),labels[key],line(mult(raw),rawUp+' / '+n+' 增大'),mult(length),mult(w),
+           line(mult(change),changeUp+' / '+n+' 增大'),mult(c)];
+  })));
  table('disagree',['条件','共同报警','仅同模型','仅跨模型','都未报警','判决不同'],D.tags.map(k=>{
    const [n,o,s,h,z]=D.pairs[t][k].all;
    return ['',tagName(k),h,o,s,z,rate(n,o+s)];
@@ -304,7 +316,7 @@ function render(){
  });
  table('matched',['来源','受保护的分类器','共同误判张次','同模型联合检出','跨模型联合检出','联合检出差（百分点）','响应均方检出差（百分点）'],paired);
  const q=D.audit;
- $('replay').textContent='两种设备均使用单精度前向，同一张图的所有对照在同一设备计算。含预检、正常波动与取整组，CPU 处理 '+q.archived_cpu.toLocaleString('zh-CN')+' 张次，GPU 处理 '+q.archived_gpu.toLocaleString('zh-CN')+' 张次。评分前向相对历史记录或初筛恢复正确的 '+q.correct_on_replay+' 张次已从误判分母移除。抽查 '+q.one_image+' 张次单图重放，原图类别变化 '+q.single_prediction_changes+' 次，报警变化 '+q.single_alert_changes+' 项。';
+ $('replay').textContent='两种设备均使用单精度前向，同一张图的所有对照在同一设备计算。含预检、正常波动与取整组，CPU 处理 '+q.archived_cpu.toLocaleString('zh-CN')+' 张次，GPU 处理 '+q.archived_gpu.toLocaleString('zh-CN')+' 张次。评分前向相对历史记录或初筛恢复正确的 '+q.correct_on_replay+' 张次已从误判分母移除。抽查 '+q.one_image+' 张次单图重放，原图类别变化 '+q.single_prediction_changes+' 次，报警变化 '+q.single_alert_changes+' 项。另将 VGG19 全部 '+q.cpu_normal_images.toLocaleString('zh-CN')+' 张普通图在 CPU 上重算，类别变化 '+q.cpu_normal_predictions_changed+' 次。两折主评价全部 37 项分数在原 5% 阈值下改变 '+q.cpu_normal_alerts_changed+' 项报警。';
  $('footer').textContent='MSTAR 线性幅度版 · 主实验 73031 · 独立重复 73032 · 评价记录 '+D.evaluated+' · 所有数据均随页面保存';
 }
 $('targets').querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{

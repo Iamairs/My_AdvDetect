@@ -279,6 +279,26 @@ def run():
     verify_devices(counts)
     verify_explanations(counts)
     check(read(REPORT/"matched.json")["evaluation"]==lock,"matched archive")
+    explained=read(REPORT/"response_factors.json")
+    check(explained["evaluation"]==lock,"response factors")
+    factors=load("response_factors")
+    check(explained["n"]==len(factors)==216,"factor count")
+    np.testing.assert_allclose(factors.length2_geometric_ratio*factors.weight_geometric_ratio,
+                                factors.change_geometric_ratio,rtol=1e-8)
+    counts["factor_rows"]=len(factors)
+    cpu=read(REPORT/"cpu_normal.json")
+    df=load("cpu_normal")
+    check(cpu["frozen"]==read(ev.LOCK)["frozen"] and cpu["n"]==sum(S["fold_n"]) and
+          cpu["ref"]==digest(cal.path("vgg19","normal")),"CPU calibration reference")
+    normal=load("summary")
+    table=normal[(normal.target=="vgg19")&(normal.scope=="confirm")].set_index(["method","rule"])
+    for row in df.itertuples():
+        for rule in ("fixed","strict","source","source_strict"):
+            check(getattr(row,rule+"_cuda")==table.loc[(row.method,rule),"normal_fp"],"GPU denominator")
+    check(len(df)==len(COLUMNS) and df.fixed_delta.sum()==cpu["changed_alarms_main_fixed"],"CPU recheck")
+    counts["cpu_normal_images"]=cpu["n"]
+    counts["cpu_normal_predictions_changed"]=cpu["prediction_changes"]
+    counts["cpu_normal_alerts_changed"]=cpu["changed_alarms_main_fixed"]
     q=read(REPORT/"numerical_audit.json")
     r=read(REPORT/"replay.json")
     check(q["evaluation"]==lock==r["evaluation"]==read(REPORT/"binding.json")["evaluation"],"archive")
@@ -290,7 +310,8 @@ def run():
     counts["aligned_amplitude"]=len(load("amplitude"))
     files={f.name:digest(f) for f in REPORT.iterdir()
            if f.suffix in (".json",".csv") and f.name!="checks.json"}
-    info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py"),
+    info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py",
+                              "device_check074.py","explain074.py"),
               at=stamp(),evaluation=lock,results=files,counts=dict(counts))
     write(REPORT/"checks.json",info)
     print(stamp(),dict(counts),flush=True)

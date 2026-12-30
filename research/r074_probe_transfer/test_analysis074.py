@@ -6,6 +6,7 @@ import intervals074 as boot
 import metrics074 as m
 import analyze074 as an
 import matched074 as both
+import explain074 as reason
 from base074 import S, cutoff
 
 
@@ -53,6 +54,20 @@ class AnalysisTest(unittest.TestCase):
         self.assertAlmostEqual(d[0]["auc"],(2+3.5)/8)
         self.assertEqual(an.paired_counts(np.array([True,False]),np.array([True,True]),np.ones(2,bool)),
                          dict(n=2,both=1,own_only=0,swapped_only=1,neither=0))
+
+    def test_signed_components(self):
+        delta=np.array([[3.,0.],[0.,2.],[1.,3.]])
+        mu=np.array([[1.,0.],[0.,0.]])
+        precision=np.diag([.2,2.])
+        a,b=reason.factor(delta,np.array([1,1,0]),np.array([1.8,8.,18.]),mu,1.,precision)
+        np.testing.assert_allclose(a,[9.,4.,9.])
+        np.testing.assert_allclose(b,[.2,2.,2.])
+        obs=reason.centre_shift(delta,mu,np.array([1,1,0]),np.array([0,1,1]))
+        self.assertEqual(obs["centre_larger"],1)
+        self.assertEqual(obs["centre_switches"],2)
+        self.assertAlmostEqual(obs["centre_geometric_ratio"],(9/4*9/10)**(1/3))
+        with self.assertRaises(AssertionError):
+            reason.factor(delta,np.array([1,1,0]),np.array([1.8,7.,18.]),mu,1.,precision)
 
     def test_confidence(self):
         z = np.zeros((3,10))
