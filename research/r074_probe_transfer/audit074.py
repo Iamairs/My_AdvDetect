@@ -275,6 +275,50 @@ def verify_explanations(counts):
                 counts["agreement_rows"]+=1
 
 
+def verify_amplitudes(counts):
+    # 独立对照开发图的端点和每幅图的等幅约束，不重跑模型。
+    import yaml
+    from base074 import HERE
+    cfg=yaml.safe_load((HERE/"amplitude.yaml").read_text(encoding="utf-8"))
+    meta=read(OUT/"amplitude"/"checks.json")
+    check(meta["device"]=="cuda" and meta["training"]==cfg["training_sha"] and
+          meta["code"]==signatures("amplitude.yaml","amplitude074.py"),"amplitude record")
+    df=load("amplitude").set_index(["target","seed","group","fraction","probe"],verify_integrity=True)
+    expected=0
+    for i,seed in enumerate(SEEDS):
+        f=OUT/"amplitude"/(str(seed)+".npz")
+        check(digest(f)==meta["archives"][i],"amplitude archive")
+        with np.load(f,allow_pickle=False) as data:
+            z=dict(data)
+        for t in TARGETS:
+            base=pool(cal.path(t,"dev"))
+            np.testing.assert_array_equal(z["scene"],base["scene"])
+            own="V" if t=="vgg19" else "R"
+            for k in cfg["probes"]:
+                key=k+("2" if i else "")
+                np.testing.assert_allclose(z[t+"_endpoint_"+k],base[key+"_response"],rtol=3.e-4,atol=2.e-7)
+                np.testing.assert_allclose(z["motion_endpoint_"+k],base[key+"_move"],rtol=2.e-5,atol=2.e-7)
+            sets=[("endpoint",cfg["probes"]),*zip(cfg["labels"],cfg["sets"],strict=True)]
+            for group,keys in sets:
+                minimum=np.min([z["motion_endpoint_"+k] for k in keys],axis=0)
+                for scale in ([1.] if group=="endpoint" else cfg["lengths"]):
+                    stem=group+"_" if group=="endpoint" else group+"_"+str(scale)+"_"
+                    response=z[t+"_"+stem+own]
+                    for key in keys:
+                        distance=z["motion_"+stem+key]
+                        if group!="endpoint":
+                            np.testing.assert_allclose(distance,scale*minimum,rtol=2.e-6,atol=2.e-7)
+                        value=z[t+"_"+stem+key]
+                        row=df.loc[t,seed,group,scale,key]
+                        check(row.n==len(value)==cfg["images"] and row.n_scene==len(set(z["scene"])) and
+                              row.larger==int((value>response).sum()) and row.lower<=row.upper,"path sizes")
+                        np.testing.assert_allclose([row["move"],row.response,row.median_ratio],
+                                [np.median(distance),np.median(value),np.median(value/response)],rtol=1.e-8)
+                        expected+=1
+    check(expected==len(df),"path coverage")
+    counts["aligned_amplitude"]=expected
+
+
 def verify_post_reflection(counts):
     post=load("after_reflection")
     motion=load("motion")
@@ -421,7 +465,7 @@ def run():
     counts["single_alert_changes"]=r["changed_alarms"]
     counts["single_prediction_changes"]=r["changed_predictions"]
     counts["pilot_alarms"]=int(load("pilot_audit")["changed"].sum())
-    counts["aligned_amplitude"]=len(load("amplitude"))
+    verify_amplitudes(counts)
     files={f.name:digest(f) for f in REPORT.iterdir()
            if f.suffix in (".json",".csv") and f.name!="checks.json"}
     info=dict(code=signatures("audit074.py","metrics074.py","analyze074.py","intervals074.py","matched074.py",
