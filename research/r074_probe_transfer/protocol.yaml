@@ -1,0 +1,79 @@
+# 只比较反射网络是否能互换。r073 的第 0 折另作历史核对。
+base: 45e59c34ceff32725c988bdb3dab9a3f4ee695f7
+output: outputs/20261230_反射网络跨分类器互换
+report: docs/studies/20261230_反射网络跨分类器互换
+previous: research/r073_learned_probes
+bind:
+  research/r073_learned_probes/ops073.py: 556bf0b49fe2d275885e54aac227c6eb8a3b014b4c6c04cb0f168eb040e3a07b
+  research/r073_learned_probes/protocol.yaml: cf7b8de9c7447992cef021b148a0aaee15929874cf2f8f3806e4fbd5621e4482
+  research/r073_learned_probes/ordinary.yaml: 9eb4e08f43aa7cd226c1334a51411e51e44c21e31a0d68b91a32f50ecec35210
+  research/r073_learned_probes/ordinary073.py: 604e467ec880b722dab01ef67f0242a3b8a01eaebc8733b0fe7c127ad570be69
+  research/r073_learned_probes/conditional.yaml: 65ccce0bf549ad7c7484234d228b8fc563cc41510e47be326dfef1812b0a430a
+  research/r073_learned_probes/conditional073.py: 7e761d4717f5121e7dc493e7e514c5044c26b7bf6dd4a3a85060ba720a2c54b1
+  research/r073_learned_probes/fit073.py: b4f734f0a4f07a320acfd7da14751c2c8cd4988dfd6059811f7146a461e71923
+  research/r071_active_probes/base071.py: bb5c089b40d5114057fd96570d0974b89c39bd2ddb8a527c5d372502accd607a
+  research/r071_active_probes/protocol.yaml: 406d8997e8f6b0d0ea63f64bbe9c62f8113e6b298c92474e0a0a46aef4c54b82
+  research/r071_active_probes/probes071.py: c6c30a6d88ea099f5302f73731085ba20fdd7a2f3984a1d11d849f094bab9acc
+  research/r071_active_probes/stages071.py: 56fc51725732684afb3da4c9b013ab6a93c6a59a5d9e6fc8fee78b720dabfbb8
+  outputs/20261229_六种主动干预预检/712901/fit.json: 75166d1b10362a6100683398484955e1967b9b470f7f96db709c44005217f5ec
+  outputs/20261230_学习稳定干预方向预检/ordinary/frozen.json: 6f63daf7ac377bf6fa03750e01f0dc0f25f016eb3d64a8eb63c6f15b9fcdf50d
+  outputs/20261230_学习稳定干预方向预检/conditional/frozen.json: 91e5fd414c0608c07c3da2d8e964d0b233a0f5942b6bb66807e0dacd391b5b9a
+dataset_sha: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+fit_sha: 7c3d26109da7828af409d2054b4357a0a93eeeb5ff674d894c659fd5d4ee6fe5
+targets:
+  vgg19:
+    checkpoint: outputs/mstar_linear_comparison/train_vgg19_linear/mstar_vgg19_train_vgg19_linear_best.pt
+    sha: 35cd927b77107238e0e73d916ea4e552247c1b672549667af62a08b571306cc1
+    architecture: torchvision_vgg19_gray_mstar
+    read: features.34
+    size: [512, 8, 8]
+    sources: [resnet18, vit_tiny_patch16]
+    expected_direct: [1326, 1468, 1510, 1410, 1515, 1515, 1185, 1087]
+  resnet18:
+    checkpoint: outputs/mstar_linear_comparison/train_resnet18_linear/mstar_resnet18_train_resnet18_linear_best.pt
+    sha: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+    architecture: torchvision_resnet18_gray_mstar
+    read: layer4.1.pre_relu
+    size: [512, 4, 4]
+    sources: [vgg19, vit_tiny_patch16]
+vit_sha: 14c4f364c3e50864cf61cf3df31df7e4252b9748b062a3a8bf4aaea6db2a35e1
+training:
+  seeds: [73031, 73032]
+  archived:
+    73031: a94dea0c585bfbece42fa6e7f0f45a20aa49e1cbb0c05e0176f96629071f2e7c
+    73032: 5df475a4438bfb41c442da1cdfb9e1a840136cf29082d2bf11c41e4e1a6a6089
+  recipe: ordinary073.fit_network
+  audit_resnet_seed: 73031
+  variants: [resnet18, vgg19, pixel, fixed]
+  steps: 450
+  batch: 16
+  parameters: 22977
+  # 其余训练设置包含初始化顺序、加噪随机流、奇偶掩码、学习率和裁剪，沿用上面已绑定的 H 配置。
+scoring:
+  primary: [response, joint]
+  diagnostic: [residual, change, independent]
+  simple: [score_state, md]
+  ridge: 0.1
+  parity: 0
+  folds: [1, 2]
+  fold_seed: 20261220
+  fold_n: [796, 811, 818]
+  main_alpha: 0.05
+  strict_alpha: 0.01
+  secondary: [source, source_strict, same_fp]
+  # 主阈值为另一折，0 折按 r071 的 324 张另校准，source 为 17° 的 409 张。
+  conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+  transfer_count: 6
+  controls: [external, noise_8, gaussian4, speckle, brightness]
+  storage: [pgd_4_255, cw, deepfool]
+  verification_per_tag: 4
+analysis:
+  primary_target: vgg19
+  seed: 741230
+  draws: 2000
+  interval: [0.025, 0.975]
+  tolerance: 0.03
+  thresholds: {direct: 0.80, transfer: 0.40, control: 0.10}
+  confidence_min: 0.99
+  # 按母场景配对重抽两折，在每次抽样中重算校准阈值。相同来源内逐条件等权。
+  rules: [fixed, strict, source, source_strict, same_fp]
