@@ -89,8 +89,10 @@ def verify_metrics(target,counts):
                 v=data[tag]
                 raw=v[k][masks[tag]]
                 matched=n[k][v["ids"][masks[tag]]]
-                metrics[tag]=[check_auc(raw,base),check_auc(raw,neg_err),check_auc(raw,matched)]
-                counts["rank_auc"]+=3
+                noisy=data["noise_8"][k][masks["noise_8"]]
+                metrics[tag]=[check_auc(raw,base),check_auc(raw,neg_err),check_auc(raw,matched),
+                              check_auc(raw,noisy)]
+                counts["rank_auc"]+=4
             for rule in A["rules"]:
                 key=(sc,k,rule)
                 sr=summary[key]
@@ -120,6 +122,16 @@ def verify_metrics(target,counts):
                         if tag=="external":
                             for i in np.unique(v["label"][mask]):
                                 subsets["class_"+str(i)]=mask&(v["label"]==i)
+                        if tag in S["controls"][1:]:
+                            old=v["ids"]
+                            good=mask & ~wrong & (n["pred"][old]==n["label"][old])
+                            r=control[(*key,tag,"correct_both")]
+                            # 位 0 表示当前报警，位 1 表示加噪前报警。
+                            tally=np.bincount((2*basehits[old]+alarm)[good],minlength=4)
+                            check((r["n"],r["alarm"],r["before"],r["emerged"],r["cleared"])==
+                                  (int(good.sum()),tally[1]+tally[3],tally[2]+tally[3],tally[1],tally[2]),
+                                  (key,tag,"paired ordinary"))
+                            counts["paired_controls"]+=1
                         for name,take in subsets.items():
                             got=control[(*key,tag,name)]
                             check(got["n"]==take.sum() and got["alarm"]==(take&alarm).sum(),(key,tag,name))
@@ -134,7 +146,7 @@ def verify_metrics(target,counts):
                         seen=basehits[v["ids"]]
                         check(r["base_fp"]==int((mask&seen).sum()) and
                               r["new_hit"]==int((mask&alarm&~seen).sum()),(key,tag,"new"))
-                        for col,expected in zip(("auc","vs_natural_error","matched_auc"),metrics[tag],strict=True):
+                        for col,expected in zip(("auc","vs_natural_error","matched_auc","vs_uniform"),metrics[tag],strict=True):
                             if np.isnan(expected):
                                 check(pd.isna(r[col]),"missing")
                             else:
@@ -149,6 +161,7 @@ def verify_metrics(target,counts):
                     if hits[:,1].min()>0:
                         check(difference(sr[group],np.mean(hits[:,0]/hits[:,1]))<1e-12,"equal weighting")
                         check(difference(sr[group+"_auc"],np.mean([metrics[k][0] for k in tags]))<1e-12,"AUROC")
+                        check(difference(sr[group+"_uniform_auc"],np.mean([metrics[k][3] for k in tags]))<1e-12,"uniform AUROC")
                 counts["summary_rows"]+=1
     print(stamp(),target,dict(counts),flush=True)
 

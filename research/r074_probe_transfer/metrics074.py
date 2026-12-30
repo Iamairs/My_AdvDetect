@@ -105,6 +105,8 @@ def comparison_fields(groups, name):
     base = groups["normal"]
     neg = np.sort(base[name])
     wrong = np.sort(base[name][base["pred"] != base["label"]])
+    # 事后压力检查。只替换排名参照，保留每个条件的原始正例和检测分数。
+    noisy = np.sort(groups["noise_8"][name]) if "noise_8" in groups else None
     result = {}
     for tag,g in groups.items():
         if tag in NORMALS:
@@ -112,6 +114,7 @@ def comparison_fields(groups, name):
         raw = g[name]
         match = base[name][alignment(base,g["ids"])]
         result[tag] = dict(auc=auc(raw,neg), vs_natural_error=auc(raw,wrong),
+                           vs_uniform=auc(raw,noisy) if noisy is not None else np.nan,
                            matched_auc=auc(raw,np.sort(match)), n=len(raw))
     return result
 
@@ -141,6 +144,15 @@ def metrics(target, scope, groups, q, names=COLUMNS, rules=A["rules"]):
                 hit = hits[group]
                 row[group] = float(hit.mean())
                 wrong = p["pred"] != p["label"]
+                if group in S["controls"][1:]:
+                    pos=ix[group]
+                    np.testing.assert_array_equal(p["label"],base["label"][pos])
+                    both_correct=~wrong & ~clean_error[pos]
+                    old=hits["normal"][pos]
+                    controls.append(dict(**meta,group=group,subset="correct_both",n=int(both_correct.sum()),
+                                         alarm=int((both_correct&hit).sum()),before=int((both_correct&old).sum()),
+                                         emerged=int((both_correct&~old&hit).sum()),
+                                         cleared=int((both_correct&old&~hit).sum())))
                 for subset_name, mask in {"all":np.ones_like(wrong), "wrong":wrong, "correct":~wrong}.items():
                     controls.append(dict(**meta, group=group, subset=subset_name, n=int(mask.sum()),
                                          alarm=int(hit[mask].sum())))
@@ -166,6 +178,7 @@ def metrics(target, scope, groups, q, names=COLUMNS, rules=A["rules"]):
                 row[family+"_hit"] = sum(int(hits[k].sum()) for k in tags)
                 row[family] = float(np.mean([hits[k].mean() for k in tags])) if min(counts) else np.nan
                 row[family+"_auc"] = float(np.mean([geo[k]["auc"] for k in tags]))
+                row[family+"_uniform_auc"] = float(np.mean([geo[k]["vs_uniform"] for k in tags]))
             headers.append(row)
     return headers, cells, controls
 

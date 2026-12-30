@@ -55,6 +55,20 @@ class AnalysisTest(unittest.TestCase):
         self.assertEqual(an.paired_counts(np.array([True,False]),np.array([True,True]),np.ones(2,bool)),
                          dict(n=2,both=1,own_only=0,swapped_only=1,neither=0))
 
+    def test_normal_noise_pairing(self):
+        normal=dict(ids=np.array([1,4,7,9]),fold=np.array([1,1,2,2]),pred=np.array([1,0,0,3]),
+                    label=np.array([0,0,0,3]),k=np.array([0.,4.,2.,5.]))
+        after=m.subset(normal,[3,1,0,2])
+        after["k"]=np.array([2.,4.,3.,6.])
+        pos=m.subset(normal,[1,3])
+        pos["k"]=np.array([3.,6.])
+        q={"limits":{part:{"fixed":{"k":3.}} for part in ["pilot","1","2"]}}
+        g={"normal":normal,m.TAGS[0]:pos,"noise_8":after}
+        h,d,c=m.metrics("vgg19","confirm",g,q,names=["k"],rules=["fixed"])
+        self.assertAlmostEqual(d[0]["vs_uniform"],5/8)
+        paired=next(r for r in c if r["subset"]=="correct_both")
+        self.assertEqual([paired[k] for k in ("n","alarm","before","emerged","cleared")],[3,2,2,1,1])
+
     def test_signed_components(self):
         delta=np.array([[3.,0.],[0.,2.],[1.,3.]])
         mu=np.array([[1.,0.],[0.,0.]])
