@@ -1,0 +1,17 @@
+# 只作正常开发图的机制检查。不在任何受扰图上调节操作或读数。
+base: 17f871d
+training_sha: 8e98810c09763dd545de5880c49c1b08db6d2e17851a23dda34e70eb893fbc9e
+group: dev
+images: 128
+probes: [R, V, P]
+seeds: [73031, 73032]
+read: pre_relu_spatial_mean
+lengths: [0.5, 0.75, 1.0]
+reference: per_image_minimum_l2_within_each_set
+sets: [[R, V], [R, V, P]]
+labels: [pair, three]
+include_endpoint: true
+bootstrap_seed: 741235
+draws: 2000
+# 沿 x 到各自反射端点的线段缩短，同一组内两套或三套方向用同一长度。
+# 读取样本内响应均方比，以场景为单位重抽。缩短后的操作一般不再可逆。
