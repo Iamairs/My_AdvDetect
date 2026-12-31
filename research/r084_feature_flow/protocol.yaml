@@ -1,0 +1,41 @@
+# 固定单残差块、一次正常拟合。档案和评价清单继承 r083 及其绑定的 r082/r058。
+base: c4a7b87cea311df05a6efeb40ff88bc7d65e4d49
+output: outputs/20270101_残差块特征流匹配预检
+bind:
+  research/r083_predictive_coding/protocol.yaml: 752910153faf81db3f4fbd9658b3421f1e1d029ee6232f60a7891b810acd82fe
+  research/r083_predictive_coding/common83.py: b5f274d17d28468bb5fcfc4ddaf55d8bbfaa3c31f10916e663097ba9ea01e332
+  research/r083_predictive_coding/evaluate83.py: dc474dc793cf4d548d12e9f828e27d4ca61d2305475e60b5d138c3ed61384266
+  research/r083_predictive_coding/paths83.py: 3f5b95ebbddc05c90bf64fcd4a29f1f12cc677744d87fb7e7993ed2ecb5b213b
+  research/r083_predictive_coding/calibrate83.py: 7b6d959f539332fcbc219231a406e7bb9b80c745fe62526edc6ae99da57fbe01
+  research/r082_conditional_amplitude/report82.py: cfada70cc8f0a926e8ff46e2dc84bace17d9767704412a1c3056839176228cb1
+  research/r082_conditional_amplitude/intervals82.py: 637b0168ffc70042ad6207708d22783d150d36b8a1d24d49cc32400478b37298
+feature: {start: layer4.0, end: layer4.1, pool: global_mean, width: 512}
+train:
+  seed: 8401
+  device: cpu
+  threads: 3
+  hidden: 256
+  time_width: 32
+  epochs: 80
+  batch: 64
+  lr: 0.002
+  min_lr: 0.00005
+  weight_decay: 0.001
+  ridge: 100.0
+  endpoint_probability_each: 0.20
+  selection: minimum_dev_mse
+  variants: [flow, regression]
+inference:
+  times: [0.0, 0.25, 0.5, 0.75, 1.0]
+  numerical_floor: 1.0e-12
+  batch: 128
+  transfer_device: cpu
+  transfer_batch: 32
+  transfer_max_abs_signed: 0.001
+primary: flow
+direction: cosine
+bootstrap:
+  repeats: 2000
+  seed: 8402
+  vs_flow: [regression, endpoint_avg, start, end, middle, internal, ridge_flow, ridge, no_time, cosine, md_signed]
+  vs_cosine: [regression_cosine, endpoint_cosine, start_cosine, end_cosine, middle_cosine, no_time_cosine]
