@@ -1,0 +1,47 @@
+# 两个分开判定的机制。仅一套冻结的 ResNet18，不拼分。
+base: a3d24610bcc216a0d892153970cb475054ae04cf
+output: outputs/20270101_位移分布与条件误差预检
+baseline: research/r084_feature_flow
+bind:
+  protocol.yaml: 31e7d5bfa732c24936d2dc3279406e287937fe6335353c2dc58c4c07f60ceac3
+  common84.py: 79d34615aa81246f3230ef9e55bc5acea889f51d8e1d8481e16eb1e091520325
+  fit84.py: 05687b27e5b0f46dc125430ff6812ef0b89a8b3c14336bb1779faecd9a47f175
+  score84.py: 9ac552d4e0433f79316c0cb31cdfdb6111957ad417ae4be0ee2968bfedd1f3b7
+  calibrate84.py: e6e803b09832b1fa3bddc4cd4237c36116fc2c663afb510056b5e89185943fca
+  evaluate84.py: 6abfe646e164bdcc4dfb016f1f94628096981b659c19f578503baed8d66e9e3b
+  report84.py: 7bb6962beb025b3bf943dbc97442ab0caeafd652d0d52ed9fadf2aba4e0bd985
+feature: {from: layer4.0, to: layer4.1, width: 512, classes: 10}
+train:
+  seed: 8501
+  threads: 3
+  batch: 64
+  lr: 0.002
+  min_lr: 0.00005
+  weight_decay: 0.001
+  epochs: 80
+  selection: minimum_normal_dev_loss
+difficulty:
+  hidden: 32
+  train_scenes_in_dev: 60
+  seed: 8502
+  loss: log_scale_plus_normalized_error
+transport:
+  hidden: 256
+  time_hidden: 32
+  class_drop: 0.5
+  loss: endpoint_mse
+  dev_noise_seed: 8503
+  score_noise_seed: 8504
+  probe_seeds: [8505, 8506]
+  times: [0.1, 0.3, 0.5, 0.7, 0.9]
+  batch: 128
+  control_ridge: 0.1
+primary: [scaled_mse, transport]
+bootstrap:
+  repeats: 2000
+  seed: 8507
+  compare:
+    scaled_mse: [flow, regression, channel_mse]
+    scaled_cosine: [cosine, flow]
+    transport: [flow, regression, md_signed, md_displacement, gaussian, marginal, middle, zero_noise, unweighted, single]
+    relative: [transport, flow, gaussian_relative, md_signed]

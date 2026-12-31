@@ -1,0 +1,9 @@
+# 额外的事后机制检查。绝不覆盖主实验的参数、阈值或分数。
+output: shape
+paths: [transport, marginal, gaussian, original]
+primary: shape_transport
+bootstrap:
+  seed: 8511
+  repeats: 2000
+  compare:
+    shape_transport: [transport, full_transport, ends_transport, shape_marginal, shape_gaussian, shape_original]
