@@ -1,0 +1,23 @@
+bootstrap:
+  seed: 7942
+  draws: 2000
+pairs:
+  paper:
+    - [guided, single]
+    - [guided, cam]
+    - [guided, moments]
+    - [guided, texture]
+    - [guided, conv]
+  normal:
+    - [guided_cam, cam]
+    - [weighted, guided_cam]
+    - [joint, guided_cam]
+    - [joint, activation]
+    - [joint, weighted]
+  cross:
+    - [paper.guided, layers.layer4]
+    - [paper.guided, best_single]
+    - [normal.cam, r076.activation]
+    - [normal.guided_cam, r076.activation]
+    - [paper.guided, r076.activation]
+    - [paper.moments, r076.activation]

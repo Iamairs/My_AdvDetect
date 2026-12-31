@@ -1,0 +1,33 @@
+output: outputs/20261231_ML-SAFE多层显著图
+reference: outputs/20261231_显著图生成前后对照/scores.npz
+model: resnet18
+layers: [relu, layer1, layer2, layer3, layer4]
+conv_layers: [conv1, layer1.1.conv2, layer2.1.conv2, layer3.1.conv2, layer4.1.conv2]
+feature_batch: 32
+thermal: {limit: 78, interval: 0.25, pause: 1.0}
+seeds: [7901, 7902, 7903]
+alpha: 0.05
+texture:
+  levels: 32
+  quantile: 0.999
+  directions: [[0, 1], [1, 1], [1, 0], [1, -1]]
+  calibration_pixels: 256
+  seed: 7900
+paper:
+  train_attacks: [fgsm, pgd]
+  budgets: [4, 8]
+  pgd_steps: 10
+  pgd_step: 2
+  seed: 7937
+  epochs: 50
+  batch: 64
+  lr: 0.0001
+  hidden: [6, 16, 120, 84]
+normal:
+  modes: [guided_cam, cam, weighted, joint, activation]
+  epochs: 12
+  batch: 48
+  lr: 0.001
+  channels: [16, 32, 48]
+  projection: 12
+  covariance_ridge: 0.001
