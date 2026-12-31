@@ -1,0 +1,36 @@
+# 仅作一次单模型预检。沿用 r082 的接收模型和整组样本编号。
+base: 983dbc7aa3f97489fce36aa584adca7c51a997bd
+output: outputs/20270101_预测编码与分类得分约束预检
+bind:
+  research/r082_conditional_amplitude/protocol.yaml: b2e76a67e0ad40514170c4a0812a218905d6afff6c191007732779c3058a5e65
+  research/r082_conditional_amplitude/model82.py: 8b496a82294a3e98be8bdcc0e572d970577646c566c2b38dfc37f2af86ebf9e9
+  research/r082_conditional_amplitude/evaluate82.py: e48ff11a2d5baece800f1b499640afe1468728571fd21dea8fc99f63c0d2bb2d
+  research/r058_context_prediction/data058.py: c04c6d0bb69ea728e19f686e076e135854f4043c2daf5c7d34759c5257b07faa
+reference: bc914975f500d9c43998266e2801e088d4d2b492f664ce28ec5a3010e9efa710
+train:
+  seed: 8301
+  threads: 3
+  hidden: 256
+  epochs: 80
+  batch: 64
+  lr: 0.002
+  min_lr: 0.00005
+  weight_decay: 0.001
+  ridge: 100.0
+  selection: minimum_dev_mse
+inference:
+  steps: 8
+  batch: 128
+  # 固定步长为 1 / (开发图上解码器雅可比谱范数最大值的平方)
+  random_seeds: [8311, 8312, 8313]
+  step_scale: 1.0
+  projection_tolerance: 1.0e-10
+  projection_passes: 16
+  min_denominator: 1.0e-12
+  centered_logit_tolerance: 1.0e-8
+  transfer_device: cpu
+  transfer_batch: 32
+  transfer_max_abs_signed: 0.001
+primary: gap
+controls: [brightness, speckle, gaussian4, noise_8]
+bootstrap: {seed: 8302, repeats: 2000}
