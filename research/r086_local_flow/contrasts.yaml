@@ -1,0 +1,11 @@
+output: contrasts
+# 这些对照在查看 local_raw 后提出，只能用于机理解释。
+primary: local_raw
+quantized: [cw, deepfool]
+quantization_grid: 255
+bootstrap:
+  seed: 8602
+  repeats: 2000
+  compare:
+    local_raw: [local_transport, raw_deep, raw_shift, raw_center, raw_gaussian, raw_frozen, raw_hidden, raw_mid, raw_zero, raw_one, raw_logits, md_signed]
+    raw_center: [raw_shift, raw_deep, raw_center_one, raw_gaussian]

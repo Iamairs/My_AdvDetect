@@ -1,0 +1,7 @@
+# 只读正常图检查阈值和单图调用，全部受扰图沿用已保存分数，不动工作点。
+normal_folds: [0, 1, 2]
+single_chip_checks: 24
+repeat: 20000
+chunk: 250
+seed: 8604
+probes: [neural, matrix, ridge]

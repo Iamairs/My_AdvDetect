@@ -1,0 +1,33 @@
+base: 65c946d66eca1285de171799134459d6ffb71f1c
+output: outputs/20270101_同图重采样与特征流预检
+distribution: research/r085_velocity_distribution
+resampling: research/r071_active_probes
+bind:
+  common85.py: 5abcd21acd20373177fd1465cdc3212b9395dbdfd0f878b536435111a0931ae0
+  score85.py: 3f9aff7812933415041fc87704c38c2b0271b6bf8e944a2a48f56b11991dcefb
+  calibrate85.py: 42333c78414a54f05c45e455e47589595fb9050e03fb72dc3a0e6915d5565441
+  report85.py: 8e6fde27b2dba39c16623955ea9579dd7cea3a1b4804595fefc1e0f6ae2937d5
+  audit85.py: 2bc8d2e7646095ffcd8218b838b6ad53415c527f01f30e8a1b06a9207820685f
+  protocol.yaml: 1733d36a89e97df2e27a19bc7854cc70977e5eb4473dd8657a9675fe3249eca0
+sampler:
+  seed: 712901
+  name: proj
+  sha: 161125978d6e836325ddc84aad7f8baac42fa26bda128780692fb9219ecc8440
+  draws: 8
+  noise_seed: 71201
+inference:
+  device: cuda
+  batch: 16
+  view_batch: 64
+  eps: 1.0e-8
+  thermal_limit: 74
+  score_tol: 0.001
+primary: local_transport
+baseline: local_deep
+bootstrap:
+  seed: 8601
+  repeats: 2000
+  compare:
+    local_transport: [local_deep, local_displacement, local_fixed, local_hidden, local_linear, local_flow84, transport, scalar]
+    local_deep: [local_displacement, local_flow84, local_signed, local_early]
+    transport: [hidden_same_scale, unweighted, hidden]

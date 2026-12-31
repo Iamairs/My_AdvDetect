@@ -1,0 +1,13 @@
+# 简化对照与推理核查。按固定的类内协方差计算，不试不同收缩系数。
+output: compact
+primary: matrix
+chip_size: 128
+grid: 255
+metric_cut_source: contrasts
+replay: {relative_tol: 0.001, absolute_tol: 1.0e-7, views: 64}
+bootstrap:
+  seed: 8603
+  repeats: 2000
+  compare:
+    matrix: [ridge, center, uncentered, midpoint_matrix, neural]
+    neural: [ridge, center, uncentered, midpoint_matrix]
