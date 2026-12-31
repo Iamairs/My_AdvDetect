@@ -1,0 +1,8 @@
+output: outputs/20261231_显著图生成前后对照
+model: resnet18
+layer: layer3
+batch: 32
+alpha: 0.05
+fit: fit
+calibration: cal17
+thermal: {limit: 78, interval: 0.25, pause: 1.0}
