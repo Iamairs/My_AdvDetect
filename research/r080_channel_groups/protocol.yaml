@@ -1,0 +1,35 @@
+output: outputs/20261231_互补通道分组
+archive: outputs/20261227_上下文与深层表征预测
+inventory_sha: d3a1ff9250d3a4a4109e0ccd577f2b17beddf3e8713c0f96e16cca69f7ed8abf
+head_sha: 15319beb897cd9c327332240d2eb03f68174c968778eb581b12f2a77f1905262
+manifest: data/mstar_soc_linear_v1/conversion_manifest.json
+manifest_sha: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+weight_sha: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+reference: outputs/20261231_显著图生成前后对照/scores.npz
+reference_sha: 20c41259c1c82510f39a6133d96fb871ac22d710f5e487ec87577f26ac35ed36
+model: resnet18
+groups: 4
+channels: 512
+classes: 10
+seeds: [8001, 8002, 8003]
+train:
+  steps: 300
+  interval: 10
+  top_fraction: 0.05
+  learning_rate: 0.06
+  min_learning_rate: 0.002
+  temperature: [1.0, 0.15]
+  noise: [0.3, 0.0]
+  init_sd: 0.1
+  sinkhorn_iterations: 8
+  dev_selection: lowest_upper_tail_mean
+  device: cuda
+  temp_limit_c: 78
+  threads: 2
+means_control: {seed: 20261231, trials: 100}
+md_ridge: 0.1
+alpha: 0.05
+fold: 2
+counts: {fit: 1926, dev: 412, cal17: 409, normal: 818, wrong: 27, external: 1013}
+direct: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+valid_counts: [755, 791, 791, 775, 791, 791, 604, 494]
