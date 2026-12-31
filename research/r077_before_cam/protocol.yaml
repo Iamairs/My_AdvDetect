@@ -1,0 +1,11 @@
+output: outputs/20261231_CAM通道求和前后
+reference: outputs/20261231_显著图生成前后对照/scores.npz
+model: resnet18
+feature_batch: 32
+thermal: {limit: 78, interval: 0.25, pause: 1.0}
+seeds: [7701, 7702, 7703]
+steps: 300
+train_batch: 64
+width: 32
+lr: 0.002
+alpha: 0.05
