@@ -1,0 +1,17 @@
+# 对应方案讨论中的小型网络。只跑这一个配置，以正常开发集上的双路损失选轮次。
+seed: 8221
+device: cuda
+bins: 32
+channels: 32
+residual_blocks: 4
+initial_kernel: 5
+kernel: 3
+epochs: 30
+batch: 48
+learning_rate: 0.002
+min_lr: 0.0001
+decay: 0.0001
+gradient_clip: 5.0
+temperature: {limit_c: 78, interval_seconds: 3, pause_seconds: 1}
+selection: mean_joint_nll
+scores: [log_difference, nll_with, nll_without, mse_difference, mse_with, mse_without]

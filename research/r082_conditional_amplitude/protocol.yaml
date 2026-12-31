@@ -1,0 +1,23 @@
+# 仅用正常图拟合，事先固定两条判定线。复用原始浮点图，不重新生成攻击。
+base: b6beb02caf66879e485b6664804b4000a2487a13
+output: outputs/20261231_分类特征与幅度预测预检
+model: resnet18
+bind:
+  research/r080_channel_groups/common80.py: 62feabee876881d2d371f3924ed6b31ec3fbc74e6cc1ff8af690d3937d35ee3f
+  research/r080_channel_groups/protocol.yaml: 58552059748368875014f0fe9a6300418b234be2ac4173cefd1b12959bc696e9
+  research/r057_masked_feature_prediction/base057.py: b794a6504a7ca8a2b5000737d1c86d4c6a7e3286d35db2eb848d3252b8a55e76
+  research/r057_masked_feature_prediction/protocol.yaml: 6e6f4c6e7174d20e16a6d0ae4d6ad6895cb8940c0abbbd8f0d0bb4b4cba3edcc
+previous: outputs/20261231_互补通道分组/scores.npz
+previous_sha: c82898fe328bcce496d0aefbc3d4f1a3451d380484043e70e31c9739b76176e7
+transfer: outputs/20261230_反射网络跨分类器互换/evaluation
+transfer_inputs: 8cad5427e16f552410fd54ec0442c4207b1257ca35f896278da9c2edc43b9412
+transfer_complete: 001c84a3d7708fb864a8bf350df807b2e83f31f9dafb675e0b04757f12d72ce3
+sampling: {fold: 2, alpha: 0.05, fit: 1926, dev: 412, cal17: 409, normal: 818, external: 1013}
+predictor: {block: 4, side: 24, ridge: 1.0, present_weight: 0.5, threads: 2}
+scores: [difference, with_feature, without_feature, md_signed]
+zero_cut: 0.0
+primary: [pgd_8_255, autoattack_8_255, cw, deepfool]
+direct: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+sources: [vgg19, vit_tiny_patch16]
+transfer_conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255]
+bootstrap: {seed: 8201, repeats: 2000}

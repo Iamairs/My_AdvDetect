@@ -1,0 +1,4 @@
+# 仅核对已冻结方案的数值稳定性。
+gpu_replay: {device: cuda, batch: 16, cudnn_tf32: true, deterministic: false, benchmark: false}
+consistent: {device: cpu, batch: 32, threads: 4}
+verify_max_error: 0.001
