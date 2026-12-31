@@ -1,0 +1,38 @@
+base: b6beb02
+output: outputs/20261231_反射响应匹配预检
+archive: research/r074_probe_transfer
+target: resnet18
+primary: match
+alpha: 0.05
+folds: [1, 2]
+context: layer3
+feature_batch: 16
+probe: R
+seeds: [8111, 8112, 8113]
+train:
+  width: 128
+  projection: 64
+  temperature: 0.1
+  steps: 100
+  lr: 0.002
+  decay: 0.01
+  std_floor: 0.000001
+  check_every: 10
+  ridge: 1.0
+methods:
+  match: [middle, delta_R]
+  static: [middle, signed]
+  fixed: [middle, delta_F]
+  shuffled: [middle, delta_R]
+  simple: [simple, delta_R]
+  border: [border, delta_R]
+baselines: [R_change, R_joint, R_response, md, score_state]
+border_grid: 8
+pair_caliper: 0.5
+bootstrap: {seed: 8131, draws: 1000}
+thresholds:
+  direct: 0.80
+  transfer: 0.40
+  fpr_control: 0.10
+  gain_over_static: 0.03
+  max_loss_vs_md: 0.03
