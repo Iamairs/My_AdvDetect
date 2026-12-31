@@ -1,0 +1,14 @@
+output: local
+reference: research/r086_local_flow
+primary: ordered_feature
+baseline: raw_deep
+draws: 8
+normalization: per_prefix_development_mse
+reference_tolerance: 0.00001
+bootstrap:
+  seed: 8704
+  repeats: 2000
+  compare:
+    ordered_feature: [raw_deep, ordered_reconstruction, ordered_8, ordered_256, ordered_one, full_256, pca_feature, shuffle_feature, previous_neural, previous_ridge]
+    ordered_logits: [raw_logits, ordered_feature, pca_logits, ordered_logits_256]
+    ordered_gap: [raw_gap, ordered_logits, pca_gap, ordered_gap_256]

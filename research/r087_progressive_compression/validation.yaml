@@ -1,0 +1,14 @@
+output: compact
+method: within_md
+folds: [0, 1, 2]
+single_chips: 24
+quantized: [cw, deepfool]
+precision: float32
+relative_tolerance: 0.0001
+absolute_tolerance: 0.00000005
+bootstrap: {seed: 8708, repeat: 10000, chunk: 125}
+methods_for_diagnostics: [within_md, held_md, within_path, within_full, within_pca, previous_neural]
+checks:
+  stable_cohort: all_eight_views_keep_input_prediction
+  wrong_clean: count_all_natural_errors
+  resampling: same_draws_as_r086

@@ -1,0 +1,10 @@
+output: within
+primary: within_path
+train: same_as_ordered_and_full_on_residuals_from_training_category_centers
+class_at_inference: each_views_prediction
+bootstrap:
+  seed: 8707
+  repeats: 2000
+  compare:
+    within_path: [within_8, within_256, within_full, within_pca, centered, held_label, within_md, ordered_feature, previous_neural, previous_ridge]
+    within_md: [centered, deep_scaled, held_md, ordered_feature, previous_neural, previous_ridge]

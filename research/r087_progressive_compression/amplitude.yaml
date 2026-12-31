@@ -1,0 +1,12 @@
+output: amplitude
+primary: conditional
+baseline: histogram_matched
+fit: same_128_development_images_as_r071
+target: normal_development_median_image_rms
+grid: 255
+steps: 18
+bootstrap:
+  seed: 8710
+  repeats: 2000
+  compare:
+    conditional: [histogram_matched, histogram, uniform]

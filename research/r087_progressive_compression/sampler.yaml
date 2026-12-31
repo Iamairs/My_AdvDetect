@@ -1,0 +1,12 @@
+output: sampler
+primary: conditional
+baseline: histogram
+fit: same_512_training_images_as_r071_both_checkerboards
+levels: 33
+draws: 8
+score: frozen_within_md
+bootstrap:
+  seed: 8709
+  repeats: 2000
+  compare:
+    conditional: [histogram, uniform]

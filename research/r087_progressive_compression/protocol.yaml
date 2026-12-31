@@ -1,0 +1,39 @@
+base: 7e096aa80015299bd91fc96dc60b223488c223c0
+output: outputs/20270101_渐进特征压缩预检
+bind:
+  research/r084_feature_flow/protocol.yaml: 31e7d5bfa732c24936d2dc3279406e287937fe6335353c2dc58c4c07f60ceac3
+  research/r084_feature_flow/common84.py: 79d34615aa81246f3230ef9e55bc5acea889f51d8e1d8481e16eb1e091520325
+  research/r084_feature_flow/evaluate84.py: 6abfe646e164bdcc4dfb016f1f94628096981b659c19f578503baed8d66e9e3b
+  research/r085_velocity_distribution/protocol.yaml: 1733d36a89e97df2e27a19bc7854cc70977e5eb4473dd8657a9675fe3249eca0
+  research/r085_velocity_distribution/report85.py: 8e6fde27b2dba39c16623955ea9579dd7cea3a1b4804595fefc1e0f6ae2937d5
+  research/r085_velocity_distribution/audit85.py: 2bc8d2e7646095ffcd8218b838b6ad53415c527f01f30e8a1b06a9207820685f
+feature: {layer: layer4.1, width: 512, pool: global_mean}
+prefixes: [8, 16, 32, 64, 128, 256]
+train:
+  device: cpu
+  threads: 3
+  variants: [ordered, distill, full]
+  seed: 8701
+  hidden: 256
+  epochs: 100
+  batch: 128
+  lr: 0.002
+  min_lr: 0.00005
+  weight_decay: 0.001
+  selection: minimum_normal_dev_loss
+  preprocessing: subtract_training_mean_divide_by_global_rms
+  distill_loss: feature_mse_plus_centered_logit_mse_each_in_own_units
+inference:
+  principal: mean_squared_change_of_winner_gap_divided_by_dev_mse_per_prefix
+  full_endpoint: original_feature
+  batch: 128
+  shuffle_seed: 8702
+  cov_ridge: 0.1
+primary: ordered_gap
+bootstrap:
+  repeats: 2000
+  seed: 8703
+  compare:
+    ordered_gap: [ordered_gap_8, ordered_gap_16, ordered_gap_32, ordered_gap_64, ordered_gap_128, ordered_gap_256, ordered_late, ordered_shape, ordered_logits, ordered_feature, pca_gap, distill_gap, full_gap, shuffle_gap, margin, md_deep, md_signed]
+    ordered_feature: [ordered_feature_256, pca_feature, full_feature_256, md_deep]
+    ordered_logits: [ordered_logits_256, pca_logits, distill_logits, md_deep]

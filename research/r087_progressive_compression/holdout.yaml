@@ -1,0 +1,14 @@
+output: holdout
+primary: blind_logits
+training: same_as_ordered_with_9_input_directions_projected_out
+input_variants: [blind, random]
+random_seed: 8705
+rank: 9
+linear_ridge: 0.1
+bootstrap:
+  seed: 8706
+  repeats: 2000
+  compare:
+    blind_logits: [random_logits, ordered_logits, blind_logits_8, blind_logits_256, linear_logits, md_signed]
+    blind_gap: [random_gap, ordered_gap, linear_gap, margin]
+    blind_feature: [ordered_feature, random_feature, md_signed]
