@@ -1,0 +1,26 @@
+base: 4a0bfec4256167f81c72f623442c0fb67c826536
+output: outputs/20270101_频谱相位变化与特征响应
+reference: 979b5dc6621b906fe4784fbdf4b5d8f31139d57fe18b6e1488ff60d4d1579130
+device: cuda
+batch: 6
+steps: 4
+permutation: [3, 1, 4, 2]
+band: {minimum: 0.75, fixed_slope: 9.0, target255: 4.0}
+train: {batch: 24, width: 24, seed: 9701, epochs: 5, lr: 0.008, max_correction: 8.0}
+min_agree: 0.95
+min_rms255: 1.0
+primary:
+  mean: [mean_1, mean_4]
+  ends: [end_1, end_4]
+controls:
+  - [mean_4, end_4]
+  - [mean_4, positive_4]
+  - [mean_4, cosine]
+  - [mean_4, fixed_mean]
+  - [mean_4, md_signed]
+  - [mean_4, power]
+  - [mean_4, variable_center]
+  - [mean_4, lengths]
+  - [path, unordered]
+  - [mean_4, as_byte]
+bootstrap: {repeats: 3000, seed: 9701}
