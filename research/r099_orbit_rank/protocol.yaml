@@ -1,0 +1,30 @@
+base: 4a0bfec4256167f81c72f623442c0fb67c826536
+output: outputs/20270101_闭合路径上的单图排序检验
+reference: 979b5dc6621b906fe4784fbdf4b5d8f31139d57fe18b6e1488ff60d4d1579130
+previous_lock: 6fc6e6adac78e0d4ab139e4d3394fdccd607d3f41a5ca54186d3e4d6845b1ffb
+device: cuda
+batch: 4
+split: 40
+group: 21
+subsets: [3, 5, 9, 13, 21]
+seed: 9901
+tiny: 1.0e-10
+min_agree: 0.95
+tolerance: 0.0001
+primary:
+  rank: [ratio_3, ratio_21]
+  distance: [deviation_3, deviation_21]
+controls:
+  - [ratio_21, deviation_21]
+  - [ratio_21, raw_ratio]
+  - [ratio_21, one]
+  - [ratio_21, common_ratio]
+  - [ratio_21, md_signed]
+  - [ratio_21, byte_ratio]
+  - [ratio_21, low_margin]
+  - [deviation_21, raw_deviation]
+  - [deviation_21, one]
+  - [deviation_21, common_distance]
+  - [deviation_21, md_signed]
+  - [deviation_21, byte_distance]
+bootstrap: {repeats: 3000, seed: 9901}

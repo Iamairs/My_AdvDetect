@@ -1,0 +1,70 @@
+output: outputs/20270101_正常图等密度路径预检/对比
+title: 不用扩散模型的单图检测
+sources: {resnet18: ResNet18 直接, vgg19: VGG19 迁移, vit_tiny_patch16: ViT-Tiny 迁移}
+conditions:
+  eight: 八项平均
+  six: 六项平均
+  fgsm_4_255: FGSM 4/255
+  pgd_4_255: PGD 4/255
+  autoattack_4_255: AutoAttack 4/255
+  fgsm_8_255: FGSM 8/255
+  pgd_8_255: PGD 8/255
+  autoattack_8_255: AutoAttack 8/255
+  cw: CW
+  deepfool: DeepFool
+paths:
+  - [r098, end_, 只看当前两个端点, [1, 2, 3, 4]]
+  - [r098, mean_, 用到当前的所有位置, [1, 2, 3, 4]]
+  - [r098, center_, 用到当前的所有位置并校正车型, [1, 2, 3, 4]]
+  - [r099, deviation_, 闭合路径中起点到均值的距离, [3, 5, 9, 13, 21]]
+  - [r099, ratio_, 闭合路径中起点与其余位置最大偏离的比值, [3, 5, 9, 13, 21]]
+  - [r097, end_, 傅里叶相位变化的两个端点, [1, 2, 3, 4]]
+tables:
+  单次与多次变化:
+    - [r098, md_signed, 原图马氏距离, 1]
+    - [cross, raw_end, 直接旋转一对, 3]
+    - [cross, raw_end_class, 直接旋转一对校正车型, 3]
+    - [r098, end_4, 网络最远一对, 3]
+    - [r098, mean_4, 网络全部四对, 9]
+    - [r098, end_center, 最远一对校正车型, 3]
+    - [r098, variable_center, 四对校正车型, 9]
+    - [plain, scaled_3, 逐项标准化正反一步, 3]
+    - [plain, scaled_21, 逐项标准化全路径, 21]
+    - [r099, one, 闭合路径取一步并校正车型, 2]
+    - [r099, deviation_3, 闭合路径取正反一步, 3]
+    - [r099, deviation_21, 闭合路径到均值的距离, 21]
+    - [r099, ratio_21, 闭合路径偏离比值, 21]
+  同一条闭合路径是否需要网络:
+    - [plain, direct_1, 直接旋转一侧, 2]
+    - [plain, direct_3, 直接旋转正反一步, 3]
+    - [plain, scaled_1, 正常标准化一侧, 2]
+    - [plain, scaled_3, 正常标准化正反一步, 3]
+    - [r099, deviation_3, 可逆网络正反一步, 3]
+    - [plain, direct_21, 直接旋转全程, 21]
+    - [plain, scaled_21, 正常标准化全程, 21]
+    - [r099, deviation_21, 可逆网络全程, 21]
+    - [r099, common_distance, 可逆网络统一角速度, 21]
+  直接旋转与可逆网络:
+    - [r098, raw_rotation, 直接旋转四对, 9]
+    - [r098, mean_4, 网络四对, 9]
+    - [cross, raw_single_class, 直接旋转一侧校正车型, 2]
+    - [cross, flow_single_class, 网络一侧校正车型, 2]
+    - [cross, raw_end_class, 直接旋转一对校正车型, 3]
+    - [r098, end_center, 网络一对校正车型, 3]
+    - [cross, raw_full_class, 直接旋转四对校正车型, 9]
+    - [r098, variable_center, 网络四对校正车型, 9]
+    - [cross, byte_raw_full_class, 直接旋转四对校正并取整, 9]
+    - [cross, byte_flow_full_class, 网络四对校正并取整, 9]
+  信号来自哪里:
+    - [r098, low_margin, 原图分类分差小, 1]
+    - [r098, nll, 原图细节负对数似然, 0]
+    - [r098, switch, 只统计改判比例, 9]
+    - [r098, positive_4, 正向一个端点, 2]
+    - [r098, end_4, 两端的平均特征, 3]
+    - [cross, flow_mean_image, 两端平均图的特征, 2]
+    - [cross, flow_nonlinear, 上述两种特征之差, 3]
+    - [r098, path, 顺序走过的总长度, 9]
+    - [r098, unordered, 打乱顺序的总长度, 9]
+    - [r098, linear, 只学位置与尺度, 9]
+    - [r097, mean_4, 学习傅里叶相位速度, 9]
+    - [r097, fixed_mean, 预设傅里叶相位速度, 9]

@@ -1,0 +1,16 @@
+# Frozen score diagnostics only. No training or detector tuning.
+runs:
+  r097: outputs/20270101_频谱相位变化与特征响应
+  r098: outputs/20270101_正常图等密度路径预检
+  r099: outputs/20270101_闭合路径上的单图排序检验
+anchor: md_signed
+side: 20
+series:
+  r097: [mean_1, mean_2, mean_3, mean_4, end_4, variable_center, fixed_mean, cosine, as_byte]
+  r098: [mean_1, mean_2, mean_3, mean_4, end_4, variable_center, end_center, raw_rotation, linear, midpoint, as_byte, nll, low_margin, switch, center_1, center_2, center_3, center_4, positive_4]
+  r099: [deviation_3, deviation_5, deviation_9, deviation_13, deviation_21, one, ratio_3, ratio_21, raw_ratio, raw_deviation, switch, common_distance, byte_ratio, byte_distance, low_margin]
+segment:
+  r097: [mean_1, mean_4]
+  r098: [mean_1, mean_4]
+  r099: [deviation_3, deviation_21]
+bootstrap: {repeats: 3000, seed: 9917}

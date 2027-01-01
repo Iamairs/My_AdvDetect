@@ -1,0 +1,19 @@
+# Retrospective deletion controls. The angle field, time points and class statistics stay fixed.
+output: outputs/20270101_闭合路径上的单图排序检验/无网络消融
+parent: 6194e62b13863b1d80f510191bf21c1ab89c1d25819eab8819bf56dafb155b8f
+batch: 5
+primary:
+  raw: [direct_3, direct_21]
+  standardized: [scaled_3, scaled_21]
+controls:
+  - [deviation_3, direct_3]
+  - [deviation_3, scaled_3]
+  - [deviation_21, direct_21]
+  - [deviation_21, scaled_21]
+  - [one, direct_1]
+  - [one, scaled_1]
+  - [deviation_21, deviation_3]
+  - [raw_deviation, direct_uncentered_21]
+  - [raw_deviation, scaled_uncentered_21]
+  - [direct_21, scaled_21]
+bootstrap: {repeats: 3000, seed: 9924}
