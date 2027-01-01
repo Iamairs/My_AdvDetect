@@ -1,0 +1,9 @@
+frozen: 7a303d00285f0924e76cdeb7ca4974aab5aba2d2c5c8c5cb1327fafeef4b9e9e
+order:
+  - [cifar10, resnet18]
+  - [mstar, mobilenet_v1]
+  - [mstar, vit_tiny_patch16]
+  - [cifar10, vgg19]
+  - [cifar10, mobilenet_v3_large]
+  - [mstar, vgg19]
+  - [mstar, resnet18]

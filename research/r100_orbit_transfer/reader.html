@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>局部细节旋转的跨模型检测结果</title>
+<style>
+:root{color-scheme:light;--ink:#162b44;--dim:#536778;--sea:#00685f;--light:#e6f5ef;--line:#d9e3e7}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f9fa;color:var(--ink);font-family:system-ui,"Microsoft YaHei",sans-serif;line-height:1.65;font-size:15px}
+main{max-width:1160px;padding:36px 32px 42px;margin:auto}
+h1,h2,p{margin:0}
+h1{font-size:clamp(22px,3.2vw,31px);font-weight:700;line-height:1.5}
+h2{font-size:18px;margin:20px 0 8px}
+header p,.explain,summary,small{color:var(--dim);font-size:14px}
+header p{max-width:69em;margin:8px 0 19px}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:20px 24px;margin:15px 0}
+form{display:grid;grid-template-columns:1fr 1.2fr 1.2fr 1.65fr;gap:15px}
+label{font-size:13px;color:var(--dim);min-width:0;display:block}
+select{font:inherit;font-size:14px;color:var(--ink);width:100%;min-width:0;line-height:1.5;border:1px solid #b9c8d0;border-radius:7px;padding:10px 6px;background:#fff;display:block;margin-top:4px}
+select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #57aba2;outline-offset:2px}
+.over{overflow-x:auto;max-width:100%;padding-bottom:4px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:14px;white-space:nowrap}
+th,td{text-align:right;border-bottom:1px solid #e4e9ed;padding:10px 12px}
+th:first-child,td:first-child{padding-left:9px;text-align:left}
+th{font-weight:500;font-size:13px;color:var(--dim)}
+tbody tr:last-child td{border-bottom:0}
+td:nth-child(3){font-weight:650}
+tbody tr:hover{background:#f1f7f8}
+tr.chosen{background:var(--light)!important;color:#074d48}
+#observed{border-left:3px solid var(--sea);margin:17px 0 8px;padding-left:12px;font-size:15px}
+select,button,summary{cursor:pointer}
+button{border:0;background:transparent;text-align:left;color:var(--sea);font:inherit;font-weight:580;padding:3px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#9ec7c3}
+#summary{margin:0 0 8px;font-size:14px}
+#compare{margin-top:0}
+#compare td:nth-child(3){font-weight:400}
+#compare th:first-child{width:18%}
+#compare button{display:block;width:100%;padding:4px;text-align:center;min-width:105px;color:var(--ink);font-weight:500;text-decoration:none;border-radius:5px}
+#compare td{padding:4px}
+#compare td:first-child{padding-left:9px}
+#compare th{text-align:center;padding:6px}
+#compare th:first-child{text-align:left}
+#compare .same{box-shadow:0 0 0 1.6px var(--ink) inset}
+#compare [aria-pressed=true]{outline:3px solid #bf691e;outline-offset:1px}
+#compare button:hover{outline:2px solid #465563;outline-offset:0}
+#compare .num{display:block;font-size:12px;font-weight:400;opacity:.93}
+#heat-title{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+#heat-title h2{margin:0}
+#heat-title select{width:auto;max-width:100%;margin:0;font-size:14px;padding:6px 10px}
+#observed b{font-size:15px}
+#detail{background:#f6f9fa;padding:13px 16px;margin-top:12px;border-radius:8px}
+#detail p+p{margin-top:5px}
+#range{color:var(--dim);font-size:14px}
+#detail p,#note{font-size:14px}
+#note{color:var(--dim);margin-top:10px}
+details{padding-top:8px;font-size:14px;color:var(--dim)}
+details p{margin:10px 0}
+a{color:var(--sea)}
+@media(max-width:850px){form{grid-template-columns:1fr 1fr}main{padding:24px 16px}.panel{padding:16px}}
+@media(max-width:550px){main{padding:19px 10px}.panel{padding:13px 11px}form{gap:10px}th,td{padding:8px 10px}#heat-title{gap:7px}#metrics select{font-size:14px}#detail{padding:12px}#compare button{min-width:99px}}
+@media(max-width:405px){form{grid-template-columns:minmax(0,1fr)}}
+@media print{.over{overflow:visible}main{padding:0}.panel{padding:12px}body{background:white}th,td{font-size:11px;padding:5px}button{color:inherit}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>局部细节改变后，分类器的特征有多稳定？</h1>
+<p>点击矩阵切换接收模型和样本来源。每个模型分别用正常图拟合和校准。图中只统计底图判对、受扰后误判的记录，正常组保留自然错分。</p></header>
+<section class="panel">
+<form id="filters">
+<label>数据集<select id="dataset"></select></label>
+<label>接收模型<select id="target"></select></label>
+<label>样本来源<select id="source"></select></label>
+<label>查看条件<select id="attack"></select></label>
+</form>
+<p id="observed" aria-live="polite"></p>
+<p id="range"></p>
+</section>
+<section class="panel">
+<div id="heat-title"><h2>各模型的 TPR@5%</h2>
+<select id="method" aria-label="矩阵显示方法"></select></div>
+<p id="summary" class="explain"></p>
+<div class="over"><table id="compare" aria-label="行是接收模型，列是样本来源"></table></div>
+<p class="explain">深色框标出直接攻击，橙色框标出当前选择。迁移组要求同一张受扰图让两个模型都误判。每格的成功张次不同。</p>
+</section>
+<section class="panel">
+<h2 id="picked" style="margin-top:0">所选条件</h2>
+<div class="over"><table id="table"></table></div>
+<label><input type="checkbox" id="controls"> 也看单向变化、未校正类别和改判比例</label>
+<div id="detail" aria-live="polite"></div>
+<p id="note"></p>
+</section>
+<details>
+<summary>指标和适用范围</summary>
+<p>三位置取原图、正向一步和反向一步。21 位置取原图和所有 20 个变化位置。每次均从起点计算，平均特征不依赖先后顺序。可逆网络只在正常图上学习局部频率系数之间的关系。标准化版直接按正常图的均值与标准差调整四项系数。</p>
+<p>AUROC 衡量排序，TPR@5% 在常规测试正常图上控制误报不超过 5%。固定检出和固定误报共用正常校准阈值。每台分类器、每种方法各自校准。类别切换比例有许多相同分数，因此 ROC 实际误报有时低于 5%。</p>
+<p>MSTAR 从 17° 的 409 张正常图定线，其中 352 张曾用于主分类器训练。15° 第 2 折常规 818 张，未见车辆另有 1,013 张。CIFAR-10 以 1,000 张正常图校准，测试图每类抽取 200 张，共 2,000 张。</p>
+<p>多项条件按攻击等权平均，计数按张次加总。区间按 MSTAR 父场景或 CIFAR-10 各类底图重抽 2,000 次，固定训练结果和正常校准集。重复使用历史图像的预检结果不能当作盲测，未检验已知检测器的自适应情形。</p>
+</details>
+</main>
+<script>
+"use strict";
+const D=@@RESULT@@;
+const el=id=>document.getElementById(id);
+const val=id=>el(id).value;
+const fp=n=>n==null?'—':n.toFixed(2)+'%';
+const fmt=n=>n==null?'—':n.toLocaleString('zh-CN');
+const series=(d,t,s)=>D.paths[[d,t,s].join('/')];
+const keys=['scaled_3','flow_3','scaled_21','flow_21','ordinary_md','low_margin','r088'];
+function vs(k,vals,names,want){
+  el(k).replaceChildren(...vals.map(i=>new Option(names[i],i)));
+  if(vals.includes(want)) el(k).value=want;
+}
+function select(d,t,s,cond){
+  const models=D.models[d];
+  t=models.includes(t)?t:models[0];
+  s=models.includes(s)?s:t;
+  el('dataset').value=d;
+  vs('target',models,D.names,t);
+  vs('source',models,D.names,s);
+  const vals=Object.keys(series(d,t,s));
+  vs('attack',vals,D.conditions,cond);
+  const want=val('method')||'flow_3';
+  vs('method',Object.keys(D.methods).filter(m=>m!=='r088'||s===t),D.methods,want==='r088'&&s!==t?'flow_3':want);
+  paint();
+}
+function shade(x){
+  if(x==null)return 'background:#f3f5f6';
+  const c=[239,245,247],end=[7,104,95];
+  const rgb=c.map((v,i)=>Math.round(v+(end[i]-v)*x/100));
+  return 'background:rgb('+rgb.join(',')+');color:'+(x>=64?'#fff':'#122941');
+}
+function matrix(d,t,s,a,m){
+  const models=D.models[d];
+  let html='<thead><tr><th>接收模型 ↓　来源 →</th>'+models.map(i=>'<th>'+D.names[i]+'</th>').join('')+'</tr></thead><tbody>';
+  for(const r of models){
+    html+='<tr><td>'+D.names[r]+'</td>';
+    for(const g of models){
+      const z=series(d,r,g)?.[a]?.[m];
+      const label=D.names[g]+' 到 '+D.names[r];
+      html+='<td>'+(z?'<button class="'+(r===g?'same':'')+'" data-r="'+r+'" data-g="'+g+'" aria-pressed="'+(t===r&&s===g)+'" style="'+shade(z.tpr5)+'" aria-label="'+label+' '+fp(z.tpr5)+'">'+fp(z.tpr5)+'<span class="num">'+fmt(z.n)+' 张次</span></button>':'—')+'</td>';
+    }
+    html+='</tr>';
+  }
+  el('compare').innerHTML=html+'</tbody>';
+  el('summary').textContent=[D.data[d],D.conditions[a],D.methods[m]].join('　·　')+'。横向读取同一接收模型。';
+}
+function table(d,t,s,a,m){
+ const rows=series(d,t,s)[a],z=rows[m];
+ const transfer=t!==s,ext=d==='mstar';
+ el('picked').textContent=(transfer?D.names[s]+' 来源，'+D.names[t]+' 接收':D.names[t]+' 直接攻击')+'　·　'+D.conditions[a];
+ el('observed').innerHTML='<b>'+D.methods[m]+'</b>　AUROC '+fp(z.auc)+'，TPR@5% '+fp(z.tpr5)+'。固定误报 '+fp(z.fpr)+'，固定检出 '+fp(z.tpr)+'。';
+ el('range').textContent='共 '+fmt(z.n)+' 张次。'+(z.ci?'检出率的 95% 重抽区间为 '+fp(z.ci[0])+' 至 '+fp(z.ci[1])+'。':'')+
+  (z.auc==null?'该项缺少成功样本，不计为零。':'');
+ const header=['方法','AUROC','TPR@5%','ROC 误报','固定检出','固定误报',...(ext?['未见车误报']:[]),'自然错分中误报'];
+ let html='<thead><tr>'+header.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>';
+ const list=Object.keys(D.methods).filter(k=>rows[k]&&(el('controls').checked||keys.includes(k)||k===m));
+ for(const key of list){
+   const r=rows[key];
+   html+='<tr class="'+(key===m?'chosen':'')+'"><td><button data-m="'+key+'">'+D.methods[key]+'</button></td>';
+   for(const col of ['auc','tpr5','fpr5','tpr','fpr',...(ext?['external']:[])])html+='<td>'+fp(r[col])+'</td>';
+   html+='<td>'+fmt(r.error_fp)+' / '+fmt(r.errors)+'</td></tr>';
+ }
+ el('table').innerHTML=html+'</tbody>';
+ const notes=['使用固定阈值，'+fmt(z.neg)+' 张普通正常图中误报 '+fmt(z.fp)+' 张。'];
+ if(z.stable>0)notes.push('始终判成同一错误类别的 '+fmt(z.stable)+' 张次中，按 5% 误报上限检出 '+fmt(z.stable_tp5)+' 张次。');
+ if(!['ordinary_md','low_margin'].includes(m)&&z.quiet>0)notes.push('原图距离和分类分差都未报警的 '+fmt(z.quiet)+' 张次中，检出 '+fmt(z.quiet_tp5)+' 张次。同样分组的 '+fmt(z.normal_quiet)+' 张正常图误报 '+fmt(z.normal_quiet_fp5)+' 张。');
+ el('detail').innerHTML='<strong>'+D.methods[m]+'</strong>'+notes.map(s=>'<p>'+s+'</p>').join('');
+ el('note').textContent='点击方法名可切换矩阵。表内各项等权，下面的张次逐项相加。两项原图指标各自限制误报，仅用于分组。'+(transfer?'':'r088 仅有同口径的直接攻击对照。');
+}
+function paint(){
+ const args=['dataset','target','source','attack','method'].map(val);
+ matrix(...args);table(...args);
+}
+vs('dataset',Object.keys(D.data),D.data,'mstar');
+select('mstar','resnet18','resnet18','three');
+el('dataset').onchange=()=>select(val('dataset'),'resnet18','resnet18','three');
+el('source').onchange=()=>select(val('dataset'),val('target'),val('source'),val('attack'));
+el('target').onchange=()=>{
+ const wasDirect=el('compare').querySelector('[aria-pressed="true"]')?.classList.contains('same');
+ select(val('dataset'),val('target'),wasDirect?val('target'):val('source'),val('attack'));
+};
+for(const k of ['attack','method','controls'])el(k).onchange=paint;
+el('compare').onclick=e=>{
+ const b=e.target.closest('button');
+ if(b)select(val('dataset'),b.dataset.r,b.dataset.g,val('attack'));
+};
+el('table').onclick=e=>{
+ const b=e.target.closest('button');
+ if(b){el('method').value=b.dataset.m;paint();}
+};
+</script>
+</body>
+</html>

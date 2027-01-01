@@ -1,0 +1,37 @@
+base: 27e580909909448e18007032e395e8713b562488
+output: outputs/20270101_局部细节旋转跨分类器与CIFAR10
+bindings:
+  prior_protocol: 00f5a65cc7901b0c94a750ed41c47af3676b820ec90ced2254738b6ab151677e
+  statistics: a5f42c7e66d437f078ed3329a5c7d2ba4052cddbd088f9390e5f72019a91315d
+  coordinates: 3051597aeb0e2538a2e0682c0bd9fe56e0f16524c6ac62d23262e6aef05464ed
+  mstar_flow: 6194e62b13863b1d80f510191bf21c1ab89c1d25819eab8819bf56dafb155b8f
+  mstar_scaled: cff838b8786a34d73e977d691b8d739ea025f89cffd47864448be0a1a88edb58
+targets:
+  mstar: [resnet18, vgg19, mobilenet_v1, vit_tiny_patch16]
+  cifar10: [resnet18, vgg19, mobilenet_v3_large]
+sizes: {mstar: 128, cifar10: 32}
+runtime:
+  device: cuda
+  views_batch: {mstar: 5, cifar10: 16}
+  max_forward: {mstar: 40, cifar10: 96}
+  sanity: 4
+  temperature_limit: 74
+paths: {seed: 9901, cycle: 21, lengths: [3, 21], modes: [scaled, flow]}
+rgb_fit:
+  batch_planes: 96
+  epochs: 12
+  seed: 9801
+  lr: 0.002
+  grad_norm: 5.0
+  fit: 10000
+  dev: 128
+  minimum_sd: 0.000001
+  max_roundtrip: 0.0001
+score: {alpha: 0.05, ridge: 0.1, agreement_margin: 0.0005}
+transfer:
+  mstar: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255]
+  cifar10: [fgsm, pgd, autoattack]
+joint:
+  mstar: [fgsm_8_255, pgd_8_255, autoattack_8_255]
+  cifar10: [fgsm, pgd, autoattack]
+bootstrap: {repeats: 2000, seed: 10001, chunk: 100}
