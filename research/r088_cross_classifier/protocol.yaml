@@ -1,0 +1,104 @@
+base: 90dd0d6994fb6dcc09fcd8334a558e7d3805fc3d
+output: outputs/20270101_同图马氏距离跨分类器与CIFAR预检
+bind:
+  research/r071_active_probes/protocol.yaml: 406d8997e8f6b0d0ea63f64bbe9c62f8113e6b298c92474e0a0a46aef4c54b82
+  research/r071_active_probes/probes071.py: c6c30a6d88ea099f5302f73731085ba20fdd7a2f3984a1d11d849f094bab9acc
+  research/r071_active_probes/base071.py: bb5c089b40d5114057fd96570d0974b89c39bd2ddb8a527c5d372502accd607a
+  research/r071_active_probes/fit071.py: cb93f1fb3f8ee33d24413f06d9f4b83a9aa9b9ce85c428bfad3c79fd95e79582
+  research/r046_conditional_direction/study.py: 32963e5806751d64ef07cfc438772106b2ff7bf9f4813577b31502f7aaad7d77
+  research/r046_conditional_direction/protocol.yaml: c5c75353f8e5ec650a9a5019a61ff766a955f66bb86de3bc145abce2de2ecc6a
+  src/advdetect/models/mstar.py: 03f17f839aa3547aef620cf384334c2c24845c370d9964ce1ccd23bfd50a2a3b
+  src/advdetect/models/backbones.py: 01bbc09f3c6f9ab816f3f15431b465646a1e2c593e89112e4074acdba7117e10
+  src/advdetect/models/classifier.py: 04047c9a15d53b64084eec97dc8a0663b32058e350062ac1377bd2d634474167
+  src/advdetect/datasets/cifar.py: 9a08fabec609b02c958ce9af127bd0464b44bec3839d3f7103719ba721bcb581
+  research/r041_aspect_evidence/prepare.py: 6a588a489184a70f9f81345bb10866470ad2ae4aab0dbe876729a6f2e508e210
+  scripts/studies/cifar100/evaluate_detectors.py: f1eef1831f238da2613431ac02ba33af8004f482429cccfa4917ab0da170e8f2
+  research/r087_progressive_compression/within87.py: 62af06f33aa60709322458d7462afce596ed1f5e7b38014cb63b3de2ea8b3c0e
+runtime: {device: cuda, threads: 3, thermal: 74, batch_mstar: 16, batch_cifar: 32, max_forward: 64}
+score:
+  primary: within_md
+  controls: [held_md, centered, raw, ordinary_md, margin]
+  diagnostic: last_linear_input_md
+  ridge: 0.1
+  floor: 1.0e-10
+  alpha: 0.05
+  fit_dtype: float64
+  infer_dtype: float32
+  fixed: strict_above_ceil_n_plus_one
+  replay: intersection_of_cached_success_and_current_success
+  bootstrap: {seed: 8809, repeats: 2000, chunk: 100}
+sampler:
+  seed: 712901
+  seed_draws: 71201
+  draws: 8
+  levels: 33
+  grid: 255
+  weights_mstar: 161125978d6e836325ddc84aad7f8baac42fa26bda128780692fb9219ecc8440
+  color: shared_weights_per_channel_common_uniform_quantile
+  rgb_training: {seed: 712901, fit: 512, dev: 128, steps: 600, batch: 16, lr: 0.002, min_lr: 0.0001, weight_decay: 0.0001, grad_clip: 3.0}
+mstar:
+  manifest: 034cf965aac1d4fc45b21fc4c1e77961ba59d47664b94a53298a36fc6fc07e7e
+  conditions: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+  fold: 2
+  normal: 818
+  fit: 1926
+  calibration: 409
+  external: 1013
+  previous: outputs/20270101_渐进特征压缩预检/within
+  previous_lock: aaa524c2227f8e0cb2eb9ad8d4122acc8aeb18948e2eb842fbb4f1197c58931d
+  previous_eval: 87c3212df2ca4281ed9c4c17f385ceb135c20ca1cca46ee405f7a42c3e08a961
+  targets:
+    resnet18:
+      checkpoint: outputs/mstar_linear_comparison/train_resnet18_linear/mstar_resnet18_train_resnet18_linear_best.pt
+      sha: 75ded973368d3042dab08e7bd4ac5d0d68e37cdfd6624d24ac0b136a7f58d894
+      feature: layer4.1
+      width: 512
+    vgg19:
+      checkpoint: outputs/mstar_linear_comparison/train_vgg19_linear/mstar_vgg19_train_vgg19_linear_best.pt
+      sha: 35cd927b77107238e0e73d916ea4e552247c1b672549667af62a08b571306cc1
+      feature: features.36
+      width: 512
+      extra: classifier.6
+      extra_width: 4096
+    mobilenet_v1:
+      checkpoint: outputs/mstar_linear_backbone_extension/train_mobilenet_v1_linear/mstar_mobilenet_v1_train_mobilenet_v1_linear_best.pt
+      sha: d9f8a94779128473c07cfec16a8e11a8797f308bb65f7c75084c460fa7b1d315
+      feature: '80'
+      width: 1024
+    vit_tiny_patch16:
+      checkpoint: outputs/mstar_linear_backbone_extension/train_vit_tiny_patch16_linear/mstar_vit_tiny_patch16_train_vit_tiny_patch16_linear_best.pt
+      sha: 14c4f364c3e50864cf61cf3df31df7e4252b9748b062a3a8bf4aaea6db2a35e1
+      feature: head
+      read_input: true
+      width: 192
+cifar:
+  conditions: [fgsm, pgd, autoattack]
+  epsilon_255: 8
+  fit: 10000
+  calibration: 1000
+  test: 2000
+  stratify_seeds: {fit: 8801, test: 8802, sampler: 8803, dev: 8804}
+  targets:
+    resnet18: {feature: layer4.1, width: 512}
+    vgg19: {feature: features.36, width: 512}
+    mobilenet_v3_large: {feature: features.16, width: 960, extra: classifier.3, extra_width: 1280}
+cifar10:
+  classes: 10
+  benchmark: outputs/cifar10_imagenet_detector_benchmark/20261213_040858_cifar10-detection_02950f
+  config_sha: 08112759b3cd7c5c26b9e02f641cd643ea74f8053eee6a4c5ab3009f433cf568
+  splits_sha: c9de720804ec774fb8029e95b5c1d4aad088924692d925c2108c30fa38c0c8ef
+  summary_sha: ff349b221babe91a5ffec0a3781824f65d39353639412c311f0b47f6665b4ba6
+  weights:
+    resnet18: 5fd6b92e7570ed6994126cdf30dd43af856135a85ee73787993c8ba22f85df08
+    vgg19: 7bb41a414287deb490e89804e105cda1238d8ee94daba7c4f5afb5025e1ff63f
+    mobilenet_v3_large: e9aee67c35623e65d7aa1df10eaf33450ae76f3813a6c20da9b843504aa32e04
+cifar100:
+  classes: 100
+  benchmark: outputs/cifar100_imagenet_detector_benchmark/20261212_201152_cifar100-detection_ee09a1
+  config_sha: bbb6153aad48e2402492cd6d1749f1ccc4a9ce380e16adfc6ca77bcdeb85022f
+  splits_sha: 2067e545d25f53339ac82aa9d36d597162d9732d488727742d5f993afc7b1309
+  summary_sha: 115c087c191b36be7e2277ef9ddabc4b44d5314d35ff9419a0df068c1eed87c7
+  weights:
+    resnet18: ce7372c6c2c1fd9e4e607a590d615f2f1a7c0f2e8a209847c0e57dbf9f5deeb7
+    vgg19: e7adbb1acbcf7a9720a1c83ab72ad05a1422690d52aa23ebbb936badf4330013
+    mobilenet_v3_large: 312a41afc59aad17a49d2dc05d31429a53bfd52c42e325405591c21f5eb0238b
