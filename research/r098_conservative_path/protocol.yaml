@@ -1,0 +1,29 @@
+base: 4a0bfec4256167f81c72f623442c0fb67c826536
+output: outputs/20270101_正常图等密度路径预检
+reference: 979b5dc6621b906fe4784fbdf4b5d8f31139d57fe18b6e1488ff60d4d1579130
+device: cuda
+batch: 8
+steps: 4
+permutation: [3, 1, 4, 2]
+train: {seed: 9801, epochs: 12, batch: 24, lr: 0.002, channels: 24, couplings: 4, min_sigma: 0.04, max_norm: 5.0}
+angles: [90, 60, 45, 30, 15]
+min_agree: 0.95
+min_rms255: 1.0
+max_log_error: 0.0001
+primary:
+  mean: [mean_1, mean_4]
+  ends: [end_1, end_4]
+controls:
+  - [mean_4, end_4]
+  - [mean_4, positive_4]
+  - [mean_4, midpoint]
+  - [mean_4, raw_rotation]
+  - [mean_4, md_signed]
+  - [mean_4, nll]
+  - [mean_4, variable_center]
+  - [mean_4, lengths]
+  - [path, unordered]
+  - [mean_4, as_byte]
+  - [mean_4, second_segment]
+  - [mean_4, linear]
+bootstrap: {repeats: 3000, seed: 9801}

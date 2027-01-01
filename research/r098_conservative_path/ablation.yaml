@@ -1,0 +1,23 @@
+# Retrospective, pre-existing fields, class centers and scores only.
+output: outputs/20270101_正常图等密度路径预检/交叉消融
+parent: 6fc6e6adac78e0d4ab139e4d3394fdccd607d3f41a5ca54186d3e4d6845b1ffb
+batch: 6
+primary:
+  raw: [raw_single_class, raw_full_class]
+  learned: [flow_single_class, flow_full_class]
+controls:
+  - [flow_full_class, raw_full_class]
+  - [flow_end_class, raw_end_class]
+  - [flow_end, raw_end]
+  - [raw_full_class, raw_end_class]
+  - [flow_full_class, flow_end_class]
+  - [raw_end, raw_single]
+  - [flow_end, flow_single]
+  - [raw_end_class, raw_single_class]
+  - [flow_end_class, flow_single_class]
+  - [raw_full_class, raw_full]
+  - [flow_full_class, flow_full]
+  - [flow_full_class, byte_flow_full_class]
+  - [raw_end_class, byte_raw_end_class]
+  - [raw_full_class, byte_raw_full_class]
+bootstrap: {repeats: 3000, seed: 9807}

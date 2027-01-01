@@ -1,0 +1,17 @@
+# Locked score diagnostics. No detector training or threshold updates.
+angles: [22.5, 45, 67.5, 90]
+methods: [md_signed, mean_1, mean_4, end_4, end_center, variable_center, raw_rotation, linear, low_margin, switch]
+repeats: 3000
+seed: 9813
+paired:
+  - [variable_center, center_1]
+  - [variable_center, end_center]
+  - [end_center, end_4]
+  - [end_center, center_1]
+  - [variable_center, md_signed]
+  - [raw_rotation, md_signed]
+  - [end_4, md_signed]
+  - [mean_4, linear]
+  - [mean_4, raw_rotation]
+  - [mean_4, mean_1]
+  - [end_4, end_1]
