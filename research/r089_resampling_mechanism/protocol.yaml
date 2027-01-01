@@ -1,0 +1,22 @@
+base: 5b29fe5ba555c8aadc81f211ab6d9b539f80d0e9
+parent: research/r088_cross_classifier
+frozen: a5f42c7e66d437f078ed3329a5c7d2ba4052cddbd088f9390e5f72019a91315d
+report: 2b287ea85eff84bed8a11fba91b4c8649d21f2e62ead09763f947284dfb35636
+output: outputs/20270101_同图重采样机制核查
+primary: resnet18
+comparator: vit_tiny_patch16
+transfer: vgg19
+conditions: {mstar: pgd_8_255, cifar10: pgd, cifar100: pgd}
+stages: [conv1, layer1, layer2, layer3, layer4]
+split_seed: 8901
+draws: 8
+bootstrap: {seed: 8902, repeats: 2000, chunk: 100}
+control:
+  group: dev
+  count: 128
+  seed: 8903
+  directions:
+    diagonal: [1, -1, -1, 1]
+    horizontal: [1, -1, 1, -1]
+    vertical: [1, 1, -1, -1]
+    common: [1, 1, 1, 1]

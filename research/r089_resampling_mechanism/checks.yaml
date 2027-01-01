@@ -1,0 +1,7 @@
+# Additional diagnostic. Normal development images, fixed input scale. No detector updates.
+direction_seed: 8910
+uniform_step_255: 2.0
+replicate_splits: [8911, 8912, 8913]
+sample_seed: 8914
+n_replicates: 128
+other_mstar: [autoattack_8_255, fgsm_8_255, pgd_4_255, cw, deepfool]
