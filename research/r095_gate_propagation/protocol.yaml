@@ -1,0 +1,29 @@
+base: acfb5331a31ac443e2477851ad5734dd613aeb7f
+output: outputs/20270101_逐层追踪对称扰动的非线性响应
+reference: 979b5dc6621b906fe4784fbdf4b5d8f31139d57fe18b6e1488ff60d4d1579130
+device: cuda
+batch: 6
+directions:
+  seed: 48091
+  pairs: 4
+  amp255: [8, 4, 2, 1]
+  min_dev_agreement: 0.95
+  min_energy: 1.0e-12
+stages: [stem, layer1.0, layer1.1, layer2.0, layer2.1, layer3.0, layer3.1, layer4.0, layer4.1]
+primary:
+  innovation: [energy_01, energy_09]
+  drift: [drift_01, drift_09]
+controls:
+  - [energy_09, drift_09]
+  - [energy_09, first_pair]
+  - [energy_09, md_signed]
+  - [energy_09, md_deep]
+  - [energy_09, odd]
+  - [energy_09, single_side]
+  - [energy_09, flip_md]
+  - [drift_09, first_pair]
+  - [drift_09, single_side]
+  - [drift_09, md_deep]
+  - [drift_09, flip_md]
+  - [first_eight, drift_09]
+bootstrap: {repeats: 3000, seed: 9501}

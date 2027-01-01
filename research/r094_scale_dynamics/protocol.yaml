@@ -1,0 +1,38 @@
+base: acfb5331a31ac443e2477851ad5734dd613aeb7f
+output: outputs/20270101_从粗到细的分类响应轨迹/细尺度
+identity: 979b5dc6621b906fe4784fbdf4b5d8f31139d57fe18b6e1488ff60d4d1579130
+device: cuda
+batch: 32
+geometry:
+  extent: 128
+  steps: 8
+  max_sigma: 0.3535533905932738
+  pilot_sigma: 1.0
+  development_agreement: 0.95
+  feature: signed
+train:
+  seed: 9401
+  channels: 512
+  hidden: 16
+  batch: 32
+  epochs: 24
+  lr: 0.003
+  final_lr: 0.0001
+  selection: minimum_normal_dev_mse
+  std_floor: 1.0e-8
+primary:
+  trajectory: [gru_01, gru_08]
+controls:
+  - [gru_08, no_history_08]
+  - [gru_08, last_only_08]
+  - [gru_08, lag_08]
+  - [gru_08, chord_08]
+  - [gru_08, chord_md_08]
+  - [gru_08, changing_class_08]
+  - [gru_08, md_signed]
+  - [gru_08, reset_08]
+  - [gru_08, affine_08]
+  - [chord_md_08, chord_md_01]
+  - [changing_class_08, changing_class_01]
+  - [chord_md_08, md_signed]
+bootstrap: {repeats: 3000, seed: 9402}

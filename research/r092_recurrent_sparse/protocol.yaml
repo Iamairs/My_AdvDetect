@@ -1,0 +1,36 @@
+output: outputs/20270101_递推稀疏编码与正常特征演化
+features: signed
+train:
+  seed: 9201
+  device: cuda
+  width: 128
+  epochs: 55
+  batch: 128
+  lr: 0.002
+  final_lr: 0.00003
+  threshold: 0.10
+  step_scale: 0.95
+  selection: lowest_normal_development_sparse_objective
+  loss_steps: [1, 2, 4, 8, 16]
+steps: 16
+linear_flow:
+  # t=1 对应正常类内协方差最大特征值的倒数
+  terminal: 16
+  ridge: 0.1
+primary:
+  recurrent: [sparse_01, sparse_16]
+  covariance: [linear_01, linear_16]
+controls:
+  - [sparse_16, sparse_00]
+  - [sparse_16, one_step]
+  - [sparse_16, smooth_16]
+  - [sparse_16, span]
+  - [sparse_16, pca]
+  - [sparse_16, md_signed]
+  - [linear_16, sparse_00]
+  - [linear_16, md_signed]
+  - [sparse_16, linear_16]
+  - [linear_16, pca8]
+  - [linear_16, pca]
+  - [linear_16, energy_16]
+bootstrap: {repeats: 3000, seed: 9202}

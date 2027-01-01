@@ -1,0 +1,70 @@
+# 标识由轮次和原始列名共同构成。通配符仅表示该轮实际保存的时间点。
+series:
+  - [r095, drift_*, 正负微扰 · 累计偏移, block]
+  - [r095, energy_*, 正负微扰 · 新增能量均值, block]
+  - [r095, term_*, 正负微扰 · 单块新增能量, block]
+  - [r091, pc_*, 预测编码 · 剩余误差, step]
+  - [r091, pc_shift_*, 预测编码 · 净位移, step]
+  - [linearized, fixed_shift_*, 预测编码 · 固定导数的净位移, step]
+  - [r091, pc_lin_*, 预测编码 · 线性化误差, step]
+  - [r091, flow_*, 流匹配 · 正向自由积分, step]
+  - [r091, back_*, 流匹配 · 反向自由积分, step]
+  - [r091, chord_*, 流匹配 · 直线取点对照, step]
+  - [r091, ae_*, 自编码器 · 特征偏离, step]
+  - [r091, ae_gap_*, 自编码器 · 分类分差变化, step]
+  - [r092, sparse_*, 稀疏编码 · 递推残差, step]
+  - [r092, smooth_*, 稀疏编码 · 去掉软阈值, step]
+  - [r092, linear_*, 线性衰减 · 瞬时能量, step]
+  - [r092, energy_*, 线性衰减 · 累计能量, step]
+  - [r093, rate_*, 积分发放 · 特征均方误差, step]
+  - [r093, static_*, 积分发放 · 同等静态量化, step]
+  - [r093, center_*, 积分发放 · 分别减去类别均值, step]
+  - [r093, logit_*, 积分发放 · 分类头误差, step]
+  - [r093, held_*, 积分发放 · 白化误差, step]
+  - [r094, gru_*, 从粗到细 · GRU, step]
+  - [r094, reset_*, 从粗到细 · 每步清空记忆, step]
+  - [r094, lag_*, 从粗到细 · 用上一段预测, step]
+  - [r094, affine_*, 从粗到细 · 线性预测, step]
+  - [r094, no_history_*, 从粗到细 · 不做预测, step]
+  - [r094, last_error_*, 从粗到细 · 只读当前预测误差, step]
+  - [r094, last_only_*, 从粗到细 · 只读当前增量, step]
+  - [r094, chord_*, 从粗到细 · 首尾特征差, step]
+  - [r094, chord_md_*, 从粗到细 · 首尾偏差白化, step]
+  - [r094, changing_class_*, 从粗到细 · 分别减去预测类均值, step]
+  - [r095, 'md_signed|md_deep|first_pair|single_side|odd|flip_md|first_eight', 单图与微扰简化对照, static]
+  - [r092, 'md_signed|sparse_01|one_step|span|pca|pca8', 稀疏编码与投影对照, static]
+  - [r091, 'md_signed|pc_00|pc_fraction|reg|flow_01|ae_01', 三种原路线的单次对照, static]
+labels:
+  md_signed: ReLU 前马氏
+  md_deep: ReLU 后马氏
+  first_pair: 一对微扰
+  single_side: 四次正向
+  odd: 正负差
+  flip_md: 随预测类校正
+  first_eight: 前八段
+  sparse_01: 递推首步
+  one_step: 单训一步
+  span: 字典投影
+  pca: PCA 128 维
+  pca8: PCA 8 维
+  pc_00: 初始误差
+  pc_fraction: 末始误差比
+  reg: 直接回归
+  flow_01: 流匹配首步
+  ae_01: 单次重建
+source:
+  resnet18: ResNet18 直接攻击
+  vgg19: VGG19 迁移
+  vit_tiny_patch16: ViT-Tiny 迁移
+panels:
+  eight: 八项等权
+  six: 六项等权
+  primary: PGD 和 AA 8/255、CW、DeepFool
+  fgsm_4_255: FGSM 4/255
+  pgd_4_255: PGD 4/255
+  autoattack_4_255: AutoAttack 4/255
+  fgsm_8_255: FGSM 8/255
+  pgd_8_255: PGD 8/255
+  autoattack_8_255: AutoAttack 8/255
+  cw: CW
+  deepfool: DeepFool

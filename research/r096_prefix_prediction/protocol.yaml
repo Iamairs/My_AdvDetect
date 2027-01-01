@@ -1,0 +1,26 @@
+base: acfb5331a31ac443e2477851ad5734dd613aeb7f
+output: outputs/20270101_逐层更新末层预测预检
+reference: 979b5dc6621b906fe4784fbdf4b5d8f31139d57fe18b6e1488ff60d4d1579130
+input:
+  train_n: 1926
+  dev_n: 412
+  batch: 32
+  channels: [64, 64, 64, 128, 128, 256, 256, 512]
+  target: 512
+  floor: 1.0e-6
+  ordinary: research/r056_dynamic_stability/evaluation.yaml
+  shuffle_seed: 9604
+train:
+  seed: 9601
+  hidden: 96
+  epochs: 48
+  batch: 64
+  lr: 0.002
+  final_lr: 0.00005
+  log_variance: [-12.0, 6.0]
+  ridge: [0.1, 1, 10, 100, 1000]
+  selection: minimum_normal_development_nll
+check:
+  target_position: 8
+  bootstrap: {seed: 9602, repeats: 3000}
+  compare: [memoryless, ridge_current, ridge_all]

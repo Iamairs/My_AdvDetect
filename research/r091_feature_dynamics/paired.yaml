@@ -1,0 +1,7 @@
+# 仅离线观察同一原图的特征变化。不能作为可用检测器或选层依据。
+controls: research/r056_dynamic_stability/evaluation.yaml
+control_groups: [noise_4, noise_8, noise_cw, noise_deepfool]
+targets: [brightness, speckle, gaussian4, noise_8]
+reference: research/r095_gate_propagation/protocol.yaml
+batch_pairs: 12
+bootstrap: {repeats: 3000, seed: 9107}

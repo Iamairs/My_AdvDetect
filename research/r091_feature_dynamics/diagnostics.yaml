@@ -1,0 +1,12 @@
+# 以下仅做事后归因，不改动 run91 的判决。
+initial: pc_shift_01
+endpoint: pc_shift_16
+neighbors_each_side: 20
+comparators: [pc_00, pc_16, pc_shift_16, md_signed]
+primary:
+  frozen: [fixed_shift_01, fixed_shift_16]
+controls:
+  - [pc_shift_16, fixed_shift_16]
+  - [pc_shift_16, pc_00]
+  - [pc_shift_16, unclipped_16]
+bootstrap: {repeats: 3000, seed: 9111}

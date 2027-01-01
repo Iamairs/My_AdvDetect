@@ -1,0 +1,25 @@
+base: acfb5331a31ac443e2477851ad5734dd613aeb7f
+output: outputs/20270101_三种特征动态递推预检
+# 仅重复利用完全靠正常图拟合的旧网络。哈希为三份 fit.json。
+fit_hashes:
+  - 71ee2d60f1897c6236c3c1d4fe96d907e60494c9deafc78e0ab9a4c8ad2c8b26
+  - dd0eb0d12a8973a8b960559548e077b1620c7385a1b3557563c09af3df72f583
+  - 1537caef27da2e21b38aae36c048a307b5a2b06622704b819108699bb5e0b317
+steps: 16
+batch: 128
+threads: 3
+ae_feedback: 0.5
+denom: 1.0e-12
+primary:
+  pc: [pc_00, pc_16]
+  flow: [flow_01, flow_16]
+  ae: [ae_01, ae_16]
+controls:
+  - [pc_16, pc_lin_16]
+  - [pc_shift_16, pc_shift_01]
+  - [flow_16, chord_16]
+  - [flow_16, reg]
+  - [back_16, back_01]
+  - [ae_16, ae_01]
+  - [ae_gap_16, ae_gap_01]
+bootstrap: {repeats: 3000, seed: 9101}

@@ -1,0 +1,21 @@
+output: outputs/20270101_残差网络激活累积预检
+reference: 979b5dc6621b906fe4784fbdf4b5d8f31139d57fe18b6e1488ff60d4d1579130
+device: cuda
+batch: 32
+steps: 16
+static: [1, 2, 4, 8, 16]
+threshold_rms: 2.0
+initial_fraction: 0.5
+# 冻结网络先按原精度读一遍，再以固定输入逐时刻更新神经元。每轮可发放多个脉冲。
+primary:
+  rate: [rate_01, rate_16]
+  static: [static_01, static_16]
+controls:
+  - [rate_16, static_16]
+  - [center_16, center_01]
+  - [center_16, static_center_16]
+  - [center_16, held_16]
+  - [held_16, held_01]
+  - [logit_16, logit_01]
+  - [rate_16, md_signed]
+bootstrap: {repeats: 3000, seed: 9301}

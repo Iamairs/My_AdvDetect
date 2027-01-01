@@ -1,0 +1,33 @@
+# 只读事后解释。后续匹配与比较均不参与逐图推理、拟合、校准或选步。
+runs:
+  r091: outputs/20270101_三种特征动态递推预检
+  linearized: outputs/20270101_三种特征动态递推预检/diagnostic
+  r092: outputs/20270101_递推稀疏编码与正常特征演化
+  r093: outputs/20270101_残差网络激活累积预检
+  r094: outputs/20270101_从粗到细的分类响应轨迹/细尺度
+  r095: outputs/20270101_逐层追踪对称扰动的非线性响应
+match:
+  each_side: 20
+  anchors: [pc_shift_01, pc_00, md_signed]
+  outcome: [pc_shift_16, fixed_shift_16, pc_16]
+comparison:
+  primary:
+    rate: [rate_07, rate_16]
+  controls:
+    - [rate_16, static_16]
+    - [center_16, center_07]
+  bootstrap: {repeats: 3000, seed: 9301}
+other_pairs:
+  r091:
+    - [pc_shift_16, pc_00]
+    - [pc_shift_16, md_signed]
+  r092:
+    - [sparse_01, sparse_00]
+    - [sparse_01, md_signed]
+    - [energy_16, energy_01]
+    - [energy_16, md_signed]
+  bootstrap: {repeats: 3000, seed: 9112}
+prior:
+  r083: {md_signed: md_signed, initial: pc_00}
+  r084: {md_deep: md_deep, start: flow_01, regression: reg}
+  r087: {full_feature_256: ae_01}
