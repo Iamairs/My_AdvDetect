@@ -1,0 +1,6 @@
+# Supplement after direct replay. No additional fit, selection or calibration.
+source: resnet18
+panel: three
+eligibility: source_direct_valid_and_target_correct
+positive: target_misclassified
+root: fixed_source
