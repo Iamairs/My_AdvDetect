@@ -1,0 +1,69 @@
+# 既有分数的离线复核。方法名和列序由每一轮自己的 lock.json 决定。
+output: outputs/20270101_三种特征轨迹检测对比
+normal: 818
+natural_errors: 27
+unseen: 1013
+calibration: 409
+rank: 390
+max_fpr: 0.05
+attacks: [fgsm_4_255, pgd_4_255, autoattack_4_255, fgsm_8_255, pgd_8_255, autoattack_8_255, cw, deepfool]
+sources:
+  resnet18: [755, 791, 791, 775, 791, 791, 604, 494]
+  vgg19: [112, 117, 118, 355, 419, 425]
+  vit_tiny_patch16: [101, 43, 36, 351, 140, 125]
+runs:
+  r083: outputs/20270101_预测编码与分类得分约束预检
+  r084: outputs/20270101_残差块特征流匹配预检
+  r085: outputs/20270101_位移分布与条件误差预检
+  r086: outputs/20270101_同图重采样与特征流预检
+  contrasts: outputs/20270101_同图重采样与特征流预检/contrasts
+  r087: outputs/20270101_渐进特征压缩预检
+  within: outputs/20270101_渐进特征压缩预检/within
+methods:
+  # 名称、目录、锁定的分数列
+  pc: [一 · 预测编码, r083, gap]
+  fm: [二 · 层间流匹配, r084, flow]
+  pcx: [三 · 渐进特征压缩, r087, ordered_gap]
+  signed: [单图马氏距离（末次 ReLU 前）, r083, md_signed]
+  deep: [单图马氏距离（末层池化）, r084, md_deep]
+  initial: [一 · 不迭代, r083, initial]
+  last: [一 · 仅用末步, r083, last]
+  pca: [一 · 改为固定正常主成分, r083, pca]
+  regression: [二 · 同容量单点回归, r084, regression]
+  cosine: [二 · 只比较方向, r084, cosine]
+  scaled: [二 · 预测难度校正, r085, scaled_mse]
+  transport: [二 · 车型条件流, r085, transport]
+  shift: [二 · 位移马氏距离, r085, md_displacement]
+  single: [三 · 仅用第六步分差, r087, ordered_gap_256]
+  logits: [三 · 六步类别得分变化, r087, ordered_logits]
+  feature: [三 · 六步特征重建, r087, ordered_feature]
+  full: [三 · 单次特征重建, r087, full_feature_256]
+  raw: [同图 · 直接比较末层特征, contrasts, raw_deep]
+  varflow: [同图 · 条件流除以版本方差, r086, local_transport]
+  nflow: [同图 · 神经条件流, r086, local_raw]
+  mid: [同图 · 神经条件流中点, contrasts, raw_mid]
+  once: [同图 · 神经条件流只抽一份, contrasts, raw_one]
+  gaussian: [同图 · 高斯流, contrasts, raw_gaussian]
+  local: [同图 · 六步特征重建, within, ordered_feature]
+  path: [同图 · 类内六步重建, within, within_path]
+  once_ae: [同图 · 类内单次重建, within, within_full]
+  within_pca: [同图 · 类内六步 PCA, within, within_pca]
+  md: [同图 · 末层马氏距离, within, within_md]
+originals: [pc, fm, pcx]
+figure: [pc, fm, pcx, signed, deep, raw, nflow, path, once_ae, md]
+bootstrap:
+  repeats: 5000
+  seed: 90101
+  contrasts:
+    - [fm, pc]
+    - [fm, pcx]
+    - [fm, signed]
+    - [pc, initial]
+    - [fm, regression]
+    - [pcx, single]
+    - [md, deep]
+    - [md, fm]
+    - [md, raw]
+    - [md, nflow]
+    - [path, once_ae]
+    - [path, md]
