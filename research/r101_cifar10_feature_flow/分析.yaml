@@ -1,0 +1,75 @@
+# 仅供评测后的配对分析。每组都在相同底图和相同攻击成功样本上比较。
+pairs:
+  - [flow, regression]
+  - [flow, start]
+  - [flow, end]
+  - [flow, md_deep]
+  - [flow, no_time]
+  - [channel_mse, flow]
+  - [channel_mse, end]
+  - [channel_mse, md_deep]
+  - [scaled_mse, flow]
+  - [transport, flow]
+  - [transport, marginal]
+  - [transport, gaussian]
+  - [transport, md_displacement]
+  - [shape_transport, transport]
+  - [flow_16, flow_01]
+  - [flow_16, chord_16]
+  - [flow_16, regression]
+  - [back_16, back_01]
+  - [back_16, chord_16]
+  - [chord_16, flow]
+  - [local_transport, local_raw]
+  - [local_raw, transport]
+  - [local_raw, raw_one]
+  - [local_raw, raw_mid]
+  - [local_raw, raw_frozen]
+  - [local_raw, matrix]
+  - [local_raw, ridge]
+  - [local_raw, within_md]
+  - [local_raw, flow]
+  - [within_md, md_deep]
+  - [flow_3, flow]
+  - [flow_3, channel_mse]
+  - [flow_21, channel_mse]
+  - [flow_21, flow_3]
+  - [flow_3, scaled_3]
+  - [flow_21, scaled_21]
+titles:
+  flow: 层间流匹配（五点原版）
+  start: 只读起点
+  end: 只读终点
+  regression: 同容量单次回归
+  cosine: 只看方向
+  channel_mse: 五点按位置和通道校正
+  scaled_mse: 五点按预测难度校正
+  transport: 位移类别条件流
+  marginal: 位移流去掉类别提示
+  gaussian: 位移条件流的高斯对照
+  shape_transport: 只看条件流误差曲线形状
+  flow_16: 正向自由积分 16 步
+  back_16: 反向自由积分 16 步
+  chord_16: 直线取 16 次平均速度
+  local_transport: 同图条件流（除以版本间波动）
+  local_raw: 同图条件流（直接比较残差）
+  raw_one: 同图条件流（只抽一份）
+  raw_mid: 同图条件流（只取中点）
+  raw_frozen: 同图条件流（固定原图类别）
+  matrix: 同图高斯矩阵
+  ridge: 同图位移马氏距离
+  within_md: 同图末层马氏距离
+  md_displacement: 单图位移马氏距离
+  md_deep: 单图末层马氏距离
+  md_signed: 最后一次激活前马氏距离
+  margin: 分类前两名分差取负
+  scaled_3: 局部旋转三位置（标准化）
+  flow_3: 局部旋转三位置（上一轮）
+  flow_21: 局部旋转二十一位置（上一轮）
+mstar:
+  20270101_残差块特征流匹配预检/metrics.csv: [flow, regression, cosine, start, end, md_deep, md_signed]
+  20270101_位移分布与条件误差预检/metrics.csv: [scaled_mse, channel_mse, transport, marginal, gaussian, md_displacement]
+  20270101_位移分布与条件误差预检/shape/metrics.csv: [shape_transport]
+  20270101_同图重采样与特征流预检/metrics.csv: [local_transport, local_raw]
+  20270101_同图重采样与特征流预检/compact/metrics.csv: [matrix, ridge]
+  20270101_三种特征动态递推预检/metrics.csv: [flow_16, back_16, chord_16]

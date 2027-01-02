@@ -1,0 +1,18 @@
+base: 17e36f9f943d6aac6db4ef2e55f7446f00e2f4fd
+output: outputs/20270102_CIFAR10层间流匹配与改进
+dataset: cifar10
+receiver: resnet18
+sources: [resnet18, vgg19, mobilenet_v3_large]
+conditions: [fgsm, pgd, autoattack]
+reference:
+  protocol88: 00f5a65cc7901b0c94a750ed41c47af3676b820ec90ced2254738b6ab151677e
+  frozen88: a5f42c7e66d437f078ed3329a5c7d2ba4052cddbd088f9390e5f72019a91315d
+  frozen100: 7a303d00285f0924e76cdeb7ca4974aab5aba2d2c5c8c5cb1327fafeef4b9e9e
+  sampler: e3ee2fd0db30dffa37befa3766d6133a92bd722daa0c613bad740a06a7d8c842
+  weight: 5fd6b92e7570ed6994126cdf30dd43af856135a85ee73787993c8ba22f85df08
+normal: {fit: 10000, dev: 4000, difficulty_fit: 2800, cal: 1000, test: 2000}
+runtime: {view_batch: 64, images: 32, device: cuda, thermal: 74, smoke: 8}
+bootstrap: {repeats: 2000, seed: 10101, chunk: 100}
+alpha: 0.05
+focus: [flow, scaled_mse, transport, shape_transport, gaussian, local_transport, local_raw, matrix, ridge]
+controls: [cosine, regression, md_displacement, md_signed, md_deep, within_md, flow_3, scaled_3]
