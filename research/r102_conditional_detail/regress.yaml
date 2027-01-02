@@ -1,0 +1,4 @@
+ridge: 0.05
+stage: layer1
+primary: residual
+joint: joint_residual

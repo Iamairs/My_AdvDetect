@@ -1,0 +1,13 @@
+# Normal image formation conditions. Scales below denote RMS in 8-bit units, never attack budgets.
+std: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+families: [gaussian, uniform]
+seed: 10230
+epochs: 16
+width: 48
+lr: 0.002
+batch: {cifar10: 128, cifar100: 128, mstar: 32}
+stats_per_class: {cifar10: 640, cifar100: 640, mstar: 256}
+ridge: 0.1
+input: [conditional, haar]
+primary: conditional_net
+control: conditional_corr

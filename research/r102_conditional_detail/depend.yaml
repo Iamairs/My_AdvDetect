@@ -1,0 +1,15 @@
+datasets: [cifar10, mstar, cifar100]
+seed: 10245
+epochs: 24
+channels: 32
+batch: {cifar10: 96, mstar: 24, cifar100: 96}
+lr: 0.002
+dev: {cifar10: 1024, cifar100: 1024, mstar: 412}
+train_crop: 32
+filter_size: 3
+min_rms_255: 1
+max_rms_255: 12
+coupling: [0.15, 1.0]
+percentile: 0.95
+types: [both, highpass, detail]
+primary: union_both

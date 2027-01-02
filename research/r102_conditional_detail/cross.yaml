@@ -1,0 +1,4 @@
+datasets: [cifar10, mstar, cifar100]
+primary: union_both
+baseline: old_log
+control: both

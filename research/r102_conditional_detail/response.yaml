@@ -1,0 +1,9 @@
+seed: 10261
+datasets: [cifar10, mstar, cifar100]
+fit: {cifar10: 4096, mstar: 1926, cifar100: 4096}
+batch: {cifar10: 32, mstar: 16, cifar100: 32}
+stages: [layer1, layer2, layer3, layer4]
+views: 4
+ridge: 0.05
+primary: profile
+controls: [static, profile_clean, static_clean, change_layer1, change_layer2, change_layer3, change_layer4]

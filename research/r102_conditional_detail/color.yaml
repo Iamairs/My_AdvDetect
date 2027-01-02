@@ -1,0 +1,13 @@
+datasets: [cifar10, cifar100]
+seed: 10281
+omega: [0.0625, 0.125, 0.25, 0.5, 1.0]
+train: 768
+reference: 512
+jitter: 0.5
+ridge: 0.05
+batch: 128
+reference_draws: 8
+primary: resampled
+controls: [original, midpoint, second, joint_test]
+development: 1024
+percentile: 0.95

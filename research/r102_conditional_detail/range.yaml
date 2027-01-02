@@ -1,0 +1,5 @@
+seed: 10298
+groups: [clean, gaussian, uniform]
+primary: envelope
+controls: [positive]
+kernel: [1, 2, 1]

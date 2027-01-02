@@ -1,0 +1,13 @@
+output: outputs/20270102_条件重采样与颜色细节
+receiver: resnet18
+datasets: [cifar10, mstar, cifar100]
+train: {seed: 10201, epochs: 12, lr: 0.002, width: 48, floor_255: 0.25, batch: {cifar10: 128, cifar100: 128, mstar: 32}}
+sample: {draws: 8, seed: 71201, parity: 0, grid: 255}
+controls: {seed: 10202, gaussian_std_255: 4, uniform_half_255: 8, brightness: 1.05, jpeg: 90}
+sources:
+  cifar10: [vgg19, mobilenet_v3_large]
+  mstar: [vgg19, vit_tiny_patch16]
+  cifar100: []
+primary: joint_md
+references: [within_md, ordinary_md, flow_3, flow_21]
+bootstrap: {seed: 10203, repeats: 2000}

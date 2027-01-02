@@ -1,0 +1,9 @@
+datasets: [cifar10, mstar, cifar100]
+seed: 10291
+max_lag: 3
+ridge: 0.1
+train: {cifar10: 768, mstar: 224, cifar100: 768}
+reference: {cifar10: 512, mstar: 160, cifar100: 512}
+batch: {cifar10: 96, mstar: 24, cifar100: 96}
+primary: dense
+controls: [raw, sparse, mono, site, spatial_only]

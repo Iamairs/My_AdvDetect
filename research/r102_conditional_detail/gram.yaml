@@ -1,0 +1,5 @@
+seed: 10301
+ridge: 0.05
+primary: gram_both
+joint: joint_gram_both
+reference: [clean, gaussian, uniform]

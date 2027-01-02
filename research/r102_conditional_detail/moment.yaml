@@ -1,0 +1,7 @@
+datasets: [cifar10, mstar, cifar100]
+stage: layer1
+ridge: 0.05
+floor: 0.001
+primary: log_matrix
+joint: joint_log_matrix
+batch: {cifar10: 12, cifar100: 12, mstar: 8}
