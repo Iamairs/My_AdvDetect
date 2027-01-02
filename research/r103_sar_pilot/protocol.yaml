@@ -1,0 +1,14 @@
+root: F:/Dataset/Recognition
+output: outputs/20270102_条件重采样跨数据预检
+datasets: [sample_real, sample_synth, ship, atr, m128, m64, m32, sqrt128, photo]
+seed: 10301
+train: {models: [resnet18, mobilenet_v2], epochs: 6, lr: 0.0003, batch: 32, max_fit: 800}
+test: {max_per_dataset: 160, cal: 160, dev: 80, batch: 12, seed: 10302}
+ship: {classes: [Bulk Carrier, Container Ship, Tanker], size: 64, scenes: [26, 5, 7, 10], channel: 1}
+sample: {source: 17, target: 16, dev_per_class: 5, cal_per_class: 12}
+atr: {stride: 4, polarization: X_HH, cal_per_class: 16, dev_per_class: 8}
+photo: {stride: 100, counts: [24, 4, 10, 12]}
+amplitude_upper: 99.5
+sampler: {steps: 300, batch: 12, lr: 0.002, seed: 712901, draws: 8, seed_draws: 71201, partition: 8901}
+evaluation: {epsilon_255: 8, alpha_255: 2, steps: 10, seed: 10309, noise_std_255: 4, min_accuracy_above_chance: 0.15}
+
